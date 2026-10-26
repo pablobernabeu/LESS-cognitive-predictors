@@ -24,16 +24,25 @@ mkdir -p paper_2_plasticity/hpc/logs
 # The two env knobs of the script itself (LES_REL_SPLITS, LES_REL_SEED) carry defaults
 # that reproduce the reported table, so neither is exported here.
 #
-# The Stroop variant runs through the same job. With LES_P2_STROOP_TEST_ONLY=1 the
-# practice rows are dropped and the output is tagged, so the reported artefact is left
-# alone; it needs the matching tagged indices file, which means running 01 under the same
-# switch first:
-#   JID=$(sbatch --parsable --export=ALL,LES_P2_STROOP_TEST_ONLY=1 \
+# The Stroop index is scored on the test block alone, as the other two indices are. The
+# superseded index that included the practice block runs through the same job under
+# LES_P2_STROOP_KEEP_PRACTICE=1, which tags its output and leaves the reported artefact
+# alone; it needs the matching tagged indices file, so run 01 under the same switch
+# first:
+#   JID=$(sbatch --parsable --export=ALL,LES_P2_STROOP_KEEP_PRACTICE=1 \
 #                paper_2_plasticity/hpc/01_extract_cognitive.slurm)
-#   sbatch --dependency=afterok:$JID --export=ALL,LES_P2_STROOP_TEST_ONLY=1 \
+#   sbatch --dependency=afterok:$JID --export=ALL,LES_P2_STROOP_KEEP_PRACTICE=1 \
 #          paper_2_plasticity/hpc/11_predictor_reliability.slurm
+# The unscreened index (LES_P2_STROOP_NO_SCREEN=1, all trials, no task-performance screen;
+# ISSUES.md G10-01) runs the same way, with that switch in place of the practice one.
+
+# The variant writes its own log, so the two runs can be submitted side by side without
+# one truncating the other's.
+TAG=""
+[ "${LES_P2_STROOP_KEEP_PRACTICE:-0}" = "1" ] && TAG="_stroop_withpractice"
+[ "${LES_P2_STROOP_NO_SCREEN:-0}" = "1" ] && TAG="${TAG}_stroop_noscreen"
 
 Rscript "paper_2_plasticity/scripts/11_extract_predictor_reliability.R" \
-    > "paper_2_plasticity/hpc/logs/11_predictor_reliability.Rout" 2>&1
+    > "paper_2_plasticity/hpc/logs/11_predictor_reliability${TAG}.Rout" 2>&1
 
 echo "11 predictor reliability finished $(date)"

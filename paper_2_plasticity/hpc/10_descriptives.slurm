@@ -29,8 +29,12 @@ set -o errexit
 set -o nounset
 mkdir -p paper_2_plasticity/hpc/logs
 
-# The variant switches must be unset: this job regenerates the reported artefacts.
-unset LES_P2_STROOP_TEST_ONLY
+# The variant switches must be unset: this job regenerates the reported artefacts. sbatch
+# exports the submitting shell's environment, so a switch left set for another stage would
+# otherwise reach these scripts. LES_AP_FIT_MAX_HZ is 07's passband switch; 12 sources 07
+# and would fit its background over the shortened range (writing a "_fit<max>hz" file
+# beside the reported one).
+unset LES_P2_STROOP_KEEP_PRACTICE LES_P2_STROOP_NO_SCREEN LES_AP_FIT_MAX_HZ
 
 Rscript "paper_2_plasticity/scripts/10_extract_descriptives.R" \
     > "paper_2_plasticity/hpc/logs/10_extract_descriptives.Rout" 2>&1

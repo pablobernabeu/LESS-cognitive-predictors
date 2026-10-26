@@ -2,9 +2,32 @@
 
 This file is machine-written by `_shared/R/write_codebook.R` and is not edited by hand. It lists every manuscript-facing CSV in this folder and, for each column, the R class that `read.csv()` infers from the first 200 rows (a column that is entirely NA within those rows reads as `logical`), a description taken from `_shared/R/codebook_descriptions.csv`, and the script that writes the file. To regenerate it after pulling the CSVs from the cluster, run `Rscript _shared/R/write_codebook.R` from the project root. Descriptions are added or corrected in `_shared/R/codebook_descriptions.csv`; a column still marked `(description pending)` needs one. The row counts are those of the files present when the codebook was generated.
 
+## `07_aperiodic_features.csv`
+
+60 data row(s), 16 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `participant_lab_ID` | integer | Lab ID parsed from the resting-state file name ('<id>_RS_eyes_closed.vhdr'). One row per decomposed eyes-closed recording. | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `session` | integer | Session of the recording, parsed from its folder name and kept only when it is in LES_P2_NEURAL_SESSIONS (2 or 6). Only Session 2 was recorded. | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `condition` | character | Resting-state condition decomposed, always 'eyes_closed' (LES_AP_CONDITION). | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `aperiodic_offset` | numeric | Offset of the aperiodic fit to the log10 Welch power spectrum averaged over the occipito-parietal channels (O1, Oz, O2, P3, Pz, P4, P7, P8), fitted over 2 to 40 Hz and refitted after the fitted peaks are removed: the log10 power at 1 Hz in log10 P(f) = offset - exponent * log10 f. | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `aperiodic_exponent` | numeric | Exponent of that fit (the slope of log10 power against log10 frequency, sign reversed). | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `aperiodic_knee` | logical | Knee of the aperiodic fit. NA throughout this file, which holds the fixed (knee-free) decomposition. The knee-mode sensitivity run writes 07_aperiodic_features_knee.csv. | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `r_squared` | numeric | R-squared of the full model (aperiodic fit plus Gaussian peaks) against the observed log10 power over the fit range. | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `fit_error` | numeric | Root mean squared error of that model, in log10 power. | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `n_peaks` | integer | Number of Gaussian peaks fitted to the flattened spectrum, at most 6. | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `theta_adj` | numeric | Oscillation-adjusted theta power: the summed heights, in log10 power above the flattened spectrum, of the fitted peaks centred in 4 to 8 Hz. It is 0 when no peak is centred in the band. | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `alpha_adj` | numeric | Oscillation-adjusted alpha power, defined as for theta_adj over 8 to 13 Hz. | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `beta_adj` | numeric | Oscillation-adjusted beta power, defined as for theta_adj over 13 to 30 Hz. | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `specparam_iaf` | numeric | Centre frequency in Hz of the tallest fitted peak centred within the 7 to 13 Hz individual-alpha search window (LES_P2_IAF_SEARCH_HZ). NA when no peak is fitted there. | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `theta_raw` | numeric | Absolute theta power in squared microvolts: the same occipito-parietal Welch spectrum integrated over 4 to 8 Hz by the trapezoidal rule, the reduction step 03 uses. | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `alpha_raw` | numeric | Absolute alpha power, computed as for theta_raw over 8 to 13 Hz. | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+| `beta_raw` | numeric | Absolute beta power, computed as for theta_raw over 13 to 30 Hz. | paper_2_plasticity/scripts/07_extract_aperiodic.R |
+
 ## `_accuracy_trajectory_descriptives.csv`
 
-663 data row(s), 8 column(s).
+650 data row(s), 8 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
@@ -17,9 +40,29 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 | `mean_accuracy` | numeric | Proportion of correct judgements; on 'group_cell' rows the mean of the participant means. | paper_2_plasticity/scripts/10_extract_descriptives.R |
 | `se` | numeric | Standard error: on 'group_cell' rows the SD of the participant means divided by the square root of the number of participants; on participant rows the binomial sqrt(p (1 - p) / n). | paper_2_plasticity/scripts/10_extract_descriptives.R |
 
+## `_aperiodic_filter_sensitivity.csv`
+
+59 data row(s), 13 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `participant_lab_ID` | integer | Lab ID. One row per participant with an eyes-closed resting-state spectrum. The table compares script 07's decomposition of each spectrum as recorded (which reproduces 07_aperiodic_features.csv) with the same decomposition after the offline low-pass's power response is divided out. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `aperiodic_exponent_recorded` | numeric | Aperiodic exponent from 07's decomposition of the spectrum as recorded (the reported value). | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `aperiodic_offset_recorded` | numeric | Aperiodic offset from the same decomposition (log10 power at 1 Hz). | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `alpha_adj_recorded` | numeric | Summed height above the aperiodic fit of the peaks centred in the alpha band (log10 power), as 07's alpha_adj. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `n_peaks_recorded` | integer | Number of peaks fitted. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `theta_peak_recorded` | logical | TRUE when a peak was fitted in the theta band (07's theta_adj above 0). | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `beta_peak_recorded` | logical | TRUE when a peak was fitted in the beta band (07's beta_adj above 0). | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `aperiodic_exponent_corrected` | numeric | Aperiodic exponent from the same decomposition of the spectrum divided by the low-pass's power response (Analyzer's realised filter; see the header of script 12). | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `aperiodic_offset_corrected` | numeric | Aperiodic offset of the filter-corrected decomposition. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `alpha_adj_corrected` | numeric | Alpha peak height of the filter-corrected decomposition. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `n_peaks_corrected` | integer | Number of peaks fitted in the filter-corrected decomposition. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `theta_peak_corrected` | logical | TRUE when the filter-corrected decomposition fits a theta peak. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `beta_peak_corrected` | logical | TRUE when the filter-corrected decomposition fits a beta peak. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+
 ## `_aperiodic_kfold_compare.csv`
 
-2 data row(s), 12 column(s).
+2 data row(s), 13 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
@@ -35,6 +78,27 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 | `se_naive_independent` | numeric | Standard error from loo::loo_compare, which treats trials as independent. | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
 | `se_inflation_from_clustering` | numeric | se_diff divided by se_naive_independent. | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
 | `preferred_model` | character | 'aperiodic' or 'raw' when \|elpd_diff\| exceeds twice se_diff, otherwise 'neither clearly preferred (\|elpd_diff\| <= 2*clustered SE)'. | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
+| `seed` | integer | Seed of the refits (LES_SEED), passed to every fold's sampler and set before kfold(). | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
+
+## `_aperiodic_kfold_compare_stroop_noscreen.csv`
+
+2 data row(s), 13 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `stratum` | character | Frozen copy of _aperiodic_kfold_compare.csv as committed at 724d946 (17 October 2026), from the fits on the unscreened Stroop index, kept for the sensitivity analysis of the Stroop screen (ISSUES.md G10-01); no stage writes it. 'pooled' (the three properties) or 'gender' (gender agreement only). One row per stratum. | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
+| `raw_model` | character | Id of the raw band-power model refitted on the common sample ('<id>_commonsample'). | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
+| `aperiodic_model` | character | Id of the specparam (aperiodic) model. | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
+| `criterion` | character | 'participant-grouped K-fold'. | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
+| `k` | integer | Number of participant folds. | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
+| `n_obs` | integer | Judgement trials in the common sample. | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
+| `n_participants` | integer | Participants in the common sample. | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
+| `elpd_diff_aperiodic_minus_raw` | numeric | Difference in K-fold expected log pointwise predictive density, aperiodic minus raw, summed over trials; positive favours the aperiodic model. | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
+| `se_diff` | numeric | Participant-clustered standard error of the difference: the square root of n_participants times the SD of the per-participant sums of the pointwise differences. | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
+| `se_naive_independent` | numeric | Standard error from loo::loo_compare, which treats trials as independent. | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
+| `se_inflation_from_clustering` | numeric | se_diff divided by se_naive_independent. | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
+| `preferred_model` | character | 'aperiodic' or 'raw' when \|elpd_diff\| exceeds twice se_diff, otherwise 'neither clearly preferred (\|elpd_diff\| <= 2*clustered SE)'. | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
+| `seed` | integer | Seed of the refits (LES_SEED), passed to every fold's sampler and set before kfold(). | paper_2_plasticity/scripts/09c_compare_aperiodic_grouped.R |
 
 ## `_aperiodic_loo_compare.csv`
 
@@ -43,7 +107,7 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 | Column | Class | Description | Writer script |
 |---|---|---|---|
 | `stratum` | character | 'pooled' (the three properties) or 'gender' (gender agreement only). One row per stratum. | paper_2_plasticity/scripts/09b_compare_aperiodic_commonsample.R |
-| `raw_model` | character | Id of the raw band-power reference model; the comparison uses its refit on the common sample, cached as '<id>_commonsample'. | paper_2_plasticity/scripts/09b_compare_aperiodic_commonsample.R |
+| `raw_model` | character | Id of the raw band-power model refitted on the common sample ('<id>_commonsample'), the model the comparison scores. | paper_2_plasticity/scripts/09b_compare_aperiodic_commonsample.R |
 | `aperiodic_model` | character | Id of the specparam (aperiodic) model. | paper_2_plasticity/scripts/09b_compare_aperiodic_commonsample.R |
 | `n_obs` | integer | Judgement trials in the common sample. | paper_2_plasticity/scripts/09b_compare_aperiodic_commonsample.R |
 | `n_participants` | integer | Participants in the common sample. | paper_2_plasticity/scripts/09b_compare_aperiodic_commonsample.R |
@@ -80,7 +144,7 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 
 ## `_flow_inconsistencies.csv`
 
-5 data row(s), 4 column(s).
+11 data row(s), 4 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
@@ -91,16 +155,16 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 
 ## `_gamma_attenuation.csv`
 
-60 data row(s), 6 column(s).
+59 data row(s), 6 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
 | `participant_lab_ID` | integer | Lab ID. One row per participant with an eyes-closed resting-state spectrum. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
-| `aperiodic_offset` | numeric | Offset of the aperiodic fit to the eyes-closed occipito-parietal spectrum over 2 to 40 Hz: the log10 power at 1 Hz in the model log10 P(f) = offset - exponent * log10 f. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
-| `aperiodic_exponent` | numeric | Exponent of that fit (the slope of log10 power against log10 frequency, sign reversed). | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
-| `retained_fraction` | numeric | Share of the extrapolated 30 to 45 Hz aperiodic power passed by a two-pass (zero-phase) fourth-order Butterworth 30 Hz low-pass, power response [1 + (f / 30)^8]^-2. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
-| `retained_fraction_singlepass` | numeric | The same share under the single-pass response [1 + (f / 30)^8]^-1, an upper bound on retention. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
-| `observed_over_extrapolated` | numeric | Observed 30 to 45 Hz power summed over frequency bins divided by the extrapolated aperiodic power over the same bins. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `background_offset` | numeric | Offset of the aperiodic background: a single robust fixed-mode fit (no peak-removal refit, so not 07's parameters) to the eyes-closed occipito-parietal spectrum divided by the low-pass power response, over 2 to 40 Hz; the log10 power at 1 Hz in log10 P(f) = offset - exponent * log10 f. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `background_exponent` | numeric | Exponent of that fit (the slope of log10 power against log10 frequency, sign reversed). | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `retained_fraction` | numeric | Share of that background's 30 to 45 Hz power the offline low-pass passes: Analyzer's zero-phase filter, realised as a second-order Butterworth run forwards and backwards with a 37.15 Hz single-pass cutoff (-3 dB at 30 Hz). | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `observed_over_transmitted` | numeric | Observed 30 to 45 Hz power divided by the power the filter would pass of that background. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
+| `observed_over_transmitted_passband` | numeric | The same ratio with the background fitted to the uncorrected spectrum over 2 to 18 Hz, where the filter passes at least 90% of the power. | paper_2_plasticity/scripts/12_extract_gamma_attenuation.R |
 
 ## `_participant_matrix.csv`
 
@@ -130,7 +194,7 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
-| `metric` | character | Name of the demographic quantity: n_enrolled, n_mini_english, n_mini_norwegian, n_lhq3, age_years, sex_female, sex_male, sex_nonbinary, sex_undisclosed, hand_right, hand_left, hand_reported_n, eng_aoa_listen, eng_aoa_4mod, eng_years, eng_l2_proficiency, multilingual_diversity, n_other_language. One row per metric, computed over the analysed participants with an LHQ3 record unless the note says otherwise. Written to both papers by Paper 1's participant extractor. | paper_1_transfer/scripts/00_extract_participants.R |
+| `metric` | character | Name of the demographic quantity: n_enrolled, n_mini_english, n_mini_norwegian, n_lhq3, age_years, sex_female, sex_male, sex_nonbinary, sex_undisclosed, hand_right, hand_left, hand_reported_n, eng_aoa_listen, eng_aoa_4mod, eng_years, eng_l2_proficiency, multilingual_diversity, n_other_language. The sex_* rows count the answers to the LHQ3 Gender item, which records self-reported gender, not sex; the keys keep their earlier names (ISSUES.md G04-25). One row per metric, computed over the analysed participants with an LHQ3 record unless the note says otherwise. Written to both papers by Paper 1's participant extractor. | paper_1_transfer/scripts/00_extract_participants.R |
 | `value` | numeric | A count for the n_*, sex_* and hand_* rows; the mean over participants with a value for the continuous rows (years for age_years, eng_aoa_listen, eng_aoa_4mod and eng_years; a 0 to 1 self-rating for eng_l2_proficiency; the LHQ3 score for multilingual_diversity). | paper_1_transfer/scripts/00_extract_participants.R |
 | `sd` | numeric | Standard deviation across participants for the continuous rows; NA for counts. | paper_1_transfer/scripts/00_extract_participants.R |
 | `n` | integer | Denominator: participants with a value (continuous rows) or the reference count of a count row (n_lhq3 for the sex rows, participants with a handedness response for the hand rows); NA where no denominator is stated. | paper_1_transfer/scripts/00_extract_participants.R |
@@ -149,11 +213,11 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 
 ## `_pooled_convergence.csv`
 
-12 data row(s), 7 column(s).
+14 data row(s), 7 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
-| `model` | character | Model id from the artefact file name: the Part A trajectory models 'p2_predictive_trajectory', 'p2_predictive_trajectory_gender', 'p2_predictive_trajectory_aperiodic' and 'p2_predictive_trajectory_aperiodic_gender' (with '_weakprior' for the weak-prior sensitivity fits) and the Part B pre/post models 'p2_cognition_prepost_<index>' and 'p2_cognition_prepost_joint' (with '_signaligned' for the sign-aligned variant). One row per fitted model. | paper_2_plasticity/scripts/06_summaries.R |
+| `model` | character | Model id from the artefact file name: the Part A trajectory models 'p2_predictive_trajectory', 'p2_predictive_trajectory_gender', 'p2_predictive_trajectory_aperiodic' and 'p2_predictive_trajectory_aperiodic_gender' (with '_weakprior' for the weak-prior sensitivity fits, '_sdt' for the signal-detection refits and '_iafres' for the IAF-resolved gender-agreement refit) and the Part B pre/post models 'p2_cognition_prepost_<index>' and 'p2_cognition_prepost_joint' (with '_signaligned' for the sign-aligned variant). One row per fitted model. | paper_2_plasticity/scripts/06_summaries.R |
 | `max_rhat` | numeric | Largest rank-normalised split R-hat over every parameter of the fit. | paper_2_plasticity/scripts/06_summaries.R |
 | `min_ess_bulk` | numeric | Smallest bulk effective sample size over every parameter of the fit. | paper_2_plasticity/scripts/06_summaries.R |
 | `min_ess_tail` | numeric | Smallest tail effective sample size over every parameter of the fit. | paper_2_plasticity/scripts/06_summaries.R |
@@ -161,13 +225,111 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 | `n_treedepth` | logical | Iterations that saturated max_treedepth; NA under the cmdstanr backend, where the ceiling cannot be read from the fit object. | paper_2_plasticity/scripts/06_summaries.R |
 | `passed` | logical | TRUE when max_rhat < 1.01, min_ess_bulk > 400, min_ess_tail > 400 and n_divergent == 0. | paper_2_plasticity/scripts/06_summaries.R |
 
+## `_pooled_fit_metadata.csv`
+
+16 data row(s), 17 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `model_tag` | character | Full artefact name without the '_fitmeta.rds' suffix, so every variant tag is visible. One row per fit record. | paper_2_plasticity/scripts/06_summaries.R |
+| `model` | character | Model id recorded at fit time. | paper_2_plasticity/scripts/06_summaries.R |
+| `n_obs` | integer | Rows of the data frame passed to brms after listwise deletion. | paper_2_plasticity/scripts/06_summaries.R |
+| `n_participants` | integer | Distinct participants in that data frame. | paper_2_plasticity/scripts/06_summaries.R |
+| `prior_set` | character | Value of LES_PRIOR_SET at fit time: 'informative' (Part A's default) or 'weak' (Part B by design, or Part A's sensitivity baseline). | paper_2_plasticity/scripts/06_summaries.R |
+| `input_md5` | character | MD5 digests of the upstream files the fit read, as 'name=md5;name=md5', taken immediately before the fitting script read them; NA in records written before 16 September 2026. | paper_2_plasticity/scripts/06_summaries.R |
+| `excluded_participants` | integer | Protocol-deviation exclusions in force when the record was written, as sorted comma-separated lab IDs (LES_P1_PROTOCOL_DEVIATION). | paper_2_plasticity/scripts/06_summaries.R |
+| `listwise_dropped` | character | Participants that listwise deletion removed entirely from the fitted data, each with the columns it lacked, as '<id> [<column> <column>]' joined by '; ' (for example '18 [z_stroop]'). Empty when nobody was removed. NA for fits whose script does not record it (the Part B fits of step 5 and the common-sample refits of step 9b) and in records written before 3 October 2026. | paper_2_plasticity/scripts/06_summaries.R |
+| `r_version` | character | R version loaded by the fitting process. | paper_2_plasticity/scripts/06_summaries.R |
+| `brms_version` | character | brms version loaded by the fitting process. | paper_2_plasticity/scripts/06_summaries.R |
+| `cmdstanr_version` | character | cmdstanr version loaded by the fitting process. | paper_2_plasticity/scripts/06_summaries.R |
+| `cmdstan_version` | character | CmdStan version reported by cmdstanr::cmdstan_version(); NA when that call failed. | paper_2_plasticity/scripts/06_summaries.R |
+| `fitted_utc` | character | UTC timestamp at which the fit record was written. | paper_2_plasticity/scripts/06_summaries.R |
+| `fit_record` | character | Where the fit-time fields (fitted_utc and the four version fields) come from. 'sampled' means the run that wrote the record sampled the fit, 'reloaded' that brms reloaded the cached fit unchanged and the fields were carried over from the sampling run's record, and 'recovered' that a reloaded fit had no earlier record, so the versions come from the stamp brms stores in the fit, fitted_utc from the cache file's modification time (an upper bound) and r_version is NA. NA in records written before 3 October 2026. | paper_2_plasticity/scripts/06_summaries.R |
+| `reference_model` | character | The model whose sample a tagged variant is checked against: the tag with every variant suffix (_weakprior, _iafres, _signaligned, _commonsample, _sdt) removed; the tag itself for a reference model. | paper_2_plasticity/scripts/06_summaries.R |
+| `vintage_ok` | logical | TRUE when the fit passes the vintage gate of 06_summaries.R (a fit-time record, the current exclusions, unchanged inputs, and for a variant a passing reference with a consistent sample), so its artefacts are pooled; FALSE leaves it out of every pooled table. | paper_2_plasticity/scripts/06_summaries.R |
+| `vintage_note` | logical | Why the gate rejected the fit; empty when vintage_ok is TRUE. | paper_2_plasticity/scripts/06_summaries.R |
+
+## `_pooled_fit_metadata_rtscreen.csv`
+
+16 data row(s), 17 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `model_tag` | character | Frozen copy of _pooled_fit_metadata.csv as committed at 933279c (19 October 2026), from the Part A fits on the judgement trials of the legacy (200, 4000) ms reaction-time screen, with the screened Stroop index, kept for the sensitivity analysis of that screen and as the like-for-like reference of the Stroop comparison (ISSUES.md G06-03; supplement S9); no stage writes it. Full artefact name without the '_fitmeta.rds' suffix, so every variant tag is visible. One row per fit record. | paper_2_plasticity/scripts/06_summaries.R |
+| `model` | character | Model id recorded at fit time. | paper_2_plasticity/scripts/06_summaries.R |
+| `n_obs` | integer | Rows of the data frame passed to brms after listwise deletion. | paper_2_plasticity/scripts/06_summaries.R |
+| `n_participants` | integer | Distinct participants in that data frame. | paper_2_plasticity/scripts/06_summaries.R |
+| `prior_set` | character | Value of LES_PRIOR_SET at fit time: 'informative' (Part A's default) or 'weak' (Part B by design, or Part A's sensitivity baseline). | paper_2_plasticity/scripts/06_summaries.R |
+| `input_md5` | character | MD5 digests of the upstream files the fit read, as 'name=md5;name=md5', taken immediately before the fitting script read them; NA in records written before 16 September 2026. | paper_2_plasticity/scripts/06_summaries.R |
+| `excluded_participants` | integer | Protocol-deviation exclusions in force when the record was written, as sorted comma-separated lab IDs (LES_P1_PROTOCOL_DEVIATION). | paper_2_plasticity/scripts/06_summaries.R |
+| `listwise_dropped` | character | Participants that listwise deletion removed entirely from the fitted data, each with the columns it lacked, as '<id> [<column> <column>]' joined by '; ' (for example '18 [z_stroop]'). Empty when nobody was removed. NA for fits whose script does not record it (the Part B fits of step 5 and the common-sample refits of step 9b) and in records written before 3 October 2026. | paper_2_plasticity/scripts/06_summaries.R |
+| `r_version` | character | R version loaded by the fitting process. | paper_2_plasticity/scripts/06_summaries.R |
+| `brms_version` | character | brms version loaded by the fitting process. | paper_2_plasticity/scripts/06_summaries.R |
+| `cmdstanr_version` | character | cmdstanr version loaded by the fitting process. | paper_2_plasticity/scripts/06_summaries.R |
+| `cmdstan_version` | character | CmdStan version reported by cmdstanr::cmdstan_version(); NA when that call failed. | paper_2_plasticity/scripts/06_summaries.R |
+| `fitted_utc` | character | UTC timestamp at which the fit record was written. | paper_2_plasticity/scripts/06_summaries.R |
+| `fit_record` | character | Where the fit-time fields (fitted_utc and the four version fields) come from. 'sampled' means the run that wrote the record sampled the fit, 'reloaded' that brms reloaded the cached fit unchanged and the fields were carried over from the sampling run's record, and 'recovered' that a reloaded fit had no earlier record, so the versions come from the stamp brms stores in the fit, fitted_utc from the cache file's modification time (an upper bound) and r_version is NA. NA in records written before 3 October 2026. | paper_2_plasticity/scripts/06_summaries.R |
+| `reference_model` | character | The model whose sample a tagged variant is checked against: the tag with every variant suffix (_weakprior, _iafres, _signaligned, _commonsample, _sdt) removed; the tag itself for a reference model. | paper_2_plasticity/scripts/06_summaries.R |
+| `vintage_ok` | logical | TRUE when the fit passes the vintage gate of 06_summaries.R (a fit-time record, the current exclusions, unchanged inputs, and for a variant a passing reference with a consistent sample), so its artefacts are pooled; FALSE leaves it out of every pooled table. | paper_2_plasticity/scripts/06_summaries.R |
+| `vintage_note` | logical | Why the gate rejected the fit; empty when vintage_ok is TRUE. | paper_2_plasticity/scripts/06_summaries.R |
+
+## `_pooled_fit_metadata_stroop_noscreen.csv`
+
+16 data row(s), 17 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `model_tag` | character | Frozen copy of _pooled_fit_metadata.csv as committed at 724d946 (17 October 2026), from the fits on the unscreened Stroop index, kept for the sensitivity analysis of the Stroop screen (ISSUES.md G10-01); no stage writes it. Full artefact name without the '_fitmeta.rds' suffix, so every variant tag is visible. One row per fit record. | paper_2_plasticity/scripts/06_summaries.R |
+| `model` | character | Model id recorded at fit time. | paper_2_plasticity/scripts/06_summaries.R |
+| `n_obs` | integer | Rows of the data frame passed to brms after listwise deletion. | paper_2_plasticity/scripts/06_summaries.R |
+| `n_participants` | integer | Distinct participants in that data frame. | paper_2_plasticity/scripts/06_summaries.R |
+| `prior_set` | character | Value of LES_PRIOR_SET at fit time: 'informative' (Part A's default) or 'weak' (Part B by design, or Part A's sensitivity baseline). | paper_2_plasticity/scripts/06_summaries.R |
+| `input_md5` | character | MD5 digests of the upstream files the fit read, as 'name=md5;name=md5', taken immediately before the fitting script read them; NA in records written before 16 September 2026. | paper_2_plasticity/scripts/06_summaries.R |
+| `excluded_participants` | integer | Protocol-deviation exclusions in force when the record was written, as sorted comma-separated lab IDs (LES_P1_PROTOCOL_DEVIATION). | paper_2_plasticity/scripts/06_summaries.R |
+| `r_version` | character | R version loaded by the fitting process. | paper_2_plasticity/scripts/06_summaries.R |
+| `brms_version` | character | brms version loaded by the fitting process. | paper_2_plasticity/scripts/06_summaries.R |
+| `cmdstanr_version` | character | cmdstanr version loaded by the fitting process. | paper_2_plasticity/scripts/06_summaries.R |
+| `cmdstan_version` | character | CmdStan version reported by cmdstanr::cmdstan_version(); NA when that call failed. | paper_2_plasticity/scripts/06_summaries.R |
+| `fitted_utc` | character | UTC timestamp at which the fit record was written. | paper_2_plasticity/scripts/06_summaries.R |
+| `listwise_dropped` | character | Participants that listwise deletion removed entirely from the fitted data, each with the columns it lacked, as '<id> [<column> <column>]' joined by '; ' (for example '18 [z_stroop]'). Empty when nobody was removed. NA for fits whose script does not record it (the Part B fits of step 5 and the common-sample refits of step 9b) and in records written before 3 October 2026. | paper_2_plasticity/scripts/06_summaries.R |
+| `fit_record` | character | Where the fit-time fields (fitted_utc and the four version fields) come from. 'sampled' means the run that wrote the record sampled the fit, 'reloaded' that brms reloaded the cached fit unchanged and the fields were carried over from the sampling run's record, and 'recovered' that a reloaded fit had no earlier record, so the versions come from the stamp brms stores in the fit, fitted_utc from the cache file's modification time (an upper bound) and r_version is NA. NA in records written before 3 October 2026. | paper_2_plasticity/scripts/06_summaries.R |
+| `reference_model` | character | The model whose sample a tagged variant is checked against: the tag with every variant suffix (_weakprior, _iafres, _signaligned, _commonsample, _sdt) removed; the tag itself for a reference model. | paper_2_plasticity/scripts/06_summaries.R |
+| `vintage_ok` | logical | TRUE when the fit passes the vintage gate of 06_summaries.R (a fit-time record, the current exclusions, unchanged inputs, and for a variant a passing reference with a consistent sample), so its artefacts are pooled; FALSE leaves it out of every pooled table. | paper_2_plasticity/scripts/06_summaries.R |
+| `vintage_note` | logical | Why the gate rejected the fit; empty when vintage_ok is TRUE. | paper_2_plasticity/scripts/06_summaries.R |
+
 ## `_pooled_posterior_summaries.csv`
 
-170 data row(s), 6 column(s).
+258 data row(s), 6 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
 | `parameter` | character | brms population-level term with the 'b_' prefix removed. Part A: z_session_time is the z-scored 0 to 3 growth-curve code of Sessions 2, 3, 4 and 6; z_<predictor> are the baseline predictors z-scored across participants; grammatical_property enters as treatment dummies against the reference level 'differential_object_marking'. Part B: session_prepost is -0.5 (pre) or +0.5 (post) and measure enters as dummies against the reference level 'digit_span'. One row per parameter per model. | paper_2_plasticity/scripts/06_summaries.R |
+| `median` | numeric | Posterior median: on the logit scale for the Bernoulli Part A models, in SD units of the within-measure z-scored index for the Gaussian Part B models. | paper_2_plasticity/scripts/06_summaries.R |
+| `ci_low` | numeric | 2.5th percentile of the posterior (lower bound of the equal-tailed 95% credible interval). | paper_2_plasticity/scripts/06_summaries.R |
+| `ci_high` | numeric | 97.5th percentile of the posterior (upper bound of the equal-tailed 95% credible interval). | paper_2_plasticity/scripts/06_summaries.R |
+| `pd` | numeric | Probability of direction: the larger of the posterior mass above zero and below zero. | paper_2_plasticity/scripts/06_summaries.R |
+| `model` | character | Model id from the artefact file name (see _pooled_convergence.csv). | paper_2_plasticity/scripts/06_summaries.R |
+
+## `_pooled_posterior_summaries_rtscreen.csv`
+
+258 data row(s), 6 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `parameter` | character | Frozen copy of _pooled_posterior_summaries.csv as committed at 933279c (19 October 2026), from the Part A fits on the judgement trials of the legacy (200, 4000) ms reaction-time screen, with the screened Stroop index, kept for the sensitivity analysis of that screen and as the like-for-like reference of the Stroop comparison (ISSUES.md G06-03; supplement S9); no stage writes it. brms population-level term with the 'b_' prefix removed. Part A: z_session_time is the z-scored 0 to 3 growth-curve code of Sessions 2, 3, 4 and 6; z_<predictor> are the baseline predictors z-scored across participants; grammatical_property enters as treatment dummies against the reference level 'differential_object_marking'. Part B: session_prepost is -0.5 (pre) or +0.5 (post) and measure enters as dummies against the reference level 'digit_span'. One row per parameter per model. | paper_2_plasticity/scripts/06_summaries.R |
+| `median` | numeric | Posterior median: on the logit scale for the Bernoulli Part A models, in SD units of the within-measure z-scored index for the Gaussian Part B models. | paper_2_plasticity/scripts/06_summaries.R |
+| `ci_low` | numeric | 2.5th percentile of the posterior (lower bound of the equal-tailed 95% credible interval). | paper_2_plasticity/scripts/06_summaries.R |
+| `ci_high` | numeric | 97.5th percentile of the posterior (upper bound of the equal-tailed 95% credible interval). | paper_2_plasticity/scripts/06_summaries.R |
+| `pd` | numeric | Probability of direction: the larger of the posterior mass above zero and below zero. | paper_2_plasticity/scripts/06_summaries.R |
+| `model` | character | Model id from the artefact file name (see _pooled_convergence.csv). | paper_2_plasticity/scripts/06_summaries.R |
+
+## `_pooled_posterior_summaries_stroop_noscreen.csv`
+
+258 data row(s), 6 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `parameter` | character | Frozen copy of _pooled_posterior_summaries.csv as committed at 724d946 (17 October 2026), from the fits on the unscreened Stroop index, kept for the sensitivity analysis of the Stroop screen (ISSUES.md G10-01); no stage writes it. brms population-level term with the 'b_' prefix removed. Part A: z_session_time is the z-scored 0 to 3 growth-curve code of Sessions 2, 3, 4 and 6; z_<predictor> are the baseline predictors z-scored across participants; grammatical_property enters as treatment dummies against the reference level 'differential_object_marking'. Part B: session_prepost is -0.5 (pre) or +0.5 (post) and measure enters as dummies against the reference level 'digit_span'. One row per parameter per model. | paper_2_plasticity/scripts/06_summaries.R |
 | `median` | numeric | Posterior median: on the logit scale for the Bernoulli Part A models, in SD units of the within-measure z-scored index for the Gaussian Part B models. | paper_2_plasticity/scripts/06_summaries.R |
 | `ci_low` | numeric | 2.5th percentile of the posterior (lower bound of the equal-tailed 95% credible interval). | paper_2_plasticity/scripts/06_summaries.R |
 | `ci_high` | numeric | 97.5th percentile of the posterior (upper bound of the equal-tailed 95% credible interval). | paper_2_plasticity/scripts/06_summaries.R |
@@ -201,21 +363,53 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 
 ## `_predictor_reliability.csv`
 
-3 data row(s), 7 column(s).
+3 data row(s), 9 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
 | `predictor` | character | 'digit_span', 'stroop_interference' or 'asrt_learning'. One row per predictor. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
 | `session` | integer | Session at which reliability is estimated (1, the baseline). | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `stroop_scoring` | character | Stroop trial policy used for the run: 'test_only' for the reported extraction or 'with_practice' for the tagged historical variant. Applies to the whole run so its three rows can be audited together. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `stroop_screen` | character | Whether the Stroop index was screened for task performance ('screened', the default) or not ('unscreened', under LES_P2_STROOP_NO_SCREEN=1). | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
 | `n_participants` | integer | Enrolled participants whose index could be recomputed from the trial-level data. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
 | `r_half` | numeric | Pearson correlation across participants between the index computed on two random halves of each participant's trials, averaged over the random splits. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
 | `reliability_sb` | numeric | r_half corrected to full test length by the Spearman-Brown formula, 2r / (1 + r). | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
 | `n_splits` | integer | Number of random splits averaged (LES_REL_SPLITS, 500 by default). | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
 | `seed` | integer | Seed the random splits were drawn under (LES_REL_SEED, 20260724 by default), so the table is reproducible. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
 
+## `_predictor_reliability_stroop_noscreen.csv`
+
+3 data row(s), 8 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `predictor` | character | Frozen copy of _predictor_reliability.csv as committed at 724d946 (17 October 2026), from the fits on the unscreened Stroop index, kept for the sensitivity analysis of the Stroop screen (ISSUES.md G10-01); no stage writes it. 'digit_span', 'stroop_interference' or 'asrt_learning'. One row per predictor. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `session` | integer | Session at which reliability is estimated (1, the baseline). | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `stroop_scoring` | character | Stroop trial policy used for the run: 'test_only' for the reported extraction or 'with_practice' for the tagged historical variant. Applies to the whole run so its three rows can be audited together. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `n_participants` | integer | Enrolled participants whose index could be recomputed from the trial-level data. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `r_half` | numeric | Pearson correlation across participants between the index computed on two random halves of each participant's trials, averaged over the random splits. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `reliability_sb` | numeric | r_half corrected to full test length by the Spearman-Brown formula, 2r / (1 + r). | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `n_splits` | integer | Number of random splits averaged (LES_REL_SPLITS, 500 by default). | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `seed` | integer | Seed the random splits were drawn under (LES_REL_SEED, 20260724 by default), so the table is reproducible. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+
+## `_predictor_reliability_stroop_withpractice.csv`
+
+3 data row(s), 8 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `predictor` | character | As in _predictor_reliability.csv, for the superseded Stroop index that kept the practice block (LES_P2_STROOP_KEEP_PRACTICE=1). The file exists only after that variant run. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `session` | integer | As in _predictor_reliability.csv. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `stroop_scoring` | character | 'with_practice' for every row of this file. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `n_participants` | integer | As in _predictor_reliability.csv. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `r_half` | numeric | As in _predictor_reliability.csv. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `reliability_sb` | numeric | As in _predictor_reliability.csv. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `n_splits` | integer | As in _predictor_reliability.csv. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+| `seed` | integer | As in _predictor_reliability.csv. | paper_2_plasticity/scripts/11_extract_predictor_reliability.R |
+
 ## `_predictor_values.csv`
 
-557 data row(s), 3 column(s).
+507 data row(s), 3 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
@@ -240,23 +434,23 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
-| `parameter` | character | brms population-level term with the 'b_' prefix removed (see _pooled_posterior_summaries.csv). One row per parameter per informative/weak model pair. No pipeline stage writes this file; its columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R. | none in the pipeline (columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R) |
-| `median_inf` | numeric | Posterior median under the informative priors, on the logit scale. | none in the pipeline (columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R) |
-| `ci_low_inf` | numeric | 2.5th percentile of the posterior under the informative priors. | none in the pipeline (columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R) |
-| `ci_high_inf` | numeric | 97.5th percentile of the posterior under the informative priors. | none in the pipeline (columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R) |
-| `pd_inf` | numeric | Probability of direction under the informative priors. | none in the pipeline (columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R) |
-| `median_weak` | numeric | Posterior median under the weakly informative priors (the '_weakprior' fit). | none in the pipeline (columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R) |
-| `ci_low_weak` | numeric | 2.5th percentile of the posterior under the weakly informative priors. | none in the pipeline (columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R) |
-| `ci_high_weak` | numeric | 97.5th percentile of the posterior under the weakly informative priors. | none in the pipeline (columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R) |
-| `pd_weak` | numeric | Probability of direction under the weakly informative priors. | none in the pipeline (columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R) |
-| `median_shift` | numeric | median_inf minus median_weak, on the logit scale. | none in the pipeline (columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R) |
-| `ci_width_inf` | numeric | ci_high_inf minus ci_low_inf. | none in the pipeline (columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R) |
-| `ci_width_weak` | numeric | ci_high_weak minus ci_low_weak. | none in the pipeline (columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R) |
-| `model` | character | Id of the informative fit: 'p2_predictive_trajectory' or 'p2_predictive_trajectory_gender'. | none in the pipeline (columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R) |
+| `parameter` | character | brms population-level term with the 'b_' prefix removed (see _pooled_posterior_summaries.csv). One row per parameter per informative/weak model pair. Step 6 (collect_prior_sensitivity()) writes the file from each raw-band Part A fit and its '_weakprior' refit, when both pass the vintage gate and their fit records show the same sample and inputs. Its columns follow les_prior_sensitivity() in _shared/R/02_diagnostics.R. | paper_2_plasticity/scripts/06_summaries.R |
+| `median_inf` | numeric | Posterior median under the informative priors, on the logit scale. | paper_2_plasticity/scripts/06_summaries.R |
+| `ci_low_inf` | numeric | 2.5th percentile of the posterior under the informative priors. | paper_2_plasticity/scripts/06_summaries.R |
+| `ci_high_inf` | numeric | 97.5th percentile of the posterior under the informative priors. | paper_2_plasticity/scripts/06_summaries.R |
+| `pd_inf` | numeric | Probability of direction under the informative priors. | paper_2_plasticity/scripts/06_summaries.R |
+| `median_weak` | numeric | Posterior median under the weakly informative priors (the '_weakprior' fit). | paper_2_plasticity/scripts/06_summaries.R |
+| `ci_low_weak` | numeric | 2.5th percentile of the posterior under the weakly informative priors. | paper_2_plasticity/scripts/06_summaries.R |
+| `ci_high_weak` | numeric | 97.5th percentile of the posterior under the weakly informative priors. | paper_2_plasticity/scripts/06_summaries.R |
+| `pd_weak` | numeric | Probability of direction under the weakly informative priors. | paper_2_plasticity/scripts/06_summaries.R |
+| `median_shift` | numeric | median_inf minus median_weak, on the logit scale. | paper_2_plasticity/scripts/06_summaries.R |
+| `ci_width_inf` | numeric | ci_high_inf minus ci_low_inf. | paper_2_plasticity/scripts/06_summaries.R |
+| `ci_width_weak` | numeric | ci_high_weak minus ci_low_weak. | paper_2_plasticity/scripts/06_summaries.R |
+| `model` | character | Id of the informative fit: 'p2_predictive_trajectory' or 'p2_predictive_trajectory_gender'. | paper_2_plasticity/scripts/06_summaries.R |
 
 ## `_prior_specification.csv`
 
-250 data row(s), 12 column(s).
+356 data row(s), 12 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
@@ -275,11 +469,11 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 
 ## `_projpred_path.csv`
 
-62 data row(s), 15 column(s).
+62 data row(s), 18 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
-| `model` | character | Reference model whose forward search the row belongs to. One row per submodel size per model; the per-model files p2_<model>_projpred_path.csv are pooled here. | paper_2_plasticity/scripts/08_projpred_selection.R |
+| `model` | character | Reference model whose forward search the row belongs to. One row per submodel size per model. Step 8 builds this file with pool_paths(), which binds every other file in the results folder whose name ends in _projpred_path.csv, so rows from different runs of step 8 or of 08b_recover_projpred_path.R can sit in one table. The manuscript does not read it. It reads the per-model files p2_<model>_projpred_path.csv. | paper_2_plasticity/scripts/08_projpred_selection.R |
 | `size` | integer | Number of terms in the submodel; 0 is the intercept-only submodel. | paper_2_plasticity/scripts/08_projpred_selection.R |
 | `predictor` | character | Term added at this step of the full-data forward search: '(Intercept)' at size 0; group-level terms appear as '(1 \| participant_lab_ID)' and '(z_session_time \| participant_lab_ID)'. | paper_2_plasticity/scripts/08_projpred_selection.R |
 | `elpd` | numeric | Cross-validated expected log pointwise predictive density of the submodel on the response scale, summed over trials. | paper_2_plasticity/scripts/08_projpred_selection.R |
@@ -289,21 +483,23 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 | `acc` | numeric | Cross-validated classification accuracy (proportion of trials predicted correctly) of the submodel; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R |
 | `acc_se` | numeric | Standard error of acc; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R |
 | `acc_diff` | numeric | acc minus the reference model's accuracy; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R |
-| `suggested_size` | integer | Submodel size proposed by projpred::suggest_size(stat = 'elpd'): the smallest size whose elpd difference to the reference model is within one standard error of zero; repeated on every row of the model. | paper_2_plasticity/scripts/08_projpred_selection.R |
+| `cv_prop_diag` | numeric | Proportion of cross-validation folds in which the predictor entered at this size occupied the same rank in the fold-wise search, a ranking-stability diagnostic; NA for path files produced without it. For the participant-level predictors, which tie once the by-participant terms are in the submodel, a high value can mean no more than that every fold broke the tie the same way (ISSUES.md G13-01). | paper_2_plasticity/scripts/08_projpred_selection.R |
+| `suggested_size` | integer | Submodel size proposed by projpred::suggest_size(stat = 'elpd'): the smallest size whose elpd difference to the reference model is within one standard error of zero; repeated on every row of the model. NA when suggest_size() failed or no submodel came within one SE of the reference model. It depends on the order in which the tied participant-level predictors were supplied, so neither document reports it (ISSUES.md G13-01). | paper_2_plasticity/scripts/08_projpred_selection.R |
 | `is_suggested` | logical | TRUE on the row whose size equals suggested_size. | paper_2_plasticity/scripts/08_projpred_selection.R |
 | `n_folds` | integer | Participant-grouped cross-validation folds (K). | paper_2_plasticity/scripts/08_projpred_selection.R |
 | `n_participants` | integer | Participants in the reference fit. | paper_2_plasticity/scripts/08_projpred_selection.R |
-| `cv_prop_diag` | numeric | Proportion of cross-validation folds in which the predictor entered at this size occupied the same rank in the fold-wise search, a ranking-stability diagnostic; NA for path files produced without it. | paper_2_plasticity/scripts/08_projpred_selection.R |
+| `nterms_max` | integer | Maximum solution-path size the search ran to, read from the cv_varsel object: projpred's default cap of 19 for the pooled and aperiodic models, all 21 terms for the gender-agreement model. | paper_2_plasticity/scripts/08_projpred_selection.R |
+| `nclusters_search` | integer | Clustered posterior draws used in the forward search (cv_varsel's nclusters). | paper_2_plasticity/scripts/08_projpred_selection.R |
+| `ndraws_pred` | integer | Posterior draws used to evaluate each submodel (cv_varsel's ndraws_pred). | paper_2_plasticity/scripts/08_projpred_selection.R |
 
 ## `_provenance.csv`
 
-18 data row(s), 4 column(s).
+38 data row(s), 3 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
-| `component` | character | What the row records: 'R', 'platform', an R package name (brms, cmdstanr, rstan, StanHeaders, posterior, loo, projpred, bayesplot, mgcv, MASS, dplyr), 'CmdStan', 'seed:LES_SEED', and, when the file was recovered by 06b_recover_provenance.R, 'record_source', 'fits_written_utc' and 'fits_recorded'. One row per component. | paper_2_plasticity/scripts/06b_recover_provenance.R (recovered) or _shared/R/04_provenance.R via 04_fit_brms_predictors.R (fit time) |
+| `component` | character | What the row records: 'R', 'platform', an R package name (brms, cmdstanr, rstan, StanHeaders, posterior, loo, projpred, bayesplot, mgcv, MASS, dplyr), 'CmdStan', 'seed:LES_SEED', and, when the file was recovered by 06b_recover_provenance.R, 'record_source', 'fits_written_utc' and 'fits_recorded'; and, in records written from October 2026, the data-handling packages (tidyr, readr, readxl, data.table, stringr, purrr), the sampling configuration (backend, threads_per_chain, chains, iter_warmup, iter_sampling, adapt_delta, max_treedepth), CXXFLAGS_OPTIM as read from CmdStan's make/local, modules (the loaded environment modules), env:<NAME> for each LES_* switch set for the run (paths left out), lockfile_check and lockfile_differs (the loaded library against renv.lock) and code_md5 and code_files (an MD5 over the analysis code, line endings normalised). One row per component. | paper_2_plasticity/scripts/06b_recover_provenance.R (recovered) or _shared/R/04_provenance.R via 04_fit_brms_predictors.R (fit time) |
 | `version` | character | Version string, seed value, or the text of a record row. | paper_2_plasticity/scripts/06b_recover_provenance.R (recovered) or _shared/R/04_provenance.R via 04_fit_brms_predictors.R (fit time) |
-| `source` | character | Where the value was read from when the file was recovered by 06b: 'fitted object', 'project library', 'job environment', 'shared settings', 'this script' or 'file system'. Absent when the file is written at fit time by _shared/R/04_provenance.R. | paper_2_plasticity/scripts/06b_recover_provenance.R (recovered) or _shared/R/04_provenance.R via 04_fit_brms_predictors.R (fit time) |
 | `recorded_utc` | character | UTC time of the write; the same on every row. | paper_2_plasticity/scripts/06b_recover_provenance.R (recovered) or _shared/R/04_provenance.R via 04_fit_brms_predictors.R (fit time) |
 
 ## `_reliability.csv`
@@ -320,7 +516,7 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 
 ## `_resting_state_psd.csv`
 
-10680 data row(s), 4 column(s).
+10502 data row(s), 4 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
@@ -359,6 +555,52 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 | `n_mini_norwegian` | integer | Participants at that stage assigned Mini-Norwegian; NA where the stage is not split by language. | paper_1_transfer/scripts/00_extract_participants.R |
 | `source` | character | The file or rule the count derives from. | paper_1_transfer/scripts/00_extract_participants.R |
 
+## `_stroop_screen.csv`
+
+2 data row(s), 10 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `session` | integer | Cognitive session (1 or 5). One row per session; the file holds counts only, never an identifier (ISSUES.md G10-01). | paper_2_plasticity/scripts/01_extract_cognitive_indices.R |
+| `min_accuracy` | numeric | The screen's threshold, LES_P2_STROOP_MIN_ACC: the share of incongruent test trials that must be answered with the ink colour. | paper_2_plasticity/scripts/01_extract_cognitive_indices.R |
+| `n_with_test_trials` | integer | Enrolled participants with Stroop test trials at the session. | paper_2_plasticity/scripts/01_extract_cognitive_indices.R |
+| `n_too_few_trials` | integer | Those with fewer than LES_P2_MIN_OBS_STROOP test trials inside the reaction-time window, excluded as before the screen. | paper_2_plasticity/scripts/01_extract_cognitive_indices.R |
+| `n_responded_to_word` | integer | Those screened out who answered at least half of the incongruent trials with the colour of the word. | paper_2_plasticity/scripts/01_extract_cognitive_indices.R |
+| `n_low_accuracy` | integer | Those screened out for low accuracy otherwise. | paper_2_plasticity/scripts/01_extract_cognitive_indices.R |
+| `n_scored` | integer | Those whose Stroop index was computed. | paper_2_plasticity/scripts/01_extract_cognitive_indices.R |
+| `min_accuracy_scored` | numeric | Lowest share of incongruent trials answered with the ink colour among the scored participants. | paper_2_plasticity/scripts/01_extract_cognitive_indices.R |
+| `median_accuracy_scored` | numeric | Median of that share among the scored participants. | paper_2_plasticity/scripts/01_extract_cognitive_indices.R |
+| `max_accuracy_screened` | numeric | Highest share among the participants screened out for accuracy (NA when none was). | paper_2_plasticity/scripts/01_extract_cognitive_indices.R |
+
+## `_task_durations_home.csv`
+
+351 data row(s), 6 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `session` | integer | Home session: 1 (baseline) or 5 (post-training). One row per participant x session x task. Written to both papers by Paper 2's step 13. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+| `task` | character | 'stroop', 'digit_span' or 'asrt' (the serial reaction time task), matched on the name of the Gorilla export. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+| `duration_min` | numeric | Elapsed minutes between the first and the last 'UTC Timestamp' of the participant's events in that task and session, (last - first) / 60000, so any idle time between events is included. The timestamps themselves are not written, because beside the participant IDs they would disclose when each participant sat the task. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+| `n_events` | integer | Events behind that duration: the distinct (Event Index, UTC Timestamp) pairs of the participant's rows in that task and session, so an event repeated in two export files counts once and two events logged in the same millisecond count twice. A participant who appears in both a numbered batch export (for example 'Stroop 1.csv') and a named export is counted from the batch export only. Tables written before October 2026 counted distinct timestamps. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+| `participant_lab_ID` | integer | Lab ID joined from the participant key on the Gorilla home ID ('Participant Public ID'), which is not itself written: beside the lab ID it would link the row to the timestamped raw exports. Rows whose home ID has no lab ID in the key are dropped. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+| `language` | character | Mini-language from the participant key: 'Mini-English' or 'Mini-Norwegian'. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+
+## `_task_durations_lab.csv`
+
+677 data row(s), 9 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `participant_lab_ID` | integer | Lab ID parsed from the OpenSesame logfile name ('subject-<n>...'). One row per participant x session x phase. Written to both papers by Paper 2's step 13. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+| `session` | integer | Lab session (2, 3, 4 or 6), from the folder holding the logfile. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+| `phase` | character | 'pretraining', 'training', 'test' or 'experiment'. A phase appears only when the logfile carries its start marker and an end later than that start. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+| `start_ms` | integer | Smallest value of the phase's start marker (time_PRETRAINING, time_TRAINING, time_TEST or time_EXPERIMENT) in the logfile, in milliseconds. OpenSesame's time_ values are offsets within the session, so this is not a wall-clock time. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+| `end_ms` | integer | End of the phase on the same clock, in milliseconds: the earliest start marker of a later phase that falls after start_ms or, when no later phase starts after it, the latest of the phase's own event markers after start_ms. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+| `duration_min` | numeric | (end_ms - start_ms) / 60000. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+| `boundary` | character | 'next phase start' when end_ms is a later phase's start marker, or 'last phase event' when it is the phase's own last event. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+| `source_file` | character | Base name of the OpenSesame logfile. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+| `language` | character | Mini-language from the participant key: 'Mini-English' or 'Mini-Norwegian'. Empty when the key has no match. | paper_2_plasticity/scripts/13_extract_task_durations.R (via _shared/R/07_task_durations.R) |
+
 ## `_task_specs.csv`
 
 7 data row(s), 4 column(s).
@@ -386,65 +628,76 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 
 ## `p2_predictive_trajectory_aperiodic_projpred_path.csv`
 
-20 data row(s), 14 column(s).
+20 data row(s), 18 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
-| `model` | character | Reference model whose forward search the file records; the file name carries the same value. One row per submodel size. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `size` | integer | Number of terms in the submodel; 0 is the intercept-only submodel. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `predictor` | character | Term added at this step of the full-data forward search: '(Intercept)' at size 0; group-level terms appear as '(1 \| participant_lab_ID)' and '(z_session_time \| participant_lab_ID)'. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `elpd` | numeric | Cross-validated expected log pointwise predictive density of the submodel on the response scale, summed over trials. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `elpd_se` | numeric | Standard error of elpd. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `elpd_diff` | numeric | elpd minus the reference model's elpd (the projpred convention); negative means worse than the reference model. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `elpd_diff_se` | numeric | Standard error of elpd_diff. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `acc` | numeric | Cross-validated classification accuracy (proportion of trials predicted correctly) of the submodel; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `acc_se` | numeric | Standard error of acc; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `acc_diff` | numeric | acc minus the reference model's accuracy; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `suggested_size` | integer | Submodel size proposed by projpred::suggest_size(stat = 'elpd'): the smallest size whose elpd difference to the reference model is within one standard error of zero; repeated on every row. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `is_suggested` | logical | TRUE on the row whose size equals suggested_size. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `n_folds` | integer | Participant-grouped cross-validation folds (K). | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `n_participants` | integer | Participants in the reference fit. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
+| `model` | character | Reference model whose forward search the file records; the file name carries the same value. One row per submodel size. Supplement S5 reads the search settings from these files. Neither document reports the order of entry or the suggested size, because the participant-level predictors tie once the by-participant terms are in the submodel (results/diagnostics/projpred_ties_<model>.csv, ISSUES.md G13-01). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `size` | integer | Number of terms in the submodel; 0 is the intercept-only submodel. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `predictor` | character | Term added at this step of the full-data forward search: '(Intercept)' at size 0; group-level terms appear as '(1 \| participant_lab_ID)' and '(z_session_time \| participant_lab_ID)'. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `elpd` | numeric | Cross-validated expected log pointwise predictive density of the submodel on the response scale, summed over trials. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `elpd_se` | numeric | Standard error of elpd. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `elpd_diff` | numeric | elpd minus the reference model's elpd (the projpred convention); negative means worse than the reference model. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `elpd_diff_se` | numeric | Standard error of elpd_diff. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `acc` | numeric | Cross-validated classification accuracy (proportion of trials predicted correctly) of the submodel; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `acc_se` | numeric | Standard error of acc; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `acc_diff` | numeric | acc minus the reference model's accuracy; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `cv_prop_diag` | numeric | Proportion of cross-validation folds in which the predictor entered at this size occupied the same rank in the fold-wise search, a ranking-stability diagnostic; NA for path files produced without it. For the participant-level predictors, which tie once the by-participant terms are in the submodel, a high value can mean no more than that every fold broke the tie the same way (ISSUES.md G13-01). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `suggested_size` | integer | Submodel size proposed by projpred::suggest_size(stat = 'elpd'): the smallest size whose elpd difference to the reference model is within one standard error of zero; repeated on every row. NA when suggest_size() failed or no submodel came within one SE of the reference model. It depends on the order in which the tied participant-level predictors were supplied, so neither document reports it (ISSUES.md G13-01). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `is_suggested` | logical | TRUE on the row whose size equals suggested_size. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `n_folds` | integer | Participant-grouped cross-validation folds (K). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `n_participants` | integer | Participants in the reference fit. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `nterms_max` | integer | Maximum solution-path size the search ran to, read from the cv_varsel object: projpred's default cap of 19 for the pooled and aperiodic models, all 21 terms for the gender-agreement model. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `nclusters_search` | integer | Clustered posterior draws used in the forward search (cv_varsel's nclusters). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `ndraws_pred` | integer | Posterior draws used to evaluate each submodel (cv_varsel's ndraws_pred). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
 
 ## `p2_predictive_trajectory_gender_projpred_path.csv`
 
-22 data row(s), 15 column(s).
+22 data row(s), 18 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
-| `model` | character | Reference model whose forward search the file records; the file name carries the same value. One row per submodel size. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `size` | integer | Number of terms in the submodel; 0 is the intercept-only submodel. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `predictor` | character | Term added at this step of the full-data forward search: '(Intercept)' at size 0; group-level terms appear as '(1 \| participant_lab_ID)' and '(z_session_time \| participant_lab_ID)'. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `elpd` | numeric | Cross-validated expected log pointwise predictive density of the submodel on the response scale, summed over trials. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `elpd_se` | numeric | Standard error of elpd. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `elpd_diff` | numeric | elpd minus the reference model's elpd (the projpred convention); negative means worse than the reference model. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `elpd_diff_se` | numeric | Standard error of elpd_diff. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `acc` | numeric | Cross-validated classification accuracy (proportion of trials predicted correctly) of the submodel; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `acc_se` | numeric | Standard error of acc; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `acc_diff` | numeric | acc minus the reference model's accuracy; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `cv_prop_diag` | numeric | Proportion of cross-validation folds in which the predictor entered at this size occupied the same rank in the fold-wise search, a ranking-stability diagnostic; NA for path files produced without it. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `suggested_size` | integer | Submodel size proposed by projpred::suggest_size(stat = 'elpd'): the smallest size whose elpd difference to the reference model is within one standard error of zero; repeated on every row. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `is_suggested` | logical | TRUE on the row whose size equals suggested_size. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `n_folds` | integer | Participant-grouped cross-validation folds (K). | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `n_participants` | integer | Participants in the reference fit. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
+| `model` | character | Reference model whose forward search the file records; the file name carries the same value. One row per submodel size. Supplement S5 reads the search settings from these files. Neither document reports the order of entry or the suggested size, because the participant-level predictors tie once the by-participant terms are in the submodel (results/diagnostics/projpred_ties_<model>.csv, ISSUES.md G13-01). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `size` | integer | Number of terms in the submodel; 0 is the intercept-only submodel. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `predictor` | character | Term added at this step of the full-data forward search: '(Intercept)' at size 0; group-level terms appear as '(1 \| participant_lab_ID)' and '(z_session_time \| participant_lab_ID)'. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `elpd` | numeric | Cross-validated expected log pointwise predictive density of the submodel on the response scale, summed over trials. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `elpd_se` | numeric | Standard error of elpd. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `elpd_diff` | numeric | elpd minus the reference model's elpd (the projpred convention); negative means worse than the reference model. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `elpd_diff_se` | numeric | Standard error of elpd_diff. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `acc` | numeric | Cross-validated classification accuracy (proportion of trials predicted correctly) of the submodel; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `acc_se` | numeric | Standard error of acc; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `acc_diff` | numeric | acc minus the reference model's accuracy; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `cv_prop_diag` | numeric | Proportion of cross-validation folds in which the predictor entered at this size occupied the same rank in the fold-wise search, a ranking-stability diagnostic; NA for path files produced without it. For the participant-level predictors, which tie once the by-participant terms are in the submodel, a high value can mean no more than that every fold broke the tie the same way (ISSUES.md G13-01). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `suggested_size` | integer | Submodel size proposed by projpred::suggest_size(stat = 'elpd'): the smallest size whose elpd difference to the reference model is within one standard error of zero; repeated on every row. NA when suggest_size() failed or no submodel came within one SE of the reference model. It depends on the order in which the tied participant-level predictors were supplied, so neither document reports it (ISSUES.md G13-01). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `is_suggested` | logical | TRUE on the row whose size equals suggested_size. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `n_folds` | integer | Participant-grouped cross-validation folds (K). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `n_participants` | integer | Participants in the reference fit. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `nterms_max` | integer | Maximum solution-path size the search ran to, read from the cv_varsel object: projpred's default cap of 19 for the pooled and aperiodic models, all 21 terms for the gender-agreement model. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `nclusters_search` | integer | Clustered posterior draws used in the forward search (cv_varsel's nclusters). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `ndraws_pred` | integer | Posterior draws used to evaluate each submodel (cv_varsel's ndraws_pred). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
 
 ## `p2_predictive_trajectory_projpred_path.csv`
 
-20 data row(s), 14 column(s).
+20 data row(s), 18 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
-| `model` | character | Reference model whose forward search the file records; the file name carries the same value. One row per submodel size. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `size` | integer | Number of terms in the submodel; 0 is the intercept-only submodel. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `predictor` | character | Term added at this step of the full-data forward search: '(Intercept)' at size 0; group-level terms appear as '(1 \| participant_lab_ID)' and '(z_session_time \| participant_lab_ID)'. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `elpd` | numeric | Cross-validated expected log pointwise predictive density of the submodel on the response scale, summed over trials. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `elpd_se` | numeric | Standard error of elpd. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `elpd_diff` | numeric | elpd minus the reference model's elpd (the projpred convention); negative means worse than the reference model. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `elpd_diff_se` | numeric | Standard error of elpd_diff. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `acc` | numeric | Cross-validated classification accuracy (proportion of trials predicted correctly) of the submodel; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `acc_se` | numeric | Standard error of acc; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `acc_diff` | numeric | acc minus the reference model's accuracy; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `suggested_size` | integer | Submodel size proposed by projpred::suggest_size(stat = 'elpd'): the smallest size whose elpd difference to the reference model is within one standard error of zero; repeated on every row. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `is_suggested` | logical | TRUE on the row whose size equals suggested_size. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `n_folds` | integer | Participant-grouped cross-validation folds (K). | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
-| `n_participants` | integer | Participants in the reference fit. | paper_2_plasticity/scripts/08_projpred_selection.R (the pooled raw-band and aperiodic files were produced by 08b_recover_projpred_path.R) |
+| `model` | character | Reference model whose forward search the file records; the file name carries the same value. One row per submodel size. Supplement S5 reads the search settings from these files. Neither document reports the order of entry or the suggested size, because the participant-level predictors tie once the by-participant terms are in the submodel (results/diagnostics/projpred_ties_<model>.csv, ISSUES.md G13-01). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `size` | integer | Number of terms in the submodel; 0 is the intercept-only submodel. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `predictor` | character | Term added at this step of the full-data forward search: '(Intercept)' at size 0; group-level terms appear as '(1 \| participant_lab_ID)' and '(z_session_time \| participant_lab_ID)'. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `elpd` | numeric | Cross-validated expected log pointwise predictive density of the submodel on the response scale, summed over trials. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `elpd_se` | numeric | Standard error of elpd. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `elpd_diff` | numeric | elpd minus the reference model's elpd (the projpred convention); negative means worse than the reference model. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `elpd_diff_se` | numeric | Standard error of elpd_diff. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `acc` | numeric | Cross-validated classification accuracy (proportion of trials predicted correctly) of the submodel; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `acc_se` | numeric | Standard error of acc; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `acc_diff` | numeric | acc minus the reference model's accuracy; NA where projpred did not return it. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `cv_prop_diag` | numeric | Proportion of cross-validation folds in which the predictor entered at this size occupied the same rank in the fold-wise search, a ranking-stability diagnostic; NA for path files produced without it. For the participant-level predictors, which tie once the by-participant terms are in the submodel, a high value can mean no more than that every fold broke the tie the same way (ISSUES.md G13-01). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `suggested_size` | integer | Submodel size proposed by projpred::suggest_size(stat = 'elpd'): the smallest size whose elpd difference to the reference model is within one standard error of zero; repeated on every row. NA when suggest_size() failed or no submodel came within one SE of the reference model. It depends on the order in which the tied participant-level predictors were supplied, so neither document reports it (ISSUES.md G13-01). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `is_suggested` | logical | TRUE on the row whose size equals suggested_size. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `n_folds` | integer | Participant-grouped cross-validation folds (K). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `n_participants` | integer | Participants in the reference fit. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `nterms_max` | integer | Maximum solution-path size the search ran to, read from the cv_varsel object: projpred's default cap of 19 for the pooled and aperiodic models, all 21 terms for the gender-agreement model. | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `nclusters_search` | integer | Clustered posterior draws used in the forward search (cv_varsel's nclusters). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
+| `ndraws_pred` | integer | Posterior draws used to evaluate each submodel (cv_varsel's ndraws_pred). | paper_2_plasticity/scripts/08_projpred_selection.R (08b_recover_projpred_path.R rebuilds the file from the cached cv_varsel object) |
 

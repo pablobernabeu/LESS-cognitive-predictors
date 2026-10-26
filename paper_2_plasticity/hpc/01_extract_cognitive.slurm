@@ -3,6 +3,10 @@
 # 01_extract_cognitive.slurm  --  executive-function / statistical-learning indices (ARC)
 # Reads the Session 1 & 5 Gorilla exports and writes
 # $LES_STORE/paper_2_plasticity/data_derived/cognitive_indices.rds. Light (CSV parsing).
+# It always stops on a duplicated export (a participant with more digit-span or Stroop
+# test trials than the design holds, or two rows for one lab ID and session) and on a
+# Stroop export with no practice markers, any of which would otherwise bias an index
+# without a visible symptom.
 # Submit: sbatch paper_2_plasticity/hpc/01_extract_cognitive.slurm
 # =============================================================================
 #SBATCH --job-name=p2_extract_cog

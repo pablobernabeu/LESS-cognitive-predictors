@@ -173,21 +173,21 @@ author-note:
         roles: "Methodology, Validation, Writing – review & editing."
       - name: Jorge González Alonso
         roles: "Conceptualization, Methodology, Funding acquisition, Project administration, Supervision, Writing – review & editing."
-abstract: |
+abstract: >-
   Adults vary widely in how well they learn a new language. We examined individual
   differences during intensive training by testing whether baseline working
-  memory, inhibitory control, statistical learning, and resting-state electroencephalography
+  memory, inhibitory control, statistical learning and resting-state electroencephalography
   (EEG) predicted grammaticality-judgement accuracy as 65 Norwegian--English bilinguals learned
   one of two artificial languages. We also tested change in executive function between the
   first and fifth sessions. Working memory was positively associated with accuracy,
-  most clearly for gender agreement, the property sampled throughout training; evidence for
-  a pooled association was weaker. No baseline measure showed a credible association with
-  the rate of change. Inhibitory control and statistical learning showed no clear
-  associations, and resting-state EEG measures added little predictive information.
-  Working-memory span increased, whereas inhibitory control and statistical learning did
-  not. Together, these findings point to working memory as a correlate of language-learning
-  performance and change during training, while the absence of a no-training control
-  prevents a causal interpretation.
+  most clearly for gender agreement, the property sampled throughout training. Evidence for
+  a pooled association was weaker. Inhibitory control, statistical learning and the
+  resting-state EEG measures showed no credible association with accuracy, and no baseline
+  measure showed one with accuracy's rate of change. Working-memory span increased, whereas
+  inhibitory control and statistical learning did not. Together, these findings point to
+  working memory as a correlate of language-learning performance and a capacity that
+  changed during training, while the absence of a no-training control prevents a causal
+  interpretation.
 keywords: [second language acquisition, working memory, statistical learning, resting-state EEG, individual alpha frequency, Bayesian multilevel models, individual differences]
 bibliography: references.bib
 floatsintext: true
@@ -238,15 +238,26 @@ format:
           % what a journal expects, and the roomy look in manuscript mode comes from the
           % required double spacing rather than from the heading skips.
 
-          % --- Keep wide tables inside the text block --------------------------
-          % A table whose natural width exceeds the measure silently runs into the
-          % margin rather than being scaled; column headers then collide (the
-          % convergence table printed "DivergencesPassed" and ran the longest model
-          % name into the next column). Shrink any over-wide table to the measure.
+          % --- Tables ------------------------------------------------------------
+          % Pandoc writes every table as a longtable (apa-longtable: true sets it in
+          % the text; otherwise it is nested in a table float), so these settings
+          % reach every table. The body is single-spaced at 10 pt (\footnotesize of the 12 pt
+          % class), which APA 7 permits for tables, with 4 pt column padding and a
+          % little extra row height. Nothing here scales a table; les_grid_table()
+          % (_shared/R/06_manuscript_helpers.R) sets the column widths.
+          % apatemplate.tex redefines \endlongtable to add an \hline under Pandoc's
+          % \bottomrule, which printed a double bottom rule, so the original ending
+          % is restored. The table-counter fix above is appended at the start of the
+          % document and so still applies.
+          % etoolbox supplies \AtBeginEnvironment and \apptocmd; needspace supplies
+          % the \Needspace that keeps a table's caption with its first rows.
           \usepackage{etoolbox}
           \usepackage{graphicx}
           \usepackage{needspace}
-           \AtBeginEnvironment{longtable}{\footnotesize\setlength{\tabcolsep}{3pt}}
+          \AtBeginEnvironment{longtable}{\renewcommand{\baselinestretch}{1}\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.2}}
+          \makeatletter\def\endlongtable{\endoldlt}\makeatother
+          % Centre the content of every float. The notes restore the paragraph
+          % shape of running text (LOCAL PATCH in apafloatlatex.lua).
           \makeatletter
           \g@addto@macro\@floatboxreset{\centering}
           \makeatother
@@ -259,6 +270,16 @@ format:
   apaquarto-html: default
   apaquarto-docx:
     fig-dpi: 600
+    # ragg renders the same Unicode signs (minus, micro, multiplication, prime, en
+    # dash) in the figures' sans font at 600 dpi; the extension's own default is
+    # restated here so the Word figures cannot silently change device.
+    knitr:
+      opts_chunk:
+        dev: "ragg_png"
+filters:
+  # Centres spanners and the heads of numeric columns in every table (APA 7), in
+  # the PDF and in Word; text-column heads stay flush left.
+  - ../_shared/lua/apa-table-heads.lua
 execute:
   echo: false
   warning: false
@@ -286,16 +307,18 @@ LES_FIG_BASE_SIZE <- 10
 suppressPackageStartupMessages({
   library(here)
   source(here::here("_shared", "R", "00_paths.R"))
-  source(here::here("_shared", "R", "05_funnel.R"))   # les_funnel(), shared with Paper 1
+  source(here::here("_shared", "R", "05_funnel.R"))   # les_flow(), shared with Paper 1
   source(here::here("paper_2_plasticity", "scripts", "_config.R"))
-  # les_theme(), les_div, the number formatters, .read_csv_if(), prov(), flow_n() and
-  # pstat(), shared with Paper 1 so both manuscripts report by one set of rules.
+  # The house style shared with Paper 1 (the colour registry, les_theme() and the other
+  # figure helpers, the table writer les_grid_table()), the number formatters,
+  # .read_csv_if(), prov(), flow_n() and pstat(), so both manuscripts report by one set
+  # of rules.
   source(here::here("_shared", "R", "06_manuscript_helpers.R"))
   library(dplyr)
   library(ggplot2)
-  # depictr supplies the figure theme and colour system, shared with the companion
-  # paper so both carry one visual identity. Its default qualitative palette is the
-  # colourblind-safe Okabe-Ito set. Optional, per the render-anytime design.
+  # depictr supplies the base theme that les_theme() builds on and the diverging scale
+  # les_div; the categorical colours come from the registry in 06_manuscript_helpers.R.
+  # Optional, per the render-anytime design.
   has_depictr <- requireNamespace("depictr", quietly = TRUE)
   if (has_depictr) {
     library(depictr)
@@ -342,11 +365,9 @@ and the prior placed on it here is not directional (see *Priors*). Baseline
 oscillatory power has
 also predicted the rate of adult second-language learning directly, with faster learners
 distinguished mainly by higher-frequency (beta and low-gamma) rhythms [@prat2016;
-@prat2019]. In the later of those studies, only the coherence measures survived
-correction for multiple comparisons, so the band-power precedent rests chiefly on the
-earlier one and on a 10-participant pilot in older adults, in which resting low-beta
-power predicted progress relative to the room left for improvement at baseline
-[@kliesch2021]. We therefore enter five canonical bands (delta, theta, alpha, beta,
+@prat2019]. In the later study, only the coherence measures survived correction for
+multiple comparisons, so the band-power precedent rests chiefly on the earlier one and on
+a 10-participant pilot in older adults [@kliesch2021]. We therefore enter five canonical bands (delta, theta, alpha, beta,
 gamma) and the individual alpha frequency as baseline predictors. That precedent
 implicates higher-frequency bands over right temporoparietal cortex, whereas our
 reduction is over posterior electrodes, so the bands enter without a directional prior
@@ -362,7 +383,8 @@ been proposed as a non-invasive proxy for cortical excitation--inhibition balanc
 drive associations that appear on the surface to belong to band power [@ouyang2020].
 Separating the two components therefore gives a test that can fail in either direction.
 An apparent band-power association should survive it, and an association carried by the
-aperiodic background should appear only once it is made. We run both.
+aperiodic background should appear only once it is made. We examine the resting
+spectrum under both characterisations.
 
 A question cuts across all three families: whether an aptitude expresses itself in how
 fast learners improve or in the level they reach. Most individual-difference studies
@@ -376,14 +398,10 @@ artificial-language paradigm. Norwegian--English bilinguals learn one of two min
 languages across a series of laboratory sessions. At baseline, we measure working
 memory, inhibitory control, statistical learning and resting-state EEG, and across the
 training sessions we track the developing accuracy of grammaticality judgements. Designs
-that predict a controlled training outcome from a baseline neural
-recording remain uncommon, and the longitudinal precedents [@prat2016; @prat2019;
-@prat2020; @kliesch2021; @kliesch2022] indexed learning by a derived rate or gain score.
-The present study models the full trial-level trajectory jointly, separating the level
-reached from the rate of change and quantifying the reliability of each, and it asks the
-neural question of both the raw band powers and their aperiodic-adjusted decomposition,
-so that which characterisation of the resting spectrum the data prefer is itself an
-empirical question.
+that predict a controlled training outcome from a baseline neural recording remain
+uncommon, and the longitudinal precedents [@prat2016; @prat2019; @prat2020; @kliesch2021;
+@kliesch2022] indexed learning by a derived rate or gain score, whereas the present study
+models the full trial-level trajectory.
 
 Two questions follow. Part A asks whether the baseline cognitive and neural
 measures predict the rate and attainment of learning. Part B asks whether executive
@@ -395,14 +413,14 @@ language-specific aptitude test was administered, the contrast drawn here is bet
 domain-general capacity and several (see *Limitations and future directions*). A broad
 advantage should be evident across a battery of cognitive and neural measures assessed
 and modelled identically. A single capacity would leave one predictor associated with
-overall accuracy and its co-measured companions unrelated to it. Which memory or control
-ability predicts grammar learning has been found to depend on the stage of learning, in
-an artificial language [@morganshort2014], and on the learning condition and the
-difficulty of the rule, in second-language grammar [@rivera2023]. The question is
-therefore put here to a battery assessed once at baseline and modelled across the whole
-trajectory, and the two accounts are separable to the extent that every predictor enters
-the same joint model under priors of comparable scale, subject to the reliability of each
-measure (see *Limitations and future directions*). Part B has a stake of its own. Whether cognitive capacities improve with demanding training is contested. Apparent
+overall accuracy and its co-measured companions unrelated to it. Which ability predicts
+grammar learning can depend on the stage of learning [@morganshort2014] and on the
+learning condition and rule difficulty [@rivera2023], so the two accounts are separable here to
+the extent that every predictor, assessed once at baseline, enters the same joint model
+under priors of comparable scale, subject to the reliability of each measure.
+
+Part B has a stake of its own. Whether cognitive capacities improve with demanding
+training is contested. Apparent
 gains often turn out to reflect retest artefacts and expectancy [@boot2013; @simons2016],
 and for language learning specifically an 11-week randomised trial in older adults
 found no gain in working memory, memory or intelligence over a relaxation control
@@ -414,33 +432,34 @@ broadly across a battery.
 
 ## Participants
 
-The participants are those of the companion study [@lesstransfer2026], drawn from the
-longitudinal artificial-language project reported by @gonzalezalonso2025:
+The participants are those of the companion study [@lesstransfer2026], who are the
+Norwegian-site sample of the longitudinal artificial-language project reported by
+@gonzalezalonso2025 (its Spanish site is not included):
 Norwegian--English bilinguals (first language Norwegian, second language English) who
 learned one of two miniature languages. At the Norwegian site, odd-numbered participant
 identifiers were assigned to Mini-English and even-numbered identifiers to
-Mini-Norwegian; this was a deterministic allocation rather than a random assignment.
+Mini-Norwegian, so the allocation was deterministic, not randomised.
 The six-session protocol comprised an approximately 1.5-hour home baseline (Session 1),
 laboratory sessions of approximately 2.5 hours (Session 2), 2.5 hours (Session 3), and
 3 hours (Session 4), a 1-hour home retest (Session 5), and a 2.5-hour laboratory
 retention session (Session 6). `r if (nzchar(minor_age())) paste0("One participant was aged ", minor_age(), " at enrolment according to the language-history questionnaire, and all others were adults.") else ""`
+One Mini-Norwegian participant, trained and tested in Mini-English at Session 2 because
+the laboratory computer was running the other site's experiment file, is excluded from
+every analysis, since their learning trajectory belongs to neither language
+[@lesstransfer2026], and is counted among the enrolled and attending participants only.
 Of the `r flow_n("enrolled")` enrolled, `r flow_n("usable_accuracy")`
 contributed grammaticality-judgement trajectories
 (`r flow_n("usable_accuracy", "n_mini_english")` Mini-English,
-`r flow_n("usable_accuracy", "n_mini_norwegian")` Mini-Norwegian) and
+`r flow_n("usable_accuracy", "n_mini_norwegian")` Mini-Norwegian)`r traj_guard()` and
 `r flow_n("battery_baseline")` a baseline cognitive battery. Of these,
 `r flow_n("joint_predictor")` had both measures and were therefore candidates for the
 joint predictor model, and `r flow_n("usable_rseeg")` also had usable baseline
 resting-state EEG. Because the
 joint model requires complete data on every predictor, the fitted raw-band model
-comprises `r proj_n(projpath_raw)` of those participants. The difference is one
-participant with usable resting-state EEG and no baseline Stroop score, whom listwise
-deletion removes. The aperiodic variant
-described below comprises `r proj_n(projpath_aper)` participants, the subset for which
-the specparam re-parameterisation is defined. That decomposition returns no individual
-alpha frequency for a spectrum in which it fits no alpha peak, and listwise deletion then
-removes those participants too. This loss is therefore not independent of the alpha
-measures themselves. The Session-1-versus-5 pre/post models of
+comprises `r fit_n(LES_P2_MODELS[["predictive"]])` of those participants.`r p2_rseeg_gap_sentence()` The aperiodic variant described below comprises
+`r fit_n(LES_P2_MODELS[["predictive_aperiodic"]])` participants, those whose spectrum has
+a fitted alpha peak, so this loss is not independent of the alpha measures themselves. The
+Session-1-versus-5 pre/post models of
 executive function use all participants contributing data at either session
 (`r prepost_ns_phrase()`), with the session effect estimated within participants through
 the by-participant intercept. Participants tested only once inform the intercept but
@@ -448,10 +467,10 @@ contribute no within-participant change. @fig-flow traces
 attendance and the resulting analysis samples across the six sessions.
 
 Of the
-`r pstat("n_lhq3", "value", 0)` participants with a Language History Questionnaire record
-[LHQ3; @lhq3], the mean age was `r pstat("age_years")` years
+`r pstat("n_lhq3", "value", 0)` participants with a Language History Questionnaire (LHQ3)
+record [@lhq3], the mean age was `r pstat("age_years")` years
 ($SD = `r pstat("age_years", "sd")`$, range `r pstat("age_years", "vmin", 0)`--`r pstat("age_years", "vmax", 0)`).
-Of that group, `r pstat("sex_female", "value", 0)` were female,
+Of that group, `r pstat("sex_female", "value", 0)` identified as female,
 `r pstat("sex_male", "value", 0)` male and
 `r pstat("sex_nonbinary", "value", 0)` non-binary, and `r pstat("sex_undisclosed", "value", 0)`
 did not disclose their gender. Most were right-handed
@@ -460,8 +479,7 @@ reported handedness). English had been acquired early (age of first exposure
 $M = `r pstat("eng_aoa_listen")`$ years) and used for many years, with high self-rated
  proficiency ($M = `r pstat("eng_l2_proficiency", "value", 2)`$ on a 0--1 scale). The project
  was registered with the Norwegian Agency for Shared Services in Education and Research
- (Sikt; project 2559611). The approving ethics committee, approval date, and reference
- number are TBC. All participants gave written informed consent. The 16-year-old
+ (Sikt; project 2559611). *[The approving ethics committee, approval date and reference number are to be supplied.]* All participants gave written informed consent. The 16-year-old
  participant was covered by the study's self-consent procedure. Participants were
  compensated with shopping vouchers worth NOK 250 per hour of participation, pro rata,
  and received an additional NOK 400 completion bonus after the sixth and final session.
@@ -471,52 +489,59 @@ national and institutional committees on human experimentation and with the Hels
 Declaration of 1975, as revised in 2008.
 
 ```{r}
+#| include: false
+# The participant-flow diagram of this paper, drawn by les_flow() (05_funnel.R). Every
+# count comes from _sample_flow.csv except the last chain box and the footnote, which
+# are the fitted samples read from the fit record through fit_n(), because the flow artefact
+# records candidacy stages and not the listwise deletion the joint model applies. The
+# exclusion at each step is the difference of two of those counts, computed by
+# les_flow(). The diagram is built by a function so that the figure chunk below can take
+# its fig-height from the height the diagram needs (an attribute of the plot).
+.p2_flow <- function() {
+  g <- function(st, col = "n_total") flow_tbl[[col]][flow_tbl$stage == st][1]
+  s <- 1:6
+  att <- function(col) unname(sapply(paste0("attended_S", s), g, col = col))
+  les_flow(
+    enrolled = g("enrolled"),
+    arms = stats::setNames(c(g("enrolled", "n_mini_norwegian"),
+                             g("enrolled", "n_mini_english")), LES_LANG_LEVELS),
+    attendance = data.frame(session = s, n_a = att("n_mini_norwegian"),
+                            n_b = att("n_mini_english")),
+    analysis_pooled = data.frame(
+      label = c("Contributed a learning trajectory", "With a usable baseline battery",
+                "With usable resting-state EEG", "Complete predictor data (raw-band model)"),
+      n = c(g("trajectory"), g("joint_predictor"), g("usable_rseeg"),
+            suppressWarnings(as.integer(fit_n(LES_P2_MODELS[["predictive"]])))),
+      dropped = c(NA, "No usable baseline battery", "No usable resting-state EEG",
+                  "Incomplete predictor data")),
+    pooled_footnote = c("Aperiodic-variant model:",
+                        fit_n(LES_P2_MODELS[["predictive_aperiodic"]])),
+    headings = c("Enrolment and group assignment", "Attendance",
+                 "Analysis: Part A predictor model (groups pooled)"),
+    base_size = LES_FIG_BASE_SIZE)
+}
+```
+
+```{r}
 #| label: fig-flow
 #| fig-cap: "Participant Flow"
-#| apa-note: "Each stage spans the full enrolled cohort. The solid block is the participants still present and the faint block completing the bar is those no longer present, so cumulative attrition reads as filled against unfilled area. Tapering bands connect consecutive stages, each transition annotated with the number lost and the percentage retained. In the upper tier, the solid block is split by mini-language. The predictor-model stages are not recorded by language and are drawn in neutral grey. The upper tier tracks attendance across all six sessions, since this paper draws on all of them: the cognitive battery at Sessions 1 and 5, the resting-state recording at Session 2, and the learning trajectory across the four judgement sessions. The lower tier is the predictor-model sample proper, which is nested, and its final stage is the sample the raw-band model is fitted to, after listwise deletion on the full predictor set. Bands are drawn only within a tier, because the analysis samples pool across sessions and are not a subset of final-session attendance. The repository's flow artefacts reproduce and cross-check every count shown."
+#| apa-note: "Counts are participants. Each attendance line gives the number who attended that session and, in parentheses when any were absent, the number of the group's enrolled participants who did not. Absences are not cumulative, because one participant missed Session 5 and returned for Session 6. The analysis section follows the Part A predictor model, which pools the two groups. Each box is a subset of the one above it, the box beside each arrow counts the participants removed at that step, and the final box is the sample the raw-band model is fitted to after listwise deletion on the full predictor set. The italic line beneath it gives the sample of the aperiodic-variant model. The analysis samples pool data across sessions, so they are not subsets of any single session's attendance. EEG = electroencephalography."
 #| fig-width: 6.5
-#| fig-height: 5.4
+#| fig-height: !expr if (is.null(flow_tbl)) 1 else attr(.p2_flow(), "les_flow_height")
 if (!is.null(flow_tbl)) {
-  fl <- flow_tbl[!is.na(flow_tbl$n_total), ]
-  gv <- function(st) { v <- fl$n_total[fl$stage == st]; if (length(v)) v[1] else NA_integer_ }
-  att <- fl[grepl("^(enrolled|attended)", fl$stage), ]
-  att <- att[order(att$order), ]
-  d <- rbind(
-    data.frame(label = sub("\\s*\\(Paper [12]\\)", "", att$label), n = att$n_total,
-               n_a = att$n_mini_english, n_b = att$n_mini_norwegian,
-               tier = "Enrolment and attendance", note = NA_character_,
-               stringsAsFactors = FALSE),
-    data.frame(
-      label = c("Contributed a learning trajectory",
-                "...and a usable baseline battery",
-                "...and usable baseline resting-state EEG",
-                "...and complete data on every predictor (fitted raw-band model)"),
-      # The final stage is the model's own fitted sample, read from the projpred
-      # solution path rather than from the flow artefact, which records candidacy
-      # stages and not the listwise deletion the joint model applies. Without it the
-      # funnel stopped one stage short of the sample every Part A estimate rests on.
-      n     = c(gv("trajectory"), gv("joint_predictor"), gv("usable_rseeg"),
-                suppressWarnings(as.integer(proj_n(projpath_raw)))),
-      n_a = NA_integer_, n_b = NA_integer_,
-      tier = "Predictor-model sample",
-      note = c(NA_character_,
-               sprintf("%s had a usable baseline battery in total", gv("battery_baseline")),
-               NA_character_,
-               sprintf("the aperiodic variant is fitted to %s", proj_n(projpath_aper))),
-      stringsAsFactors = FALSE))
-  les_funnel(d, base_size = LES_FIG_BASE_SIZE)
+  .p2_flow()
 } else {
-  cat("*Participant-flow diagram will appear once `_sample_flow.csv` is present.*")
+  les_placeholder("The participant-flow diagram will appear once the sample-flow table is present.")
 }
 ```
 
 ## Cognitive and neural indices
 
 The cognitive battery was administered at Sessions 1 (baseline) and 5 (post) as
-browser-based tasks on the Gorilla experiment platform [@anwylirvine2020], and records
+browser-based tasks on the Gorilla experiment platform [@anwylirvine2020], the three
+tasks running in a counterbalanced order across participants. Records
 from individuals who completed the battery without enrolling were excluded at extraction,
-having no consent linkage to the participant key. The three tasks were administered in a
-counterbalanced order across participants. Working memory was measured by digit
+having no consent linkage to the participant key. Working memory was measured by digit
 span (forward and backward, list lengths 3--8 with four items each,
 `r task_spec("digit_span", "scored_trials")` scored trials, the index being the number
 correct). Inhibitory control was measured by a four-colour Stroop task [@stroop1935]
@@ -530,24 +555,20 @@ alternating-sequence variant of the serial reaction-time paradigm [@nissen1987],
 trials in which pattern and random trials alternate. The index is the
 low-minus-high-probability-triplet mean reaction-time difference, with higher scores
 indexing stronger learning. Reaction times were trimmed to 50--5000 ms and within-cell
-outliers beyond three standard deviations were removed, with both indices averaged over
-correct and incorrect responses alike. The Stroop index includes the practice block,
-which the export records in the same response zone as the test trials and which no
-filter removes at extraction. The trimming cells and the minimum trial counts are given
-in the online supplementary material (Section S1).
+outliers beyond three standard deviations were removed, the ASRT index averaging correct
+and incorrect responses alike.`r stroop_screen_sentence()` The Stroop index is scored on the test block alone, the export
+recording the practice block in the same response zone as the test trials, so that all
+three indices rest on test trials only. The trimming cells and the minimum trial counts
+are given in the online supplementary material (Section S1).
 
 Resting-state EEG (rs-EEG) was recorded once, at Session 2, with a 32-channel Brain
 Products LiveAmp (500 Hz) in separate eyes-closed and eyes-open recordings of about five
 minutes each, whose order was counterbalanced between participants. Preprocessing in
 BrainVision Analyzer comprised visual inspection,
-re-referencing to the average of the mastoids, zero-phase Butterworth filtering (0.1--30
+re-referencing to the average of the two mastoids and the online reference (FCz), zero-phase Butterworth filtering (0.1--30
 Hz, no notch) and ocular correction by independent component analysis. The full five
 minutes was retained for every participant in both conditions, and the acquisition and
-preprocessing details are given in the online supplementary material (Section S2). Across
-the laboratory sessions, participants were instructed to minimise movement and blinking,
-especially during the presentation of words. During pauses in these long sessions,
-experimenters monitored the signal and intervened when necessary to maintain low electrode
-impedance and acceptable signal quality. Power
+preprocessing details are given in the online supplementary material (Section S2). Power
 spectral density was estimated over eight occipito-parietal electrodes (O1, Oz, O2, P3,
 Pz, P4, P7, P8) by Welch's method [@welch1967] and integrated over delta (1--4 Hz), theta
 (4--8 Hz), alpha (8--13 Hz), beta (13--30 Hz) and gamma (30--45 Hz). The individual alpha
@@ -555,9 +576,9 @@ frequency (IAF) was the frequency of maximum power in the 7--13 Hz range [@klime
 an argmax for which @corcoran2018 recommend a smoothed alternative, so the specparam IAF
 recovered in the aperiodic decomposition serves as the cross-check.
 
-Because the one suggestive neural result rests on this measure, one failure mode of the
-argmax matters here. For a spectrum that merely decays across the search range it returns
-the lower bound, so a value at 7 Hz is not necessarily a peak. The argmax lies strictly
+Because the one suggestive neural result rests on this measure, one way in which the
+argmax can mislead matters here. For a spectrum that merely decays across the search
+range, the argmax falls at the lower bound, so a value at 7 Hz is not necessarily a peak. The argmax lies strictly
 inside the range for `r rseeg_peak("resolvable")` of the
 `r rseeg_peak("recorded")` eyes-closed recordings, and the aperiodic decomposition
 described below fits a peak within that window in `r specparam_peak_n()` of the
@@ -567,62 +588,28 @@ as unresolved. Two of them are pinned at the 7 Hz floor with no fitted peak, and
 others carry interior argmax values. `r iafres_sentence()`
 
 The gamma band (30--45 Hz) lies entirely above the 30 Hz corner of the offline low-pass,
-so `r gamma_att_clause()`. The power observed there far exceeds what the filter would
-transmit of the aperiodic background (`r gamma_att_obs_clause()`), consistent with mains
-energy at 50 Hz persisting through a filter applied without a notch. The gamma predictor
-is therefore not a valid index of gamma-band activity. It is retained only so that the
-predictor set is not altered after the fact, we do not interpret it, and its null result
-is not evidence about gamma-band activity. The transmission analysis is given in the
-online supplementary material (Section S3).
+so `r gamma_att_clause()`. The power observed there is no more than the filter would pass of
+that background (Section S3), so the gamma predictor is not a valid index of gamma-band
+activity. It is retained only so that the predictor set is not altered after the fact, and
+we do not interpret it.
 
-The eyes-closed values serve as the neural predictors, since the alpha rhythm and its peak
-are most reliably estimated with the eyes closed. The reduction reproduces the expected
-posterior alpha-blocking on eye opening, a check on the recording whose absence would
-have indicated a problem with the montage or the reference. All continuous predictors
-were $z$-scored, so each coefficient is expressed per standard deviation of its predictor
-and the predictors are directly comparable with one another [@brauer2018;
-@schielzeth2010]. The cognitive predictors were standardised over every participant with
-a Session 1 battery and the resting-state predictors over every eyes-closed recording, so
-a unit is a standard deviation of the measured sample, a slightly wider frame than the
-fitted one.
-
-The observed elapsed duration of each home task and of each phase of the laboratory
-sessions is shown in @fig-home-task-duration and @fig-lab-phase-duration. These are
-descriptive timing checks, not additional outcomes: home-task duration runs from the
-first to the last Gorilla event for each participant and task, whereas lab-phase duration
-uses the OpenSesame phase markers and the final event in a phase when the next phase was
-recorded in a separate export.
-`r les_task_duration_median_text(task_duration_home, task_duration_lab)`
-
-```{r}
-#| label: fig-home-task-duration
-#| fig-cap: "Duration of the Home Cognitive Tasks by Session"
-#| apa-note: "Each box summarises the distribution across participants of elapsed time from the first to the last raw Gorilla event for one task and session; the centre line is the median, the box spans the interquartile range, and whiskers extend to 1.5 times the interquartile range. Sessions 1 and 5 are baseline and post-training, respectively. Durations therefore include instructions, practice and test material when those events are present in the export. The ordinate is logarithmic because five exports contain multi-hour idle gaps; those observations remain as outliers. Participants without a linked enrolled-participant key are excluded."
-#| fig-width: 6.5
-#| fig-height: 2.9
-les_task_duration_home_plot(task_duration_home)
-```
-
-```{r}
-#| label: fig-lab-phase-duration
-#| fig-cap: "Duration of the Laboratory-Session Phases"
-#| apa-note: "Each box summarises the distribution across participants of elapsed time in one laboratory-session phase and session; the centre line is the median, the box spans the interquartile range, and whiskers extend to 1.5 times the interquartile range. Phase duration is measured between the recorded phase-start markers, or from a phase start to the last phase-specific event when the next phase was exported separately. Sessions 2, 3 and 4 are training sessions and Session 6 is the retention session."
-#| fig-width: 6.5
-#| fig-height: 3.0
-les_task_duration_lab_plot(task_duration_lab)
-```
+The eyes-closed values serve as the neural predictors, since the alpha rhythm is most
+reliably estimated with the eyes closed, and the recordings show the expected posterior
+alpha-blocking on eye opening. All continuous predictors were $z$-scored, so each
+coefficient is expressed per standard deviation of its predictor [@brauer2018;
+@schielzeth2010], the cognitive predictors over every participant with a Session 1 battery
+and the resting-state predictors over every eyes-closed recording. The observed durations
+of the home tasks and laboratory phases are given in the online supplementary material
+(Section S8).
 
 ## Learning outcome and model structure (Part A)
 
 The learning outcome is the longitudinal trajectory of grammaticality-judgement accuracy,
 modelled jointly at trial level. The two-stage alternative most aptitude studies take, a
 slope fitted per learner and then regressed on the predictors, treats a slope estimated
-from few noisy trials as if it were measured without error, ignores the heterogeneous
-precision of those estimates and uses the data inefficiently [@gelman2005]. Any
-standardised association is attenuated in proportion to the slopes' unreliability
-[@hedge2018], and where estimated slopes serve as predictors, as in the designs
-@humberg2024 evaluate, the attenuation becomes a regression dilution of the coefficient
-itself. We therefore fit a single Bayesian multilevel Bernoulli model of trial-level
+from few noisy trials as if it were measured without error [@gelman2005; @humberg2024],
+and attenuates any standardised association in proportion to the slopes' unreliability
+[@hedge2018]. We therefore fit a single Bayesian multilevel Bernoulli model of trial-level
 accuracy. The learning *rate* is a by-participant random slope for session and the
 predictors enter as interactions with session [@barr2013], so that under partial pooling a
 learner whose slope is poorly determined contributes proportionately less to the predictor
@@ -635,32 +622,28 @@ $$
 \end{aligned}
 $$
 
-The model carries no by-item term. The judgement sentences are generated combinatorially
-from each grammar, so each distinct sentence is presented to only a few participants and
-item variance is thinly sampled, as the companion paper sets out [@lesstransfer2026].
-That variance is absorbed into the residual.
+The model carries no by-item term, so item variance is absorbed into the residual. The
+trials do share an item factor: in the companion paper's analyses each sentence frame
+recurs across sessions and participants under both grammaticality levels, and adding a
+crossed by-item term to its accuracy models `r p1_byitem_clause()` [@lesstransfer2026].
+Part A was not refitted with that term.
 
 Session was coded as a continuous standardised variable so that the rate is a single
 slope. The four judgement sessions enter at equal steps, although Sessions 2 to 4 were
 one week apart and Session 6 was an unrehearsed retention test about four months after
 Session 4 (see the companion paper), so the slope is per session step, whatever the
 elapsed time between sessions. Session was standardised over the pooled trial frame
-before any listwise deletion, so one unit is close to one step of the session index and
-zero falls at the trial-weighted mean session, which the cumulative design places
-between Sessions 3 and 4. The gender-agreement model inherits that scaling, so its main
-effects and its intercept are evaluated at the same session index, which lies later than
-that stratum's own mean session. Grammatical
+before any listwise deletion, so one unit is close to one step and zero falls at the
+trial-weighted mean session, between Sessions 3 and 4. The gender-agreement model inherits
+that scaling. No nonlinear form was fitted, because averaging across learners can distort
+the apparent form of a learning curve [@heathcote2000]. The session term is therefore a
+linear approximation to the trajectories in @fig-accuracy-trajectory, where the
+gender-agreement trajectories in particular are not monotone. Grammatical
 property entered as a three-level factor under treatment coding with differential object
 marking, the first level alphabetically, as the reference, so the population-level
 session term is that property's slope and the two session-by-property terms are the
 other properties' departures from it. The predictor terms do not interact with property,
-so their estimates do not depend on this choice. A linear effect of session is the
-parsimonious default. A generalised additive form [@winterwieling2016; @soskuthy2017] was
-held in reserve, since averaging across learners can distort the apparent form of a
-learning curve [@heathcote2000; @murre2011], and it was not fitted. Because linearity
-was not formally tested, the session term is interpreted as a linear approximation to
-the trajectories in @fig-accuracy-trajectory, where the gender-agreement trajectories in
-particular are not monotone.
+so their estimates do not depend on this choice.
 
 We report both the learning rate (the predictor-by-session
 interactions) and the attainment (the model-implied end-of-training accuracy), and assess
@@ -668,23 +651,30 @@ the reliability of the by-participant rate and of the by-participant level of ac
 the random intercept, before interpreting either as an individual difference
 [@hedge2018; @hedge2021]. Attainment is the population-level predicted accuracy at
 Session 6 for a learner at the mean of every predictor and at zero on both random
-effects, averaged with equal weight over the three properties in the pooled model, so it
-is a conditional prediction and carries no by-participant reliability. The reliabilities
-are single-occasion, model-based separation reliabilities estimated within this sample,
-computed as the variance of the shrunken by-participant posterior means relative to the
-model's between-participant variance, $\mathrm{Var}(\hat{u}_i)/\tau^2$. They are not
-test-retest reliabilities, which would require a second measurement wave
-[@rouderhaaf2019].
+effects, averaged with equal weight over the three properties in the pooled model. The
+reliabilities are single-occasion, model-based separation reliabilities,
+$\mathrm{Var}(\hat{u}_i)/\tau^2$, the variance of the shrunken by-participant posterior
+means over the squared posterior mean of the between-participant standard deviation, and
+not test-retest reliabilities [@rouderhaaf2019].
 Because session is standardised, a predictor's main effect is its association with
 accuracy at the pooled-frame mean session. We label the main effects as overall accuracy
 and reserve *attainment* for the model-implied end-of-training quantity. Pooled
 accuracy is shaped by properties of differing difficulty entering cumulatively across
 sessions: gender agreement from Session 2, differential object marking from Session 3 and
-verb--object number agreement from Session 4 (see @lesstransfer2026 for the design).
-Part A is therefore additionally fitted restricted to gender agreement, the property with
+verb--object number agreement from Session 4 [see @lesstransfer2026, for the design].
+`r s4_gap_sentence()` Part A is therefore additionally fitted restricted to gender agreement, the property with
 full session coverage, so that the predictor pattern can be read on an outcome free of the
 cumulative design. The pooled model is the primary analysis and the gender-agreement
 model its companion.
+
+To separate sensitivity from response bias, both Part A models were also refitted in
+signal-detection form [@decarlo1998]. Each trial's grammaticality, coded $+0.5$ if
+grammatical and $-0.5$ if not, was crossed with every term.`r p2_sdt_re_sentence()` The
+refits' priors are given in the online supplementary material (Section S6). A predictor's
+term without grammaticality is then its association with sensitivity, on the scale of half
+the difference between the logits of the hit and false-alarm rates. Its interaction with
+grammaticality is its association with response bias, the sum of those logits, which is
+positive for a readiness to answer "grammatical".
 
 ## Pre/post models of executive function (Part B)
 
@@ -698,7 +688,7 @@ The three indices are standardised within measure and enter on their recorded po
 which is not aligned across them: higher digit span is better performance, higher Stroop
 interference worse. A generic improvement therefore moves the two in opposite signed
 directions, so the digit-span-versus-Stroop contrast confounds specificity with that
-opposition and should be read as an upper bound on the separation. A sign-aligned refit,
+opposition. A sign-aligned refit,
 in which the Stroop index is reversed before standardisation so that a positive change
 means improvement on all three indices, is reported alongside it. Because resting-state
 EEG was recorded only at baseline, no neural pre/post is estimated.
@@ -716,8 +706,8 @@ directional prior is encoded for the bands, and a null obtained under regularisi
 at this sample size cannot count against that precedent. Variance components receive
 generous
 half--Student-$t(3,0,2.5)$ priors and correlations an $\mathrm{LKJ}(2)$ prior
-[@gelman2006; @lewandowski2009]. In a sensitivity analysis, the Part A predictors were
-re-fit under weakly informative priors, $\mathcal{N}(0, 1.5)$ on the intercept and on
+[@gelman2006; @lewandowski2009]. In a prior-sensitivity analysis, the Part A models were
+refitted under weakly informative priors, $\mathcal{N}(0, 1.5)$ on the intercept and on
 every population-level coefficient, with the variance and correlation priors unchanged
 (see Results). The Part B pre/post models use weakly informative priors throughout
 [@schad2021; @depaoli2017]. In brief, the Part A intercept has a $\mathcal{N}(1, 1)$
@@ -729,50 +719,66 @@ supplementary material (Section S6).
 
 ```{r prior-spec-check}
 #| results: asis
-# Render-time consistency check for the prior specification stated in prose above.
-# The fit scripts are the source of truth; once the cluster job writes
-# results/_prior_specification.csv (brms::prior_summary() rows per model), this chunk
-# compares the artefact against the prose values, kept here in one named vector, and
-# prints a visible warning marker on any divergence. Silent when the artefact is
-# absent or everything matches.
-.prior_spec_tbl <- .read_csv_if(paper2_results("_prior_specification.csv"))
-if (!is.null(.prior_spec_tbl) &&
-    all(c("class", "coef", "prior") %in% names(.prior_spec_tbl))) {
+# Render-time consistency check of the priors stated in supplement S6 against the priors
+# the fits actually used (results/_prior_specification.csv, brms::prior_summary() rows per
+# model, written by step 06 and loaded by manuscript_setup.R as prior_spec_tbl, which the
+# Discussion's signal-detection sentences also read). The fit scripts are the source of
+# truth. .s6_prior() encodes S6's rules, so every explicitly set row of every pooled model is
+# compared: Part A's intercept, default and term-specific slabs (each cognitive predictor by
+# name, and every other predictor, raw-band, IAF or specparam-derived, by S6's resting-state
+# rule), the signal-detection refits' bias terms, the weakly informative refits, Part B, and
+# the variance and correlation priors. Rows that inherit (an empty prior) are not compared.
+# Prints a visible marker naming each disagreement, and nothing when the artefact is absent
+# or everything matches.
+.s6_prior <- function(model, class, coef) {
+  part_a <- startsWith(model, "p2_predictive_trajectory")
+  weak   <- grepl("_weakprior", model)
+  switch(class,
+    sd = , sigma = "student_t(3, 0, 2.5)",
+    L  = , cor = "lkj_corr_cholesky(2)",
+    Intercept = if (!part_a) "normal(0, 1)" else if (weak) "normal(0, 1.5)" else "normal(1, 1)",
+    b = {
+      if (!part_a) return("normal(0, 1)")
+      if (weak) return("normal(0, 1.5)")
+      if (is.na(coef) || coef == "") return("normal(0, 1)")
+      # The signal-detection refits' bias terms, which S6 states apart. A predictor's
+      # interaction with grammaticality, and with grammaticality and session, takes the
+      # evidence-gap tier whatever the predictor's own prior, because the review behind the
+      # other priors found no study relating baseline cognitive or neural measures to
+      # response bias in grammaticality judgement. The bias terms without a predictor keep
+      # the default prior.
+      if (grepl("^recoded_grammaticality(:|$)", coef)) {
+        rest  <- sub("^recoded_grammaticality:?", "", coef)
+        drift <- startsWith(rest, "z_session_time:")
+        pred  <- sub("^z_session_time:", "", rest)
+        return(if (startsWith(pred, "z_") && pred != "z_session_time")
+          c("normal(0, 0.25)", "normal(0, 0.15)")[1 + drift] else "normal(0, 1)")
+      }
+      slope <- startsWith(coef, "z_session_time:")
+      term  <- sub("^z_session_time:", "", coef)
+      cog <- list(z_digit_span = c("normal(0.1, 0.25)", "normal(0.05, 0.15)"),
+                  z_asrt       = c("normal(0.1, 0.2)",  "normal(0.05, 0.15)"),
+                  z_stroop     = c("normal(0, 0.15)",   "normal(0, 0.1)"))
+      if (term %in% names(cog)) cog[[term]][1 + slope]
+      else if (startsWith(term, "z_")) c("normal(0, 0.25)", "normal(0, 0.15)")[1 + slope]
+      else NA_character_
+    },
+    NA_character_)
+}
+if (!is.null(prior_spec_tbl) &&
+    all(c("model", "class", "coef", "prior") %in% names(prior_spec_tbl))) {
   .norm <- function(x) gsub("\\s+", "", tolower(x))
-  # The prose values for the Part A pooled model: coefficient-specific slabs, the
-  # intercept, and the default population-level prior (empty coef).
-  # ".default" stands for the class-b prior with no coefficient (an empty coef in
-  # prior_summary()); an empty string cannot be used as a name in a named vector.
-  .expected_b <- c(
-    "z_digit_span"                = "normal(0.1, 0.25)",
-    "z_session_time:z_digit_span" = "normal(0.05, 0.15)",
-    "z_asrt"                      = "normal(0.1, 0.2)",
-    "z_session_time:z_asrt"       = "normal(0.05, 0.15)",
-    "z_stroop"                    = "normal(0, 0.15)",
-    "z_session_time:z_stroop"     = "normal(0, 0.1)",
-    "z_alpha"                     = "normal(0, 0.25)",
-    "z_session_time:z_alpha"      = "normal(0, 0.15)",
-    ".default"                    = "normal(0, 1)")
-  ps <- .prior_spec_tbl
-  if ("model" %in% names(ps)) ps <- ps[ps$model == LES_P2_MODELS[["predictive"]], , drop = FALSE]
-  .mism <- character(0)
-  for (cf in names(.expected_b)) {
-    is_default <- identical(cf, ".default")
-    rows <- ps[ps$class == "b" &
-                 (if (is_default) (is.na(ps$coef) | ps$coef == "") else ps$coef == cf), ,
-               drop = FALSE]
-    if (nrow(rows) < 1) next  # term absent from the artefact; nothing to compare
-    if (!identical(.norm(rows$prior[1]), .norm(.expected_b[[cf]])))
-      .mism <- c(.mism, sprintf("`%s`: fitted `%s` vs prose `%s`",
-                                if (is_default) "(default b)" else cf,
-                                rows$prior[1], .expected_b[[cf]]))
-  }
-  ri <- ps[ps$class == "Intercept", , drop = FALSE]
-  if (nrow(ri) >= 1 && !identical(.norm(ri$prior[1]), .norm("normal(1, 1)")))
-    .mism <- c(.mism, sprintf("Intercept: fitted `%s` vs prose `normal(1, 1)`", ri$prior[1]))
+  ps <- prior_spec_tbl[!is.na(prior_spec_tbl$prior) & nzchar(prior_spec_tbl$prior), ,
+                       drop = FALSE]
+  want <- mapply(.s6_prior, ps$model, ps$class, ps$coef)
+  bad <- is.na(want) | .norm(ps$prior) != .norm(ifelse(is.na(want), "", want))
+  .mism <- sprintf("%s, %s%s: fitted `%s` vs S6 `%s`", ps$model[bad], ps$class[bad],
+                   ifelse(is.na(ps$coef[bad]) | ps$coef[bad] == "", "",
+                          paste0(" `", ps$coef[bad], "`")),
+                   ps$prior[bad], ifelse(is.na(want[bad]), "no rule", want[bad]))
   if (length(.mism))
     cat("\n\n**[PRIOR-SPECIFICATION MISMATCH -- the fitted priors differ from the",
-        " specification stated in the supplementary material: ", paste(.mism, collapse = "; "),
+        " specification stated in supplement S6: ", paste(.mism, collapse = "; "),
         ". Reconcile before submission.]**\n\n", sep = "")
 }
 ```
@@ -783,10 +789,11 @@ Models were fitted with `brms` [@burkner2017; @burkner2018] as a front end to St
 [@carpenter2017], using the same sampler configuration as the companion paper
 [@lesstransfer2026]: four chains
 of 10,000 iterations each, the first 2,000 discarded as warm-up, giving 32,000 post-warm-up
-draws, with `adapt_delta` = 0.95 and `max_treedepth` = 12. The convergence gate was
-rank-normalised $\widehat{R} < 1.01$, bulk- and tail-ESS above 400, and zero divergent
+draws, with `adapt_delta` = 0.95 and `max_treedepth` = 12. Convergence was judged by
+rank-normalised $\widehat{R} < 1.01$, bulk- and tail-ESS above 400 and zero divergent
 transitions [@vehtari2021]. Posterior predictive checks for the Part A models were
-written to the repository at fit time [@gabry2019], and inference was by posterior
+carried out as each model was fitted and are available with the analysis code
+[@gabry2019]. Inference was by posterior
 medians, 95% credible intervals and
 the probability of direction ($p_d$) [@makowski2019; @kruschke2018], every credible
 interval being equal-tailed (2.5th to 97.5th percentiles of the draws). An ESS of 400
@@ -794,101 +801,74 @@ guarantees trustworthy diagnostics without guaranteeing the stability of an inte
 limit [@kruschke2021; @vehtari2021]. As in the companion paper,
 we describe an effect as credible when its 95% credible interval excludes zero, and
 otherwise read the probability of direction as a continuous index of directional
-certainty, never as a dichotomous test. The projection-predictive and aperiodic analyses
-narrow the predictor space, and we apply no blanket multiplicity correction, which would
-inflate Type II error without an inferential gain [@rubin2021]. Binary accuracy is
-modelled with a Bernoulli (logit) likelihood throughout. Analyses were carried out in R
+certainty, never as a dichotomous test. A blanket multiplicity correction across the
+predictors would inflate Type II error without an inferential gain, so none is applied
+[@rubin2021]. Binary accuracy is modelled with a Bernoulli (logit) likelihood
+throughout. Analyses were carried out in R
 `r prov("R")`
-[@rcoreteam] with `brms` `r prov("brms")` as a front end to CmdStan `r prov("CmdStan")`,
-`projpred` `r prov("projpred")` for the projection-predictive selection and `loo`
-`r prov("loo")` for the Pareto-smoothed importance-sampling leave-one-out (PSIS-LOO)
-comparison, under the fixed seed `r prov("seed:LES_SEED", "20260607")`, in a
-reproducible `here()`-anchored compendium [@marwick2018]. The models were fitted on a
-Linux computing cluster, the versions given above are those of the fitting run, and the
-platform, the compiler settings and the figure palette are given in the online
-supplementary material (Section S7). The analysis and reporting code was written
-with the assistance of Claude Code (version 2.1, Anthropic), running primarily the
-Claude Opus and Claude Fable models, accessed through Anthropic's Claude service
-(<https://claude.com/claude-code>) between July 2026 and September 2026. The tool
-drafted and revised scripts under the authors' direction and checked them against the
-method reported here. The authors reviewed and ran every script, and the deposited code
-reproduces the analyses without the tool.
+[@rcoreteam] with `brms` `r prov("brms")`, CmdStan `r prov("CmdStan")` and `loo`
+`r prov("loo")`, the last for the Pareto-smoothed importance-sampling leave-one-out
+(PSIS-LOO) comparison. The analyses ran under the fixed seed `r prov("seed:LES_SEED", "*[seed pending a pipeline run]*")` in a
+reproducible `here()`-anchored compendium [@marwick2018], and the versions given are those
+of the fitting run (platform details in Section S7). The analysis and reporting code was
+written with the assistance of Claude Code (version 2.1, Anthropic; Claude Opus and Claude
+Fable models; <https://claude.com/claude-code>), which drafted and revised scripts under the
+authors' direction between July and October 2026. The authors reviewed and ran
+every script, and the deposited code reproduces the analyses without the tool.
 
-## Predictor selection and a 1/f-adjusted robustness check
+## Aperiodic re-parameterisation
 
-Two further analyses probe the neural predictors. First, raw resting-state band power
-conflates oscillatory activity with the aperiodic $1/f$ background, itself a substantive
-individual difference [@donoghue2020; @ouyang2020]. We therefore re-parameterised each
-participant's baseline spectrum with a specparam decomposition [@donoghue2020] into an
-aperiodic component (exponent and offset), $1/f$-adjusted theta, alpha and beta power and
-the specparam individual alpha frequency, the centre of the tallest fitted peak between 7
-and 13 Hz inclusive. Part A was then re-fit with these quantities in place of the raw
-bands.
-The decomposition is our own R implementation, fitted over 2--40 Hz in fixed (knee-free)
-mode, and its settings and the consequences of the 30 Hz low-pass for the fit are given
-in the online supplementary material (Section S4), where they can be judged against the
-recommendations of @gerster2022. Only tall peaks pass the threshold of two standard
-deviations of the flattened spectrum (Section S4), so a theta peak was fitted in
+Raw resting-state band power conflates oscillatory activity with the aperiodic $1/f$
+background, itself a substantive individual difference [@donoghue2020; @ouyang2020]. We
+therefore re-parameterised each participant's baseline spectrum with a specparam
+decomposition [@donoghue2020] into an aperiodic component (exponent and offset),
+$1/f$-adjusted theta, alpha and beta power and the specparam individual alpha frequency,
+the centre of the tallest fitted peak between 7 and 13 Hz inclusive. Part A was then
+refitted with these quantities in place of the raw bands. Our R implementation fits 2--40 Hz
+in fixed (knee-free) mode with a two-standard-deviation peak threshold, and Section S4 gives
+its other settings and the consequences of the 30 Hz low-pass for the fit [cf.
+@gerster2022]. Only tall peaks pass that threshold, so a theta peak was fitted in
 `r n_peak_band("theta_adj")`, a peak within the individual-alpha window in
 `r specparam_peak_n()` and a beta peak in `r n_peak_band("beta_adj")` of the
-`r specparam_rec_n()` eyes-closed recordings. The adjusted theta and beta predictors are
-therefore close to constant, and we do not interpret their coefficients or their
-positions in the selection path. This aperiodic variant is a robustness check of the
-raw-band model, specified after data collection like the rest of the analysis plan (see
-*Transparency and preregistration*), and it is not a second pass over the predictor
-space.
+`r specparam_rec_n()` eyes-closed recordings. A band with no fitted peak carries no
+evidence of periodic activity at that frequency, so its adjusted power is zero rather
+than missing [@donoghue2020]. The adjusted theta and beta predictors are therefore close
+to constant, and we do not interpret their coefficients. They remain in the model so that
+the comparison with the raw-band model below is like for like. This aperiodic variant is a
+robustness check of the raw-band model.
 
-The two reference models are compared by leave-one-out cross-validation [@vehtari2017].
-Because they differ only in participant-level predictors, which a held-out trial's own
-participant intercept already absorbs, they are also compared by $K$-fold cross-validation
-with folds blocked on participants ($K = 10$, the same folds for both models, participants
-dealt round-robin over a seeded shuffle), the remedy @roberts2017 recommend wherever such
-dependence exists. We report the difference in expected log predictive density (elpd) with a standard error
-clustered on participants, summing the pointwise contributions within participant before
-taking the standard error across participants, and read a difference as decisive only
-when it exceeds twice that standard error. Why the trial-level criterion cannot settle
-the comparison on its own, and the naive standard error alongside, are given in the
-online supplementary material (Section S5).
-
-Second, the joint Part A model retains every candidate predictor for inference, and
-projection-predictive variable selection [@piironen2017; @piironen2020] asks which subset
-accounts for its predictive performance by projecting the reference posterior onto
-nested submodels, each inheriting the reference model's regularisation. Because the
-reference model is a multilevel Bernoulli model with a correlated random slope, we use
-the latent projection [@catalina2021; @mclatchie2025], which fits each projected submodel
-on the linear-predictor scale and evaluates its performance on the response scale (the
-reason the traditional projection fails for this model is given in Section S5). The
-forward search is cross-validated in full over `r projpred_nfolds_word()`
-participant-grouped folds [@roberts2017], and the suggested submodel size is projpred's
-standard heuristic, the smallest size whose cross-validated elpd lies within one standard
-error of the reference model's [@piironen2020]. A predictor that the minimal submodel
-does not retain is not thereby shown to be null. The selection summarises which
-predictors account for the reference model's predictive performance, and the full Part A
-posterior remains the inferential statement [@piironen2020]. The raw-band and aperiodic
-reference models' selections are reported side by side.
+The raw-band and aperiodic models are compared by leave-one-out cross-validation
+[@vehtari2017] and, because they differ only in participant-level predictors, which a
+held-out trial's own participant intercept already absorbs, by $K$-fold cross-validation
+with folds blocked on participants ($K$ = `r aper_kf("pooled", "k")`, the same folds for
+both models) [@roberts2017]. We report the difference in expected log predictive density
+(elpd) with a standard error clustered on participants, and read a difference as decisive
+only when it exceeds twice that standard error. Section S5 explains why the trial-level
+criterion cannot settle the comparison, describes the projection-predictive selection run
+on three of the Part A models [@piironen2017; @piironen2020], and explains why no ranking of
+the individual-difference predictors is reported.`r odiag_flag()`
 
 ## Transparency and preregistration
 
 The study design, materials and session protocol were preregistered before data
-collection (<https://osf.io/tjr54>), with no statistical analysis plan, so the Bayesian
-multilevel models, the informative priors, the specparam/aperiodic re-parameterisation
-and the projection-predictive selection reported here were specified after the data were
-collected and are exploratory [@nosek2018; @wagenmakers2012]. The preregistration
+collection (<https://osf.io/tjr54>), with no statistical analysis plan. The Bayesian
+multilevel models, the informative priors, the aperiodic re-parameterisation, the
+signal-detection refits and the projection-predictive selection described in Section S5
+were therefore specified after the data were collected and are exploratory
+[@nosek2018; @wagenmakers2012]. The preregistration
 motivated the Session-1 battery as an index of attention relevant to the selection of a
 source of transfer, and reframing the same three tasks as working-memory,
 inhibitory-control and statistical-learning measures departs from that rationale. Data
 collection was preregistered for two sites, Norway and Spain, and only the Norwegian
 cohort (first-language Norwegian, second-language English) is analysed here, so the
 findings generalise only to first-language-Norwegian learners. Finally, the preregistered
-protocol required participants to score above 80% on a post-training behavioural test in
-each grammar session before they could proceed. After a few participants had been tested,
-we recognised that this criterion was too strict and modified the procedure: when the
-first test score was below 80%, pretraining, training and the test were repeated; after
-the second attempt, participants proceeded to the experiment regardless of their score.
-Participants were shown their percentage correct at the end of each test attempt. The 80%
-threshold therefore describes the first-attempt gate, not a requirement imposed on the
-second attempt. The gate shapes which participant-sessions contribute learning data and
-is part of the attrition described above.
+protocol required participants to score above 80% on a post-training test in each grammar
+session before they could proceed. Finding this too strict after a few participants, we
+modified the procedure. A first score below 80% led to a repetition of pretraining,
+training and the test, after which participants proceeded whatever their score, having
+seen their percentage correct after each attempt. The criterion shapes which
+participant-sessions contribute learning data and is part of the attrition described
+above.
 
 # Results
 
@@ -905,22 +885,36 @@ if (!results_ready) {
       "pipeline.\n:::\n", sep = "")
 } else {
   np <- sum(conv_tbl$passed, na.rm = TRUE)
-  # The divergence clause is built conditionally so a future run with divergent
-  # transitions cannot print a self-contradictory paragraph.
-  div_clause <- if (all(!is.na(conv_tbl$n_divergent)) && all(conv_tbl$n_divergent == 0)) {
-    "and no divergent transitions"
-  } else {
-    sprintf("and %d divergent transitions in total (see @tbl-convergence)",
-            sum(conv_tbl$n_divergent, na.rm = TRUE))
-  }
+  n_div <- sum(conv_tbl$n_divergent, na.rm = TRUE)
+  clean <- all(!is.na(conv_tbl$n_divergent)) && n_div == 0
+  # Divergences are reported inside the list of gate criteria only when there are none,
+  # because that clause describes the models that PASSED. A divergence is by definition
+  # recorded against a model that failed the gate, so appending it to the same list would
+  # attribute it to the passing models. When any divergence exists it therefore gets its
+  # own sentence, naming how many models carry it. The count is pluralised in both places:
+  # a single divergence is the likeliest non-zero case, and "1 divergent transitions"
+  # would be the first thing a reviewer noticed.
+  # A count that opens a sentence is spelled out (APA 7). Beyond ten it is left as a
+  # numeral and the sentence is recast, which cannot arise here because the model count
+  # is the grid size.
+  n_div_mod <- sum(conv_tbl$n_divergent > 0, na.rm = TRUE)
+  .spell <- function(n) c("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight",
+                          "Nine", "Ten")[n]
+  div_sentence <- if (clean) "" else sprintf(
+    " %s recorded %s (see @tbl-convergence).",
+    if (n_div_mod == 1L) "One model"
+    else paste(if (n_div_mod <= 10L) .spell(n_div_mod) else as.character(n_div_mod), "models"),
+    if (n_div == 1L) "a single divergent transition"
+    else sprintf("%d divergent transitions in total", n_div))
   cat(sprintf(paste0(
-    "Convergence diagnostics for every model reported below are given in ",
+    "Convergence diagnostics for every model whose estimates are reported appear in ",
     "@tbl-convergence, in the appendix, as realised values, since a realised ",
     "value distinguishes a model that converged comfortably from one that converged ",
     "marginally. All %d models were assessed against the same gate and %d passed it, ",
-    "with rank-normalised $\\widehat{R}$ below 1.01, effective sample sizes above 400 ",
-    "in both the bulk and the tail, %s.\n"),
-    nrow(conv_tbl), np, div_clause))
+    "with %srank-normalised $\\widehat{R}$ below 1.01 and effective sample sizes above 400 ",
+    "in both the bulk and the tail.%s\n"),
+    nrow(conv_tbl), np,
+    if (clean) "no divergent transitions, " else "", div_sentence))
 }
 ```
 
@@ -929,18 +923,26 @@ if (!results_ready) {
 #| results: asis
 # The pooled convergence artefact is written per fitted model, so any model that has not
 # been run is silently absent rather than shown as failing. State that explicitly instead
-# of letting the table imply the grid is complete.
+# of letting the table imply the grid is complete. The expected set is every reported base
+# model plus every model whose estimates the document can print: each model in the pooled
+# posterior summaries (the opt-in variants appear there once fitted and pooled) and the
+# weak-prior refit of each model in the prior-sensitivity table, whose summaries that
+# table is built from.
 if (!is.null(conv_tbl)) {
   .expected <- unname(c(LES_P2_MODELS[c("predictive", "predictive_gender",
                                         "predictive_aperiodic", "predictive_aperiodic_gender")],
                         .prepost_id("digit_span"), .prepost_id("stroop_interference"),
                         .prepost_id("asrt_learning"), LES_P2_MODELS[["cog_prepost_joint"]]))
+  if (!is.null(post_tbl)) .expected <- union(.expected, unique(post_tbl$model))
+  if (!is.null(sens_tbl) && "model" %in% names(sens_tbl))
+    .expected <- union(.expected, paste0(unique(sens_tbl$model), "_weakprior"))
   .missing <- setdiff(.expected, conv_tbl$model)
   if (length(.missing))
     cat("\nDiagnostics are not yet available for ", length(.missing),
         " of the models reported elsewhere in this paper (",
         paste0("`", .missing, "`", collapse = ", "),
-        "), whose fits predate the current diagnostic artefact.\n", sep = "")
+        "): the pooled convergence table does not include them, because they were fitted ",
+        "after it was written or it was not synchronised with them.\n", sep = "")
 }
 ```
 
@@ -952,8 +954,8 @@ baseline predictors' intercorrelations and @tbl-predictor-desc gives the same pr
 numerically. The per-measure distributions (Figure S1) and the resting-state spectra
 behind the band-power and individual-alpha-frequency measures (Figure S2) are given in
 the online supplementary material (Section S8). The frames of these displays are wider
-than the `r proj_n(projpath_raw)` participants of the fitted raw-band model and are stated
-in their notes.
+than the `r fit_n(LES_P2_MODELS[["predictive"]])` participants of the fitted raw-band
+model and are stated in their notes.
 
 One feature of the learning trajectory bears on how *rate* and *attainment* should be read,
 since both terms would otherwise suggest improvement. Mean accuracy is highest
@@ -976,113 +978,169 @@ trajectory runs.
 ```{r}
 #| label: fig-accuracy-trajectory
 #| fig-cap: "Observed Grammaticality-Judgement Accuracy Across Sessions, by Grammatical Property and Mini-Language"
-#| apa-note: "Thin lines are individual participants, and the ribbon is a 95% confidence interval computed between participants, the sampling unit being participants and not trials. This is the raw trajectory the joint model summarises, and the direct check on the linear-in-session assumption. No judgements were collected at Session 5. The segment from Session 4 to Session 6 spans the unrehearsed retention interval of about four months, whereas Sessions 2 to 4 were one week apart, so the axis is not proportional to elapsed time."
+#| apa-note: "Grey lines are individual participants' proportions correct. Points are the means of those participant proportions in each mini-language group, and vertical lines are 95% normal-approximation confidence intervals (±1.96 standard errors of the participant means), so the sampling unit is the participant and not the trial. The horizontal line marks chance (.50). Each property is plotted from the session at which it entered the design. This is the raw trajectory the joint model summarises, and the direct check on the linear-in-session assumption: sessions are equally spaced, as they enter the model. No judgements were collected at Session 5. Session 6 followed Session 4 after an unrehearsed retention interval of about four months, whereas Sessions 2 to 4 were one week apart, so the axis is not proportional to elapsed time."
 #| fig-width: 6.5
-#| fig-height: 3.4
+#| fig-height: !expr if (!is.null(acc_traj_tbl)) 3.6 else 1
 if (!is.null(acc_traj_tbl)) {
-  gc <- acc_traj_tbl[acc_traj_tbl$level == "group_cell" & !is.na(acc_traj_tbl$grammatical_property), ]
-  bp <- acc_traj_tbl[acc_traj_tbl$level == "participant_cell" &
-                       !is.na(acc_traj_tbl$grammatical_property), ]
-  if (!nrow(bp)) bp <- NULL
-  # Order the panels by the session in which each property was introduced (gender
-  # agreement in Session 2, differential object marking in Session 3, verb-object
-  # number agreement in Session 4). The column is character, so without an explicit
-  # factor the panels would fall alphabetically and scramble the design. This must
-  # precede the ggplot()/geom_line() calls below, which capture their data by value.
-  .prop_order <- c("gender_agreement", "differential_object_marking",
-                   "verb_object_number_agreement")
-  prop_lab <- as_labeller(c(gender_agreement = "Gender agreement",
-                            differential_object_marking = "Differential object marking",
-                            verb_object_number_agreement = "Verb-object number agreement"))
-  gc$grammatical_property <- factor(gc$grammatical_property, levels = .prop_order)
-  if (!is.null(bp)) bp$grammatical_property <- factor(bp$grammatical_property,
-                                                      levels = .prop_order)
-  p <- ggplot(gc, aes(session, mean_accuracy, colour = mini_language))
-  if (!is.null(bp)) p <- p + geom_line(data = bp,
-                                       aes(session, mean_accuracy,
-                                           group = interaction(participant_lab_ID, mini_language)),
-                                       colour = "grey80", linewidth = 0.2, alpha = 0.5)
-  p + geom_ribbon(aes(ymin = mean_accuracy - 1.96 * se, ymax = mean_accuracy + 1.96 * se,
-                      fill = mini_language), alpha = 0.2, colour = NA) +
-    geom_line(aes(linetype = mini_language), linewidth = 0.7) + geom_point(size = 1) +
-    # Only the four judgement sessions carry a tick: a tick at Session 5, where no
-    # judgements were collected, would imply a measured point there.
-    scale_x_continuous(breaks = c(2, 3, 4, 6)) +
-    facet_wrap(~ grammatical_property, labeller = prop_lab) +
-    # Okabe-Ito blue and vermillion, the same pair fig-predictor-forest uses, so every
-    # hard-coded scale in the paper draws on the colourblind-safe set the Method names.
-    scale_colour_manual(values = c(`Mini-English` = "#0072B2", `Mini-Norwegian` = "#D55E00"),
-                        aesthetics = c("colour", "fill")) +
-    scale_linetype_manual(values = c(`Mini-English` = "solid", `Mini-Norwegian` = "22")) +
-    labs(x = "Session", y = "Proportion correct", colour = NULL, fill = NULL, linetype = NULL) +
-    les_theme() + theme(legend.position = "top")
-} else cat("*Raw accuracy trajectory will appear once `_accuracy_trajectory_descriptives.csv` is present.*")
+  # The behavioural encoding shared with Paper 1's judgement figures. les_judgement_frame()
+  # orders the panels by the session each property entered the design and makes Session a
+  # factor, so sessions are equally spaced as in the model (no tick at Session 5, where
+  # no judgements were collected) and free_x drops the sessions before a property began.
+  .cell <- !is.na(acc_traj_tbl$grammatical_property)
+  gc <- les_judgement_frame(acc_traj_tbl[acc_traj_tbl$level == "group_cell" & .cell, ])
+  bp <- les_judgement_frame(acc_traj_tbl[acc_traj_tbl$level == "participant_cell" & .cell, ])
+  stopifnot(!anyNA(gc$Property))
+  # 95% normal-approximation interval over the participant means.
+  gc$lo <- gc$mean_accuracy - 1.96 * gc$se
+  gc$hi <- gc$mean_accuracy + 1.96 * gc$se
+  # Individual participants, drawn first so that they sit beneath everything else. If the
+  # export has no participant rows, the layer is NULL and adds nothing.
+  .participants <- if (nrow(bp))
+    geom_line(data = bp, aes(Session, mean_accuracy, group = participant_lab_ID),
+              inherit.aes = FALSE, colour = "grey80", linewidth = 0.25)
+  # Language colours and shapes come from the shared registry (LES_LANG_COLS and
+  # LES_LANG_SHAPES in _shared/R/06_manuscript_helpers.R), the Okabe-Ito pair both papers
+  # reserve for language.
+  ggplot(gc, aes(Session, mean_accuracy, colour = Language, shape = Language, group = Language)) +
+    .participants +
+    les_ref_h(0.5) +
+    les_judgement_layers("lo", "hi") +
+    facet_grid(. ~ Property, scales = "free_x", space = "free_x",
+               labeller = labeller(Property = les_wrap(18))) +
+    scale_y_continuous(breaks = seq(0, 1, 0.25), labels = les_lab_prop) +
+    coord_cartesian(ylim = c(0, 1)) +
+    les_scale_language() + les_scale_language_shape() +
+    labs(x = "Session", y = "Proportion correct") +
+    les_judgement_theme() +
+    # Property labels share a baseline just above their panels, one line or two.
+    theme(strip.text.x = element_text(vjust = 0))
+} else {
+  les_placeholder("Raw accuracy trajectory pending the descriptive export")
+}
 ```
 
 ```{r}
 #| label: fig-predictor-corr
 #| fig-cap: "Pearson Correlations Among the Baseline Predictors"
-#| apa-note: "Correlations are computed on the z-scored predictors, over the participants who have both a baseline cognitive battery and an eyes-closed resting-state spectrum, pairwise-complete, so the n behind each cell varies slightly. Only the lower triangle is shown, the redundant mirror and the unit diagonal being omitted. The resting-state band powers are expected to be positively intercorrelated through the shared aperiodic 1/f background, which motivates the specparam robustness check and is why the projpred ranking must be read against this structure."
-#| fig-width: 5.6
-#| fig-height: 5
+#| apa-note: "Correlations are computed on the z-scored predictors, over the participants who have both a baseline cognitive battery and an eyes-closed resting-state spectrum, pairwise-complete, so the *n* behind each cell varies slightly. Only the lower triangle is shown, the redundant mirror and the unit diagonal being omitted. Each cell prints its *r*, and its colour runs from blue (negative) through white to red (positive). The rule separates the three cognitive indices from the six resting-state measures, so the lower-left block holds the correlations between the two domains. Stroop = Stroop interference, for which higher scores mean poorer inhibition; ASRT = alternating serial reaction time (learning score); Delta to Gamma = absolute band powers; IAF = individual alpha frequency. The resting-state band powers are expected to be positively intercorrelated through the shared aperiodic 1/f background, which motivates the aperiodic re-parameterisation (see Method)."
+#| fig-width: 5.5
+#| fig-height: 5.2
 if (!is.null(predictor_corr)) {
   ord <- c("digit_span", "stroop_interference", "asrt_learning", LES_P2_RS_MEASURES)
-  corr_labs <- c(digit_span = "Digit span", stroop_interference = "Stroop",
+  # Every label is short enough to sit horizontally under its own column; "Digit span"
+  # takes two lines.
+  corr_labs <- c(digit_span = "Digit\nspan", stroop_interference = "Stroop",
                  asrt_learning = "ASRT", delta = "Delta", theta = "Theta",
                  alpha = "Alpha", beta = "Beta", gamma = "Gamma", iaf = "IAF")
-  strip0 <- function(x, d = 2) sub("^(-?)0\\.", "\\1.", formatC(x, format = "f", digits = d))
   pc <- predictor_corr
-  # Keep one triangle only: drop the redundant upper mirror and the r = 1 diagonal.
+  # Keep one triangle only: drop the redundant upper mirror and the r = 1 diagonal. The
+  # axes then drop the one level each that has no cell left (IAF across the bottom, digit
+  # span down the side), so the triangle fills the panel.
   pc <- pc[match(as.character(pc$var1), ord) < match(as.character(pc$var2), ord), ]
-  pc$var1 <- factor(pc$var1, levels = ord); pc$var2 <- factor(pc$var2, levels = rev(ord))
+  pc$var1 <- factor(pc$var1, levels = head(ord, -1))
+  pc$var2 <- factor(pc$var2, levels = rev(ord[-1]))
+  # The L-shaped rule between the domains: the first three entries of `ord` are the
+  # cognitive indices, so the cross-domain block is the lower-left rectangle.
+  n_cog <- 3
+  x_cut <- n_cog + 0.5
+  y_cut <- nlevels(pc$var2) - (n_cog - 1) + 0.5
   ggplot(pc, aes(var1, var2, fill = r)) +
-    geom_tile(colour = "white", linewidth = 0.5) +
-    geom_text(aes(label = strip0(r)), size = 3) +
+    geom_tile(colour = "white", linewidth = 0.6) +
+    # r is bounded by 1, so no leading zero (les_lab_r), with a true minus. Text turns
+    # white on the darkest fills, where grey10 would lose contrast.
+    geom_text(aes(label = les_lab_r(r), colour = abs(r) >= 0.6), size = LES_TEXT_PT / .pt) +
+    scale_colour_manual(values = c(`FALSE` = "grey10", `TRUE` = "white"), guide = "none") +
+    annotate("segment", x = x_cut, xend = x_cut, y = 0.5, yend = y_cut,
+             colour = "grey25", linewidth = 0.4) +
+    annotate("segment", x = 0.5, xend = x_cut, y = y_cut, yend = y_cut,
+             colour = "grey25", linewidth = 0.4) +
     scale_fill_gradient2(low = les_div[1], mid = les_div[2], high = les_div[3], midpoint = 0,
-                         limits = c(-1, 1),
-                         labels = function(x) ifelse(x == 0, "0", strip0(x, 1))) +
-    scale_x_discrete(labels = corr_labs) + scale_y_discrete(labels = corr_labs) +
-    labs(x = NULL, y = NULL, fill = expression(italic(r))) +
-    les_theme() +
+                         limits = c(-1, 1), breaks = c(-1, -0.5, 0, 0.5, 1),
+                         labels = c("−1", "−.5", "0", ".5", "1"),
+                         name = expression(italic(r))) +
+    # A horizontal, unboxed bar in the empty upper triangle, with the title to its left,
+    # level with the bar (vjust = 1: the bar is the top row of the guide, the tick
+    # labels the row beneath it).
+    guides(fill = guide_colourbar(direction = "horizontal", theme = theme(
+      legend.title.position = "left",
+      legend.key.width = unit(45, "mm"), legend.key.height = unit(3.2, "mm"),
+      legend.ticks = element_line(colour = "white"),
+      legend.title = element_text(vjust = 1, margin = margin(r = 8))))) +
+    scale_x_discrete(labels = corr_labs, expand = c(0, 0)) +
+    scale_y_discrete(labels = corr_labs, expand = c(0, 0)) +
+    coord_fixed() +
+    labs(x = NULL, y = NULL) +
+    les_theme(grid = "none") +
     # Blank the specific grid elements, not just the parent: a theme that sets
     # panel.grid.major.x/y explicitly (as depictr's does) is not cleared by setting
     # panel.grid alone, and the grid would then show through the masked triangle.
-    theme(axis.text.x = element_text(angle = 45, hjust = 1),
-          panel.grid = element_blank(),
-          panel.grid.major = element_blank(), panel.grid.minor = element_blank())
-} else cat("*Predictor correlation matrix will appear once `_predictor_correlations.csv` is present.*")
+    theme(panel.grid = element_blank(),
+          panel.grid.major = element_blank(), panel.grid.minor = element_blank(),
+          axis.ticks = element_blank(),
+          axis.text = element_text(colour = "grey10"),
+          axis.text.x = element_text(angle = 0, hjust = 0.5, vjust = 1, lineheight = 0.9),
+          legend.position = "inside", legend.position.inside = c(1, 1),
+          legend.justification = c(1, 1))
+} else {
+  les_placeholder("Predictor correlation matrix pending the predictor export")
+}
+```
+
+```{=latex}
+\Needspace{20\baselineskip}
 ```
 
 ```{r}
 #| label: tbl-predictor-desc
 #| tbl-cap: "Descriptive Statistics for the Baseline Predictors"
-#| apa-note: "The frame is the participants who have both a baseline cognitive battery and an eyes-closed resting-state spectrum, which is wider than the sample any Part A model is fitted to, and the $n$ column gives the number contributing to each row. Each row carries its own unit. Because a band power is the spectral density integrated over the band, its unit is squared microvolts, without the per-hertz denominator of a density."
+#| apa-note:
+#|   - "The sample comprises the participants with both a baseline cognitive battery and an eyes-closed resting-state recording, a wider frame than the sample of any Part A model, and *n* varies by predictor. The cognitive indices were measured at Session 1 and resting-state EEG at Session 2, over eight occipito-parietal electrodes. Band power is spectral density integrated over the band, hence µV² without a per-hertz denominator. ASRT = alternating serial reaction time; EEG = electroencephalography; *Mdn* = median; Min and Max = minimum and maximum."
+#|   - "^a^ Difference score: incongruent minus congruent mean reaction time (Stroop; higher values indicate poorer inhibition) and low- minus high-probability triplet mean reaction time (ASRT; higher values indicate stronger learning). ^b^ Not interpreted: the band lies above the 30 Hz low-pass corner (see Method). ^c^ The minimum is the 7 Hz lower bound of the search range, not necessarily a measured peak (see Method)."
+#| apa-longtable: true
+# The note ties "30 Hz" and "7 Hz" with a no-break space (U+00A0), so that no line of it
+# ends on a bare number; a list-form note cannot carry the Markdown escape for one.
 if (!is.null(predictor_desc) && requireNamespace("knitr", quietly = TRUE)) {
   pd <- predictor_desc
-  num <- vapply(pd, is.numeric, logical(1)); pd[num] <- lapply(pd[num], round, 2)
-  # Map the pipeline's snake_case keys and lowercase headers to reader-facing labels,
-  # using the same names the figures use, and carry the unit on each row so the table
-  # is readable without the Method. Done defensively: if the artefact's columns ever
-  # change, the raw frame is printed rather than the chunk failing.
-  .pdl <- c(digit_span = "Working memory: digit span (items correct)",
-            stroop_interference = "Inhibitory control: Stroop interference (ms)",
-            asrt_learning = "Statistical learning: ASRT difference (ms)",
-            delta = "Delta power (microvolts squared)", theta = "Theta power (microvolts squared)",
-            alpha = "Alpha power (microvolts squared)", beta = "Beta power (microvolts squared)",
-            gamma = "Gamma power (microvolts squared, not interpreted)",
-            iaf = "Individual alpha frequency (Hz)")
+  # Reader-facing label, group and unit for each of the pipeline's snake_case keys, in
+  # table order, with the predictor names the figures use. Done defensively: a key the
+  # lookup does not know keeps its raw name in a trailing "Other" group, and if the
+  # artefact's columns ever change the raw frame is printed rather than the chunk failing.
+  .pdl <- data.frame(
+    predictor = c("digit_span", "stroop_interference", "asrt_learning",
+                  "delta", "theta", "alpha", "beta", "gamma", "iaf"),
+    group = rep(c("Cognitive", "Resting-state EEG (eyes closed)"), c(3, 6)),
+    label = c("Working memory (digit span)", "Inhibitory control (Stroop)^a^",
+              "Statistical learning (ASRT)^a^",
+              "Delta power (1–4 Hz)", "Theta power (4–8 Hz)",
+              "Alpha power (8–13 Hz)", "Beta power (13–30 Hz)",
+              "Gamma power (30–45 Hz)^b^", "Individual alpha frequency^c^"),
+    unit = c("items correct", "ms", "ms", rep("µV²", 5), "Hz"),
+    stringsAsFactors = FALSE)
   if (all(c("predictor", "n", "mean", "sd", "median", "min", "max") %in% names(pd))) {
-    lab <- unname(.pdl[pd$predictor])
-    # Statistical symbols set in italic (APA 7), and negatives typeset with a minus sign
-    # that LaTeX will not break the number at.
-    .num <- function(x) sub("^-", "-", formatC(x, format = "f", digits = 2))
-    pd <- data.frame(Predictor = ifelse(is.na(lab), pd$predictor, lab),
-                     `$n$` = pd$n, `$M$` = .num(pd$mean), `$SD$` = .num(pd$sd),
-                     `$Mdn$` = .num(pd$median), Min = .num(pd$min), Max = .num(pd$max),
-                     check.names = FALSE)
+    k <- match(pd$predictor, .pdl$predictor)
+    pd <- pd[order(ifelse(is.na(k), nrow(.pdl) + 1L, k), seq_len(nrow(pd))), , drop = FALSE]
+    k <- match(pd$predictor, .pdl$predictor)
+    .f <- function(x) les_num(round(x, 2))
+    body <- data.frame(Predictor = ifelse(is.na(k), pd$predictor, .pdl$label[k]),
+                       Unit = ifelse(is.na(k), "", .pdl$unit[k]), n = les_int(pd$n),
+                       M = .f(pd$mean), SD = .f(pd$sd), Mdn = .f(pd$median),
+                       Min = .f(pd$min), Max = .f(pd$max), stringsAsFactors = FALSE)
+    # Column widths measured for Word, whose table text is set at 12 pt: at their natural
+    # widths the Min cell "-41.72", "items correct" and the longest predictor label wrapped
+    # there. In Pandoc's grid-table units, each column takes its longest 12 pt cell plus
+    # the cell margins and a little slack; the PDF's 10 pt table has room to spare.
+    les_grid_table(body,
+      header = c("Predictor", "Unit", "*n*", "*M*", "*SD*", "*Mdn*", "Min", "Max"),
+      align = .p2_num_align(body, text = 2L),
+      widths = c(53, 23, 6, 13, 11, 13, 14, 13) / 146,
+      group = paste0("*", ifelse(is.na(k), "Other", .pdl$group[k]), "*"),
+      decimals = c("M", "SD", "Mdn", "Min", "Max"))
+  } else {
+    num <- vapply(pd, is.numeric, logical(1))
+    pd[num] <- lapply(pd[num], function(x) les_num(round(x, 2)))
+    les_grid_table(pd, align = ifelse(num, "r", "l"))
   }
-  knitr::kable(pd, align = c("l", rep("r", ncol(pd) - 1)))
-} else if (is.null(predictor_desc)) cat("*Predictor descriptive table pending `_predictor_descriptives.csv`.*")
+} else if (is.null(predictor_desc)) knitr::asis_output("*Predictor descriptive table pending.*")
 ```
 
 ## Part A: Predictors of the learning trajectory
@@ -1095,10 +1153,11 @@ the clearest predictor. Higher baseline digit span went with higher overall accu
 credibly so for the fully sampled gender-agreement property
 (`r report_effect(LES_P2_MODELS[["predictive_gender"]], "z_digit_span")`) and positively,
 though with an interval that narrowly included zero, in the pooled model
-(`r report_effect(LES_P2_MODELS[["predictive"]], "z_digit_span")`). Inhibitory control
+(`r report_effect(LES_P2_MODELS[["predictive"]], "z_digit_span")`).`r p2_wm_guard()`
+Inhibitory control
 (`r report_effect(LES_P2_MODELS[["predictive"]], "z_stroop")`) and statistical learning
 (`r report_effect(LES_P2_MODELS[["predictive"]], "z_asrt")`) were not credibly related to
-accuracy, in line with their weak-to-null evidence base.
+accuracy, in line with their weak-to-null evidence base.`r partA_sens_pointer()`
 
 Of the baseline resting-state measures, the band powers yielded no credible coefficient
 (@fig-predictor-forest), but that null must be read against how strongly they are
@@ -1116,94 +1175,93 @@ gamma
 nearly uncorrelated with the rest, so their estimates stand on their own. The one
 suggestive signal was the individual alpha frequency, whose association with
 gender-agreement accuracy was
-`r report_effect(LES_P2_MODELS[["predictive_gender"]], "z_iaf")`. The cross-check the
+`r report_effect(LES_P2_MODELS[["predictive_gender"]], "z_iaf")`.`r p2_iaf_top_guard()` The cross-check the
 Method promised points the same way without settling it. In the aperiodic
 re-parameterisation of the same stratum, fitted to a smaller sample, the
 specparam-estimated individual alpha frequency was
-`r report_effect(LES_P2_MODELS[["predictive_aperiodic_gender"]], "z_specparam_iaf")`, and the
+`r report_effect(LES_P2_MODELS[["predictive_aperiodic_gender"]], "z_specparam_iaf")`. The
 aperiodic exponent, the quantity the decomposition adds, was
-`r report_effect(LES_P2_MODELS[["predictive_aperiodic_gender"]], "z_aperiodic_exponent")`. The learning-*rate*
+`r report_effect(LES_P2_MODELS[["predictive_aperiodic_gender"]], "z_aperiodic_exponent")`.
+No adjusted band power was credibly associated with accuracy in either aperiodic model.
+The adjusted alpha power, the one adjusted band with a fitted peak in most
+recordings, was
+`r report_effect(LES_P2_MODELS[["predictive_aperiodic_gender"]], "z_alpha_adj")` for gender
+agreement and `r report_effect(LES_P2_MODELS[["predictive_aperiodic"]], "z_alpha_adj")`
+pooled.`r p2_null_guard(c("predictive_aperiodic", "predictive_aperiodic_gender"), c("z_theta_adj", "z_alpha_adj", "z_beta_adj", "z_session_time:z_theta_adj", "z_session_time:z_alpha_adj", "z_session_time:z_beta_adj"))``r p2_alpha_peak_guard()` The learning-*rate*
 interactions were uniformly weak (for working memory,
 `r report_effect(LES_P2_MODELS[["predictive"]], "z_session_time:z_digit_span")`),
 consistent with priors that placed their small informative mass on the main effects and
-shrank the rate terms towards zero. The largest was the statistical-learning-by-session
-term in the gender-agreement model
-(`r report_effect(LES_P2_MODELS[["predictive_gender"]], "z_session_time:z_asrt")`), with
-the adjusted-alpha-by-session term of the aperiodic refit of that stratum comparable
-(`r report_effect(LES_P2_MODELS[["predictive_aperiodic_gender"]], "z_session_time:z_alpha_adj")`).
+shrank the rate terms towards zero. The interactions nearest credibility were the
+gender-agreement model's delta-by-session term
+(`r report_effect(LES_P2_MODELS[["predictive_gender"]], "z_session_time:z_delta")`) and its
+aperiodic refit's adjusted-alpha-by-session term
+(`r report_effect(LES_P2_MODELS[["predictive_aperiodic_gender"]], "z_session_time:z_alpha_adj")`).`r p2_rate_top_guard()`
 Neither is interpreted, for the reason given below.
 
-Under weakly informative priors, the regularising priors on the resting-state bands are
-seen to have shrunk them towards zero and tightened their intervals (across all
-coefficients, the weakly informative intervals were about `r prior_ci_widening()` wider
-at the median). No band-power predictor was credible under either prior. The individual
-alpha frequency, however, is prior-sensitive. Under the weakly informative prior, its
-gender-agreement interval excluded zero
-(`r sens_effect(LES_P2_MODELS[["predictive_gender"]], "z_iaf", "weak")`), whereas under the
-regularising prior it did not
-(`r sens_effect(LES_P2_MODELS[["predictive_gender"]], "z_iaf", "inf")`). The regularised
+Compared with weakly informative priors, the regularising priors on the resting-state
+bands tightened their intervals (across all coefficients, the weakly informative intervals
+were about `r prior_ci_widening()` wider at the median).`r sens_tighten_guard()` No resting-state
+predictor was credible under either prior.`r sens_rs_guard()` The gender-agreement estimate
+of the individual alpha frequency was
+`r sens_cmp(LES_P2_MODELS[["predictive_gender"]], "z_iaf")` under the weakly informative
+prior (`r sens_effect(LES_P2_MODELS[["predictive_gender"]], "z_iaf", "weak")`, against the
+regularised estimate reported above), and the weakly informative interval
+`r sens_zero(LES_P2_MODELS[["predictive_gender"]], "z_iaf", shift = TRUE)`. The regularised
 estimate is treated as primary, and we read the association as suggestive. The
-working-memory main effect was, if anything, larger under the weakly informative prior,
-and its pooled interval then excluded zero
+working-memory main effect was
+`r sens_cmp(LES_P2_MODELS[["predictive_gender"]], "z_digit_span")` under the weakly
+informative prior in the gender-agreement model, where its interval
+`r sens_zero(LES_P2_MODELS[["predictive_gender"]], "z_digit_span", shift = TRUE)`
+(`r sens_effect(LES_P2_MODELS[["predictive_gender"]], "z_digit_span", "weak")`), and
+`r sens_cmp(LES_P2_MODELS[["predictive"]], "z_digit_span")` in the pooled model, where its
+interval `r sens_zero(LES_P2_MODELS[["predictive"]], "z_digit_span", shift = TRUE)`
 (`r sens_effect(LES_P2_MODELS[["predictive"]], "z_digit_span", "weak")`). The
-predictor-by-session interactions likewise remained non-credible under weakly informative
-priors (largest $p_d$ = `r sens_max_rate_pd()`), so the level-not-rate asymmetry is a
-property of the data and does not depend on the prior specification.
+predictor-by-session interactions remained non-credible under weakly informative priors
+(largest `r sens_max_rate_pd()`), so the level-not-rate asymmetry does not depend on the
+prior specification.`r sens_asym_guard()`
 
-```{r p2-selection}
+```{r p2-aperiodic-comparison}
 #| results: asis
-if (!is.null(projpath_raw)) {
-  cat(sprintf(paste0(
-    "To establish which predictors account for the reference model's predictive ",
-    "performance, projection-predictive selection was run on %s and on the aperiodic ",
-    "re-parameterisation, and it returned the same parsimonious answer throughout.%s ",
-    "In the raw-band model, the suggested size was %s: the design scaffold ",
-    "(by-participant intercept and session slope, session, grammatical property and their ",
-    "interaction) together with working memory (digit span). Digit span was the first ",
-    "individual-difference predictor selected, entering at step %s of the forward search, ",
-    "exactly the suggested size. Inhibitory control (step %s), statistical learning (step %s) ",
-    "and the resting-state band predictors entered only beyond the suggested size, so they ",
-    "are not among the terms the search retained. The forward search was capped at projpred's ",
-    "default path length, so the lowest-ranked terms, including the individual alpha ",
-    "frequency, reported above as a suggestive baseline signal, fell below that cap ",
-    "and were not positively ruled out in that stratum.\n\n%s\n\n",
-    "The aperiodic re-parameterisation reproduced this ",
-    "ordering (suggested size %s), with the aperiodic exponent and offset entering at steps ",
-    "%s and %s, well beyond the suggested size, so the $1/f$ background added no predictive ",
-    "information the raw bands had missed. The same path cap left the adjusted beta power ",
-    "and the specparam individual alpha frequency unreached, with the same caveat."),
-    projpred_strata(), projpred_gender_caveat(),
-    proj_size(projpath_raw), proj_rank(projpath_raw, "z_digit_span"),
-    proj_rank(projpath_raw, "z_stroop"), proj_rank(projpath_raw, "z_asrt"),
-    projpred_gender_result(),
-    proj_size(projpath_aper), proj_rank(projpath_aper, "z_aperiodic_exponent"),
-    proj_rank(projpath_aper, "z_aperiodic_offset")))
-  if (!is.null(aper_loo_tbl)) {
-    both_tie <- isTRUE(aper_loo_tie("pooled")) && isTRUE(aper_loo_tie("gender"))
-    verdict <- if (both_tie) {
-      "in each case smaller than twice its standard error"
-    } else {
-      sprintf("%s in the pooled stratum and %s for gender agreement",
-              aper_loo("pooled", "verdict"), aper_loo("gender", "verdict"))
-    }
-    cat(sprintf(paste0(
-      "\n\nThe two parameterisations were also compared by PSIS-LOO on the sample they ",
-      "share. Because the specparam re-parameterisation is defined for %s of the %s participants, ",
-      "the raw-band model was refit on that common subsample so the two are compared on ",
-      "identical observations. The aperiodic-minus-raw difference in expected log predictive ",
-      "density was %s (SE %s) in the pooled stratum and %s (SE %s) for gender agreement, %s ",
-      "[@vehtari2017]. As noted in the Method, this leave-one-trial-out criterion cannot ",
-      "detect participant-level predictors, so the near-zero difference is not read as ",
-      "evidence that the two characterisations are equivalent.%s"),
-      proj_n(projpath_aper), proj_n(projpath_raw),
-      aper_loo("pooled", "elpd"), aper_loo("pooled", "se"),
-      aper_loo("gender", "elpd"), aper_loo("gender", "se"), verdict,
-      aper_kf_sentence()))
+# The two parameterisations' predictive comparison. No projection-predictive ranking is
+# printed, because once a submodel holds the by-participant intercept and slope, every
+# participant-level predictor gives the same projection criterion, so the order in which the
+# forward search admits them is set by the order they are listed in and by rounding error
+# (08c_projpred_order_diagnostic.R, ISSUES.md G13-01). Supplement S5 reports that
+# diagnostic. The paragraph is gated on its own artefact, because nothing in it depends on
+# the selection paths. The elpd differences are set in maths mode, because apa_num() returns
+# an ASCII hyphen for a negative value where the rest of the text prints a true minus.
+if (!is.null(aper_loo_tbl)) {
+  both_tie <- isTRUE(aper_loo_tie("pooled")) && isTRUE(aper_loo_tie("gender"))
+  verdict <- if (both_tie) {
+    "in each case smaller than twice its standard error"
+  } else {
+    sprintf("%s in the pooled stratum and %s for gender agreement",
+            aper_loo("pooled", "verdict"), aper_loo("gender", "verdict"))
   }
+  # "Near-zero" is said only of differences the tie test has found within twice their
+  # standard errors, so that the closing sentence cannot describe a decisive difference so.
+  coda <- if (both_tie) {
+    "the near-zero differences are not read as evidence that the two characterisations are equivalent"
+  } else {
+    "the differences are not read as evidence about those predictors"
+  }
+  cat(sprintf(paste0(
+    "The raw-band and aperiodic parameterisations were compared by PSIS-LOO. Because the ",
+    "specparam re-parameterisation is defined for %s of the %s participants, the raw-band ",
+    "model was refitted on that common subsample so that the two are compared on identical ",
+    "observations. The aperiodic-minus-raw difference in elpd was $%s$ (*SE* = %s) in the ",
+    "pooled stratum and $%s$ (*SE* = %s) for gender agreement, %s [@vehtari2017]. As noted in ",
+    "the Method, this leave-one-trial-out criterion is insensitive to participant-level ",
+    "predictors, so %s.%s"),
+    fit_n(LES_P2_MODELS[["predictive_aperiodic"]]), fit_n(LES_P2_MODELS[["predictive"]]),
+    aper_loo("pooled", "elpd"), aper_loo("pooled", "se"),
+    aper_loo("gender", "elpd"), aper_loo("gender", "se"), verdict, coda,
+    aper_kf_sentence()))
   cat("\n")
 } else {
-  cat("*Projection-predictive selection results appear here once the projpred ",
-      "solution-path CSVs are present in `paper_2_plasticity/results/`.*\n", sep = "")
+  cat("*The predictive comparison of the raw-band and aperiodic parameterisations appears ",
+      "here once `_aperiodic_loo_compare.csv` is present in `paper_2_plasticity/results/`.*\n",
+      sep = "")
 }
 ```
 
@@ -1236,65 +1294,97 @@ bounded by the reliability of each. Two of the three cognitive indices are moreo
 difference scores, a form whose reliability is typically lower than that of its
 components [@draheim2019; @hedge2018].
 
-```{r}
-#| label: fig-predictor-forest
-#| fig-cap: "Part A Predictor Effects on Overall Accuracy and Learning Rate"
-#| apa-note: "Points are posterior medians with 95% equal-tailed credible intervals for each baseline predictor's association with overall accuracy (the main effect, the association at the average session) and with learning rate (the predictor-by-session interaction), in the pooled and gender-agreement-only models. Estimates are on the logit scale: main effects are the change in log-odds of a correct response per SD of the predictor, interaction terms the change in the per-session slope per SD. The two panels share a common x axis so the families are directly comparable, and the rate-interaction terms carry deliberately tighter priors than the main effects. Predictors are ordered working memory, inhibitory control and statistical learning (for the Stroop-based inhibitory-control predictor, higher scores mean poorer inhibition), then the resting-state measures. Intervals excluding zero indicate effects whose direction is well determined."
-#| fig-width: 6.5
-#| fig-height: 6
-if (results_ready) {
-  preds <- c("z_digit_span", "z_stroop", "z_asrt", paste0("z_", LES_P2_RS_MEASURES))
-  rate_terms <- paste0("z_session_time:", preds)
-  fp <- post_tbl |>
-    filter(model %in% LES_P2_MODELS[c("predictive", "predictive_gender")],
-           parameter %in% c(preds, rate_terms)) |>
-    mutate(Component = ifelse(grepl("^z_session_time:", parameter),
-                              "Learning rate (x session)", "Overall accuracy (main effect)"),
-           Predictor = factor(.pretty_term(gsub("^z_session_time:", "", parameter)),
-                              levels = rev(.pretty_term(preds))),
-           Model = ifelse(grepl("_gender$", model), "Gender only", "Pooled"))
-  # Both are character, so without explicit levels the facets and the legend fall
-  # alphabetically: the rate panel ahead of the main effects, and the gender-only
-  # sensitivity model ahead of the primary pooled one, in both cases reversing the order
-  # the caption and the surrounding text use.
-  fp$Component <- factor(fp$Component,
-                         levels = c("Overall accuracy (main effect)", "Learning rate (x session)"))
-  fp$Model     <- factor(fp$Model, levels = c("Pooled", "Gender only"))
-  if (nrow(fp)) {
-    ggplot(fp, aes(x = median, y = Predictor, colour = Model, shape = Model)) +
-      geom_vline(xintercept = 0, linetype = 2, colour = "grey50") +
-      geom_pointrange(aes(xmin = ci_low, xmax = ci_high),
-                      position = position_dodge(width = 0.5)) +
-      facet_wrap(~ Component) +
-      scale_colour_manual(values = c(Pooled = "#0072B2", `Gender only` = "#D55E00")) +
-      scale_shape_manual(values = c(Pooled = 16, `Gender only` = 17)) +
-      labs(x = "Posterior estimate (log-odds)", y = NULL, colour = NULL, shape = NULL) +
-      les_theme(10) + theme(legend.position = "top",
-                            plot.margin = margin(4, 8, 8, 8))
-  }
-}
+```{=latex}
+\Needspace{12\baselineskip}
 ```
 
 ```{r}
 #| label: tbl-reliability
 #| tbl-cap: "By-Participant Reliability of the Learning Trajectory"
-#| apa-note: "Columns give the group standard deviation, mean posterior standard error, and reliability of the intercept (a participant's level at the mean session of the pooled standardisation frame) and of the session (rate) slope, for the pooled and gender-agreement-only models. The reliability column is the empirical-Bayes form, the variance of the shrunken by-participant posterior means over the model's between-participant variance. The group SD and mean posterior SE columns are shown for context and are not the terms of a formula."
-if (!is.null(reliability_tbl)) {
-  # Reliability is bounded above by 1, so its leading zero is stripped, matching relv()
-  # and the Results prose. Group SD and the mean posterior SE are unbounded and keep theirs.
-  .strip0 <- function(x) sub("^(-?)0\\.", "\\1.", formatC(x, format = "f", digits = 2))
-  rel <- reliability_tbl |>
-    transmute(Model = ifelse(grepl("_gender$", model), "Gender only", "Pooled"),
-              Quantity = ifelse(effect == "Intercept", "Overall accuracy (intercept)", "Learning rate (session)"),
-              `Group SD` = round(group_sd, 2),
-              `Mean posterior SE` = round(mean_posterior_se, 2),
-              Reliability = .strip0(reliability))
-  # The reliability column is character (leading zero stripped), which kable would
-  # otherwise left-align under a numeric header.
-  knitr::kable(rel, align = c("l", "l", "r", "r", "r"))
-}
+#| apa-note: "Estimates are from the primary pooled and gender-agreement models. The intercept is a participant's accuracy level at the mean session of the pooled standardisation frame, and the session slope is that participant's learning rate. *SD* = between-participant standard deviation of the effect; mean *SE* = mean posterior standard error of the by-participant effects, both in log-odds. Reliability is the empirical-Bayes form: the variance of the shrunken by-participant posterior means divided by the model's between-participant variance."
+#| apa-longtable: true
+if (!is.null(reliability_tbl) && requireNamespace("knitr", quietly = TRUE)) {
+  # Model groups in the order of the shared registry (LES_MODEL_LEVELS: the pooled model,
+  # then the gender-agreement model) and the two effects, intercept first. An id or effect
+  # with no entry keeps its raw name, so a future model still appears.
+  .mdl <- stats::setNames(LES_MODEL_LEVELS, LES_P2_MODELS[c("predictive", "predictive_gender")])
+  .eff <- c(Intercept = "Intercept (level)", z_session_time = "Session slope (rate)")
+  .lab <- function(x, map) ifelse(is.na(map[x]), x, unname(map[x]))
+  rt <- reliability_tbl
+  rt <- rt[order(match(rt$model, names(.mdl)), rt$model,
+                 match(rt$effect, names(.eff)), rt$effect), , drop = FALSE]
+  # Reliability is bounded above by 1, so it drops the leading zero, matching relv() and
+  # the Results prose; the SD and the mean posterior SE are unbounded and keep theirs.
+  body <- data.frame(Effect = .lab(rt$effect, .eff), SD = les_num(round(rt$group_sd, 2)),
+                     SE = les_num(round(rt$mean_posterior_se, 2)),
+                     Reliability = les_fmt_bounded(rt$reliability), stringsAsFactors = FALSE)
+  les_grid_table(body, header = c("Effect", "*SD*", "Mean *SE*", "Reliability"),
+                 align = .p2_num_align(body), decimals = c("SD", "SE"),
+                 group = paste0("*", .lab(rt$model, .mdl), "*"))
+} else knitr::asis_output("*Reliability table pending.*")
 ```
 
+```{r}
+#| label: fig-predictor-forest
+#| fig-cap: "Part A Predictor Effects on Overall Accuracy and Learning Rate"
+#| apa-note: "Points are posterior medians and horizontal lines 95% equal-tailed credible intervals for each baseline predictor's association with overall accuracy (left column: the main effect, the association at the average session) and with learning rate (right column: the predictor-by-session interaction), in the pooled model (black circles) and the gender-agreement model (grey triangles). Filled symbols mark intervals that exclude zero, whose direction is well determined. Open symbols mark intervals that include zero. The vertical grey line marks zero. Estimates are on the logit scale: main effects are the change in log-odds of a correct response per SD of the predictor, interaction terms the change in the per-session slope per SD. The two columns share a common x axis so the families are directly comparable, and the rate-interaction terms carry deliberately tighter priors than the main effects. The upper block holds the three cognitive predictors, the task that measured each given in parentheses (for the Stroop-based inhibitory-control predictor, higher scores mean poorer inhibition), and the lower block the resting-state measures. The gamma-band predictor lies above the 30 Hz low-pass and is not interpreted (see Method). ASRT = alternating serial reaction time; IAF = individual alpha frequency."
+#| fig-width: 6.5
+#| fig-height: 5
+if (results_ready) {
+  preds <- c("z_digit_span", "z_stroop", "z_asrt", paste0("z_", LES_P2_RS_MEASURES))
+  rate_terms <- paste0("z_session_time:", preds)
+  # Construct plus the task that measured it for the cognitive predictors, as in the
+  # prose; the band powers and IAF as in the correlation matrix.
+  pred_lab <- c(z_digit_span = "Working memory (digit span)",
+                z_stroop     = "Inhibitory control (Stroop)",
+                z_asrt       = "Statistical learning (ASRT)",
+                z_delta = "Delta power", z_theta = "Theta power", z_alpha = "Alpha power",
+                z_beta  = "Beta power",  z_gamma = "Gamma power", z_iaf   = "IAF")
+  comp_lab <- c("Overall accuracy (main effect)", "Learning rate (predictor × session)")
+  fp <- post_tbl |>
+    filter(model %in% LES_P2_MODELS[c("predictive", "predictive_gender")],
+           parameter %in% c(preds, rate_terms)) |>
+    mutate(base = sub("^z_session_time:", "", parameter),
+           Component = factor(ifelse(grepl("^z_session_time:", parameter),
+                                     comp_lab[2], comp_lab[1]), levels = comp_lab),
+           Predictor = factor(unname(pred_lab[base]), levels = rev(unname(pred_lab[preds]))),
+           Family = factor(ifelse(base %in% preds[1:3], "Cognitive", "Resting-state EEG"),
+                           levels = c("Cognitive", "Resting-state EEG")),
+           Model = factor(ifelse(grepl("_gender$", model), LES_MODEL_LEVELS[2],
+                                 LES_MODEL_LEVELS[1]), levels = LES_MODEL_LEVELS),
+           # Filled in the model's colour when the 95% interval excludes zero, open
+           # (white) otherwise, the convention of the pre/post figure.
+           FillKey = ifelse(ci_low > 0 | ci_high < 0, as.character(Model), "open"))
+  stopifnot(!anyNA(fp$Predictor))
+  # Explicit levels keep the columns, the families and the legend in the order the
+  # caption and the text use (main effects first, the primary pooled model first); a
+  # character column would sort them alphabetically. reverse = TRUE in the dodge draws
+  # the first level on top, so within each row the pooled model sits above the
+  # gender-agreement model, as in the legend. group = Model makes the points dodge
+  # exactly as the intervals do: left to itself, the point layer would also group by
+  # its fill, and in a row where only one model's interval excludes zero its two
+  # points could swap places and sit on the wrong intervals.
+  if (nrow(fp)) {
+    dodge <- position_dodge(width = 0.6, reverse = TRUE)
+    ggplot(fp, aes(x = median, y = Predictor, colour = Model, shape = Model, group = Model)) +
+      les_ref_v(0) +
+      geom_linerange(aes(xmin = ci_low, xmax = ci_high), linewidth = 0.5, position = dodge) +
+      geom_point(aes(fill = FillKey), size = 2, stroke = 0.6, position = dodge) +
+      # Families as rows whose strips are blanked: the gap between the blocks marks
+      # them, and the note names them, so no rotated strip is needed.
+      facet_grid(Family ~ Component, scales = "free_y", space = "free_y") +
+      scale_colour_manual(values = LES_MODEL_COLS, breaks = LES_MODEL_LEVELS, name = NULL) +
+      scale_shape_manual(values = LES_MODEL_SHAPES, breaks = LES_MODEL_LEVELS, name = NULL) +
+      scale_fill_manual(values = c(LES_MODEL_COLS, open = "white"), guide = "none") +
+      guides(colour = guide_legend(override.aes = list(fill = unname(LES_MODEL_COLS)))) +
+      scale_x_continuous(breaks = seq(-1, 1, 0.5), labels = les_lab_num) +
+      labs(x = "Posterior estimate (log-odds scale)", y = NULL) +
+      les_forest_theme() +
+      theme(strip.text.y = element_blank(),
+            panel.spacing.x = unit(16, "pt"), panel.spacing.y = unit(14, "pt"))
+  }
+}
+```
 
 ## Part B: Change in executive function over training
 
@@ -1315,28 +1405,31 @@ pre/post shift was smaller for the Stroop interference effect
 and for the statistical-learning effect
 (`r report_effect(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost:measureasrt_learning")`).
 These specificity contrasts have credible intervals that include zero (probabilities of
-direction `r pd_of(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost:measurestroop_interference")`%
-and `r pd_of(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost:measureasrt_learning")`%), so
+direction `r pd_of(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost:measurestroop_interference")`
+and `r pd_of(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost:measureasrt_learning")`), so
 the evidence that the gain is working-memory-specific is suggestive without being decisive.
 @fig-prepost shows these effects.
 
 Two features of the comparison qualify it further. First, the digit-span-versus-Stroop
-contrast is inflated by the polarity opposition described in the Method, since a generic
+contrast can be inflated by the polarity opposition described in the Method, since a generic
 improvement pushes digit span up and Stroop interference down.
-`r signaligned_sentence()` Second, the Stroop index has very low internal consistency here (see
-*Limitations and future directions*), which leaves it a noisy control. In task units,
-the digit-span change was from `r cog_mean("digit_span", 1)` items correct at Session
-1 to `r cog_mean("digit_span", 5)` at Session 5, against
-`r cog_mean("stroop_interference", 1)` to `r cog_mean("stroop_interference", 5)` ms of
-Stroop interference and `r cog_mean("asrt_learning", 1)` to
-`r cog_mean("asrt_learning", 5)` ms of ASRT learning.
+`r signaligned_sentence()` Second, the Stroop index has low internal consistency here (see
+*Limitations and future directions*), which weakens it as a control. In task units, the
+mean digit span was `r cog_mean("digit_span", 1)` items correct at Session 1 and
+`r cog_mean("digit_span", 5)` at Session 5, against `r cog_mean("stroop_interference", 1)`
+and `r cog_mean("stroop_interference", 5)` ms of Stroop interference and
+`r cog_mean("asrt_learning", 1)` and `r cog_mean("asrt_learning", 5)` ms of ASRT learning.
+These means are taken over everyone tested at each session
+(`r cog_n("digit_span", 1)` and `r cog_n("digit_span", 5)` participants for digit span), so
+they describe overlapping samples and are not paired differences, whereas the posterior
+estimates above compare each participant with their own baseline.
 
 ```{r}
 #| label: fig-prepost
-#| fig-cap: "Pre/Post (Session 1 to 5) Change in the Executive-Function Indices"
-#| apa-note: "Points are single-index session effects and, for the joint model, the digit-span change and the contrasts of each measure's change against digit span (the reference level). Filled points mark effects whose 95% credible interval excludes zero; open points do not."
+#| fig-cap: "Change in the Executive-Function Indices From Session 1 to Session 5"
+#| apa-note: "Points are posterior medians and horizontal lines 95% equal-tailed credible intervals, in standard-deviation units of each index (the indices are standardised within measure). The vertical grey line marks zero. The upper panel gives each index's change from Session 1 to Session 5 in its own single-index model. The lower panel gives the joint model's digit-span change (digit span being the reference level) and, for Stroop interference and ASRT learning, the difference between that index's change and the digit-span change. Higher digit-span and ASRT scores indicate better performance and higher Stroop interference poorer inhibition, so a negative Stroop change is an improvement, and the Stroop contrast confounds specificity with this polarity opposition (see Method). Filled points mark effects whose 95% credible interval excludes zero. Open points mark effects whose interval includes zero. ASRT = alternating serial reaction time."
 #| fig-width: 6.5
-#| fig-height: 3.5
+#| fig-height: 3.3
 if (results_ready) {
   pp <- post_tbl |>
     filter((model %in% c(.prepost_id("digit_span"),
@@ -1345,29 +1438,45 @@ if (results_ready) {
            (model == LES_P2_MODELS[["cog_prepost_joint"]] &
               parameter %in% c("session_prepost",
                                "session_prepost:measurestroop_interference",
-                               "session_prepost:measureasrt_learning"))) |>
+                               "session_prepost:measureasrt_learning")))
+  # One block per model family, titled above its panel, and each joint-model row named
+  # as the quantity it is: the digit-span change (the reference level) or an index's
+  # change minus the digit-span change (true minus sign). "(reference)" also keeps the
+  # labels unique across the two blocks, which facet_wrap's free y scale needs.
+  blk <- c("Single-index models: change from Session 1 to Session 5",
+           "Joint model: digit-span change and each index’s difference from it")
+  eff <- c("Digit span", "Stroop interference", "ASRT learning", "Digit span (reference)",
+           "Stroop interference − digit span", "ASRT learning − digit span")
+  pp <- pp |>
     mutate(Effect = dplyr::case_when(
-      model == .prepost_id("digit_span") ~ "Digit span change",
-      model == .prepost_id("stroop_interference") ~ "Stroop change",
-      model == .prepost_id("asrt_learning") ~ "ASRT change",
-      parameter == "session_prepost" ~ "Joint: digit-span change",
-      parameter == "session_prepost:measurestroop_interference" ~ "Joint: Stroop vs digit span",
-      parameter == "session_prepost:measureasrt_learning" ~ "Joint: ASRT vs digit span"),
-      Block = ifelse(grepl("^Joint", Effect), "Joint model", "Single-index models"))
-  pp$Block  <- factor(pp$Block, levels = c("Single-index models", "Joint model"))
-  pp$Effect <- factor(pp$Effect, levels = c(
-    "Joint: ASRT vs digit span", "Joint: Stroop vs digit span", "Joint: digit-span change",
-    "ASRT change", "Stroop change", "Digit span change"))
-  # Filled points mark effects whose 95% interval excludes zero, matching the
-  # convention used in the companion paper's ERP forest.
-  pp$Credible <- (pp$ci_low > 0) | (pp$ci_high < 0)
+      model == .prepost_id("digit_span") ~ eff[1],
+      model == .prepost_id("stroop_interference") ~ eff[2],
+      model == .prepost_id("asrt_learning") ~ eff[3],
+      parameter == "session_prepost" ~ eff[4],
+      parameter == "session_prepost:measurestroop_interference" ~ eff[5],
+      parameter == "session_prepost:measureasrt_learning" ~ eff[6]),
+      Block = factor(ifelse(Effect %in% eff[4:6], blk[2], blk[1]), levels = blk),
+      Effect = factor(Effect, levels = rev(eff)),
+      # Filled points mark effects whose 95% interval excludes zero, matching the
+      # convention used in the companion paper's ERP forest.
+      Credible = ci_low > 0 | ci_high < 0)
+  # Extend the axis to the next half-unit break wherever an interval comes within a
+  # quarter-unit of it, so no interval runs most of a step past the outermost labelled
+  # tick; an end that stops short of that stays where the data put it.
+  x_rng <- range(pp$ci_low, pp$ci_high)
+  x_ext <- c(floor(x_rng[1] * 2), ceiling(x_rng[2] * 2)) / 2
+  x_ext <- x_ext[abs(x_ext - x_rng) < 0.25]
   ggplot(pp, aes(x = median, y = Effect)) +
-    geom_vline(xintercept = 0, linetype = 2, colour = "grey50") +
-    geom_pointrange(aes(xmin = ci_low, xmax = ci_high, shape = Credible)) +
-    scale_shape_manual(values = c(`FALSE` = 1, `TRUE` = 16), guide = "none") +
-    facet_grid(Block ~ ., scales = "free_y", space = "free_y") +
-    labs(x = "Pre/post change (SD units)", y = NULL) +
-    les_theme(10) + theme(plot.margin = margin(4, 8, 8, 8))
+    les_ref_v(0) +
+    geom_linerange(aes(xmin = ci_low, xmax = ci_high), linewidth = 0.5) +
+    geom_point(aes(fill = Credible), shape = 21, size = 2, stroke = 0.6) +
+    scale_fill_manual(values = c(`FALSE` = "white", `TRUE` = "black"), guide = "none") +
+    # Both blocks share the x scale (facet_wrap's default), so their magnitudes compare.
+    facet_wrap(~ Block, ncol = 1, scales = "free_y") +
+    scale_x_continuous(breaks = seq(-1, 1, 0.5), labels = les_lab_num) +
+    expand_limits(x = x_ext) +
+    labs(x = "Posterior estimate (SD units of the index)", y = NULL) +
+    les_forest_theme()
 }
 ```
 
@@ -1377,21 +1486,24 @@ This study asked two questions: whether baseline cognitive and neural measures p
 how well adults learn a new grammar (Part A), and whether executive function changes over
 the training period (Part B). The answer to the first is selective. Working memory was
 associated with learners' overall level of accuracy, while inhibitory control,
-statistical learning and the resting-state measures added little, and the predictors were
-associated with that level, with no detectable association with the rate of change. The
-answer to the second falls on the same capacity: working-memory span was the one index
-that rose over training.
+statistical learning and the resting-state measures showed no credible association with
+accuracy, and no predictor was detectably associated with accuracy's rate of
+change.`r p2_null_guard()` The answer to the second falls on the same capacity,
+since working-memory span was the one index that rose over training.
 
 ## Predictors of overall accuracy and learning rate
 
-Working memory was the clearest cognitive predictor of overall accuracy. In the primary
-pooled model its interval narrowly included zero, and in the gender-agreement model, the
-one property sampled at every judgement session, the association was credible. This fits
+Working memory was the clearest cognitive predictor of overall accuracy. In the
+gender-agreement model, the one property sampled at every judgement session, the
+association was credible, and in the primary pooled model its interval narrowly included
+zero.`r p2_wm_guard()` This fits
 the literature placing working memory as the best-evidenced domain-general cognitive
 correlate of second-language outcomes [@linck2014]. Inhibitory control and statistical
 learning, whose evidence base is weak or contested [@huensch2024; @linckweiss2015;
-@chen2022; @zhou2024], added little. Digit span taps storage, whereas the executive or
-complex span carries most of the working-memory--language association [@linck2014], and
+@chen2022; @zhou2024], showed no credible association with
+accuracy.`r p2_null_guard(terms = c("z_stroop", "z_asrt"))` Digit span taps storage,
+whereas the executive or complex span carries most of the working-memory--language
+association [@linck2014], and
 it is the weaker of the phonological short-term memory tasks for vocabulary outcomes
 [@kurokawa2026], so whether a complex-span measure would have shown a larger association
 here is untested.
@@ -1402,90 +1514,88 @@ variance, the joint model had little precision with which to resolve one (see Re
 Only the individual alpha
 frequency hinted at a positive association with overall accuracy, in the direction the
 cross-sectional literature would suggest (see Introduction), and only in the
-gender-agreement model. It stands as a lead for confirmatory work,
-and one to be held lightly, the more so as a larger test of that literature found the
-frequency unrelated to working memory and general ability [@ociepka2022]. In the same
-stratum, the projection-predictive search ranked the
-individual alpha frequency last, and the estimate is prior-sensitive (see *Priors*). In a
-small number of recordings, that measure is also a boundary value with no resolved peak
-behind it (see *Cognitive and neural indices*). The null for the band powers contrasts
-with reports that resting beta and low-gamma power predict L2 learning *rate* [@prat2016;
-@prat2019]. The band-by-session interactions are in the model and none was credible,
-though under weakly informative priors their intervals do not exclude effects of the
-published size, and the divergence may reflect our posterior reduction where theirs was
-right-temporoparietal, our regularising priors or our lower precision, which these data
-do not separate. The low-gamma half of that precedent is untested here, because the gamma
-predictor is not a valid measure (see *Cognitive and neural indices*). The aperiodic
+gender-agreement model. `r sens_relax_sentence(LES_P2_MODELS[["predictive_gender"]], "z_iaf")`
+The association stands as a lead for confirmatory work, and one to be held lightly, the
+more so as a larger test of that literature found the frequency unrelated to working memory
+and general ability [@ociepka2022]. In a small number of recordings, the frequency is also a
+boundary value with no resolved peak behind it (see *Cognitive and neural indices*). The
+null for the band powers contrasts with reports that resting beta and low-gamma power
+predict L2 learning *rate* [@prat2016; @prat2019]. None of the band-by-session interactions
+was credible, but under weakly informative priors their intervals do not exclude effects of
+the published size, and the divergence may reflect our posterior reduction (theirs was
+right-temporoparietal), our regularising priors or our lower precision. The low-gamma half
+of that precedent is untested here, the gamma predictor not being a valid measure.
+
+The aperiodic
 re-parameterisation sharpens the neural null. Had the flat band coefficients merely
 reflected the conflation of oscillatory power with the $1/f$ background [@donoghue2020],
-de-confounding them should have uncovered signal, and it did not, a test that bears on
-the adjusted alpha power, the one adjusted band with a fitted peak in most recordings.
-The aperiodic exponent and offset entered the selection well beyond the suggested size,
-and under participant-grouped cross-validation neither characterisation predicted a
-held-out learner's trajectory detectably better than the other. Against a largely
-cross-sectional literature relating the aperiodic exponent to cognitive function, in
-which associations with specific abilities are inconsistent and the clearest signal is a
-small one with general ability [@euler2024], this is a longitudinal test that such
-designs cannot run, and it bounds the question without answering it. The exponent
-carried no detectable incremental signal at this sample size, and the band-power nulls
-are therefore not obviously attributable to periodic/aperiodic conflation, though a
-comparison this blunt (see the minimum detectable difference in the Results) cannot
-establish that the two characterisations are equivalent.
+separating the two components should have revealed an association, and it did
+not.`r p2_null_guard(c("predictive_aperiodic", "predictive_aperiodic_gender"), c("z_theta_adj", "z_alpha_adj", "z_beta_adj", "z_session_time:z_theta_adj", "z_session_time:z_alpha_adj", "z_session_time:z_beta_adj"))`
+The test bears on the adjusted alpha power, the one adjusted band with a fitted peak in
+most recordings.`r p2_alpha_peak_guard()` The aperiodic exponent was not credibly
+associated with gender-agreement accuracy
+either.`r p2_null_guard("predictive_aperiodic_gender", "z_aperiodic_exponent")`
+In a largely cross-sectional literature, the clearest association of the exponent is a
+small one with general ability [@euler2024], and this longitudinal estimate bounds the
+question without answering it. Under
+participant-grouped cross-validation, neither characterisation predicted a held-out
+learner's trajectory detectably better than the other, although a comparison this blunt
+(see the decision threshold in the Results) cannot establish that the two are
+equivalent.`r aper_kf_tie_guard()` The band-power nulls are therefore not obviously
+attributable to periodic/aperiodic conflation.
 
-The predictors were associated with learners' overall *level* of accuracy, with no
-detectable association with the *rate*, an asymmetry with a precedent in the study that
-established the resting-EEG result, where working memory, executive function and fluid
-intelligence were likewise uncorrelated with learning rate [@prat2016]. The one
-interaction approaching credibility, the statistical-learning-by-session term in the
-gender-agreement model, and its adjusted-alpha counterpart in the aperiodic refit of that
-stratum, come from the model whose rate is the least reliably estimated quantity here
-(reliability `r relv(LES_P2_MODELS[["predictive_gender"]], "z_session_time")`), so we do
-not interpret either. The asymmetry is not an artefact of priors that shrink the rate
-terms towards zero, since it held when those terms were re-fit under weakly informative
-priors (see Results).
+The asymmetry between *level* and *rate* has a precedent in the study that established the
+resting-EEG result, where working memory, executive function and fluid intelligence were
+likewise uncorrelated with learning rate [@prat2016]. The two
+interactions nearest credibility were the gender-agreement model's delta-by-session term
+and its aperiodic refit's adjusted-alpha-by-session term.`r p2_rate_top_guard()` Both come from gender-agreement models,
+whose rate is the least reliably estimated quantity here (reliability
+`r relv(LES_P2_MODELS[["predictive_gender"]], "z_session_time")` in the raw-band model), so
+we interpret neither. The asymmetry is not an artefact of priors that shrink the rate
+terms towards zero, since it held when the models were refitted under weakly informative
+priors (see Results).`r sens_asym_guard()`
 
 The overall pattern is consistent with a circumscribed advantage. Had a broad aptitude
 driven learning, it should also have appeared in the statistical-learning index, which is
 reliably measured and was assessed and modelled identically, and it did not. In the
-event, the signal was concentrated in working memory, and the projection-predictive
-selection retained nothing beyond it. The pattern does not, however, exclude a broad
-advantage, since the statistical-learning interval still admits an association as large
-as the one attributed to working memory (see *Limitations and future
+event, the signal was concentrated in working memory, the one predictor credibly
+associated with accuracy in the gender-agreement model.`r p2_wm_only_guard()` The
+pattern does not, however, exclude a broad advantage, since the statistical-learning
+interval still admits an
+association as large as the one attributed to working memory (see *Limitations and future
 directions*).`r contrast_sentence()` The neural and inhibitory-control comparisons carry
 less weight in that argument, since the low-frequency bands are weakly identified, the
-gamma predictor is not a valid measure and the Stroop index is too unreliable to have
-registered an association (see *Limitations and future directions*), so the contrast the
+gamma predictor is not a valid measure and the Stroop index's low reliability limits what
+its null association can show (see *Limitations and future directions*), so the contrast the
 data can draw is between working memory and statistical learning, the two indices
 measured well enough to be compared.
 
 Because the by-participant intercept and slope were estimated inside one multilevel
 model, the uncertainty that a two-stage slope analysis would discard is carried into the
-predictor estimates [@gelman2005; @humberg2024]. The by-participant level was estimated
-more reliably than the learning rate
+predictor estimates [@gelman2005; @humberg2024]. Even so, the by-participant level was
+estimated more reliably than the learning rate
 (`r relv(LES_P2_MODELS[["predictive"]], "Intercept")` against
 `r relv(LES_P2_MODELS[["predictive"]], "z_session_time")` pooled, and
 `r relv(LES_P2_MODELS[["predictive_gender"]], "z_session_time")` for the gender-only
-rate), and that asymmetry bears on how aptitude findings indexed by a per-learner slope
-should be read. If the rate is in general the less reliably estimated quantity, as it was
-here even under trial-level joint modelling, the most favourable case, then slope-indexed
-correlations will be attenuated, and the coefficients unstable, in proportion to that
-unreliability, and disagreement among them is to be expected [@hedge2018; @humberg2024].
+rate). If the rate is in general the less reliably estimated quantity, as it was here even
+with trial-level joint modelling, the most favourable case, then slope-indexed aptitude
+correlations will be attenuated and unstable, and disagreement among them is to be
+expected [@hedge2018; @humberg2024].
 
 One feature of the outcome qualifies the words *learning* and *rate* throughout. Mean
 accuracy was highest at each property's first session and lower at its last, and the
 session term was credibly negative for the reference property in the pooled model and
-within gender agreement (see *Descriptive overview*). The companion paper reports the same fall in the same judgements
-and shows that discrimination between grammatical and ungrammatical items is present, and
-for gender agreement improving, where the level falls. Three features of the design bear
-on it. Properties accumulate across sessions, so a later judgement is made against a
-grammar with more manipulated properties. The final session follows about four months
-without exposure, over which some forgetting is expected, and the model codes it one step
-after Session 4. A drift in response criterion cannot be separated from either, because
-no condition holds task demands constant while sessions advance. The predictors are
-therefore associated with the level at which a learner sustains accuracy across
-training, and the rate terms are slopes of that trajectory, whichever way it runs.
-Separating acquisition from decline would need a retention test scored apart from the
-training sessions.
+within gender agreement (see *Descriptive overview*). In the companion paper's
+signal-detection analysis of the same judgements, falling accuracy mixed a decline in
+sensitivity from each property's first session with a shifting response criterion.
+Properties accumulate across
+sessions, so a later judgement is made against a grammar with more manipulated properties,
+and the final session follows about four months without exposure. The predictors' main
+effects therefore concern the level at which a learner sustains accuracy, and the rate terms
+are slopes of that trajectory, whichever way it runs. Separating acquisition from decline
+would need a retention test scored apart from the training sessions.
+
+Our accuracy models do not separate sensitivity from response bias. `r p2_sdt_sentence()`
 
 ## Change in executive function over training
 
@@ -1498,29 +1608,22 @@ threats, since of three indices measured and retested identically only working m
 moved. In the joint model, the pre/post change
 was larger for digit span than for the co-administered statistical-learning measure
 (probability of direction
-`r pd_of(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost:measureasrt_learning")`%, and
-`r pd_of(.signaligned_id, "session_prepost:measureasrt_learning")`%
-with the Stroop index sign-aligned). The digit-span-versus-Stroop contrast is weaker
-evidence, since aligning the Stroop polarity lowered its probability of direction from
-`r pd_of(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost:measurestroop_interference")`%
-to `r pd_of(.signaligned_id, "session_prepost:measurestroop_interference")`% (see Results)
-and the index is in any case too unreliable here to serve as a comparator. The
+`r pd_of(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost:measureasrt_learning")`, and
+`r pd_of(.signaligned_id, "session_prepost:measureasrt_learning")`
+with the Stroop index sign-aligned).`r signaligned_disc_sentence()` The
 specificity argument therefore rests on the statistical-learning comparator, as in Part
 A. That contrast does not clear the credibility threshold, since its 95% interval includes
 zero, and the joint-model digit-span change does not either, so the concentration remains
-provisional. The threats of an uncontrolled retest act broadly across a battery, so a
-change concentrated in a single index is not what they predict. The same working-memory
+provisional. The same working-memory
 measure was also the one baseline predictor of overall accuracy, so the predictive and
 pre/post analyses converge on it, but a practice effect on digit span would arise whether
 or not digit span predicted learning, so the convergence does not discriminate a
-training-related account from one. None of this licenses a causal claim. Practice effects are not
+training-related account from a practice-effect one. None of this licenses a causal claim. Practice effects are not
 uniform across tasks [@scharfen2018], and even active control conditions do not fully
 rule out differential expectancy [@boot2013; @simons2016], so attributing the gain to the
-multilingual training specifically would require a matched no-training group. In an
-11-week randomised trial in older adults, language learning produced no
-working-memory gain over a relaxation control [@berggren2020], and a three-week
-randomised course found no gain on updating or working memory over a waitlist
-[@grossmann2023]. The result is consistent with a training-related,
+multilingual training specifically would require a matched no-training group, and
+randomised trials of language learning in older adults have found no working-memory gain
+over relaxation or waitlist controls [@berggren2020; @grossmann2023]. The result is consistent with a training-related,
 working-memory-specific change, and no more than that.
 
 ## Limitations and future directions
@@ -1528,8 +1631,9 @@ working-memory-specific change, and no more than that.
 The first limitation is precision. Although the models are fitted to tens of thousands of
 trials, the predictor effects are *between*-participant quantities, so their effective sample
 size is the number of participants. Only
-`r proj_n(projpath_raw)` participants contribute between-participant variance to the
-raw-band model and `r proj_n(projpath_aper)` to the aperiodic variant, and 18
+`r fit_n(LES_P2_MODELS[["predictive"]])` participants contribute between-participant
+variance to the raw-band model and `r fit_n(LES_P2_MODELS[["predictive_aperiodic"]])` to
+the aperiodic variant, and 18
 between-participant coefficients (nine main effects and nine interactions with time) are
 estimated from them. That is why even the clearest predictor effect carries a wide
 interval. Effects that do
@@ -1538,110 +1642,81 @@ magnitude [@gelmancarlin2014], so the working-memory coefficient should be read 
 evidence of a positive association whose size remains uncalibrated.
 
 A second limitation is that the study is silent on *neural* plasticity. Resting-state EEG
-was recorded only at baseline, so the rs-EEG measures bear only on the prediction
-question. Establishing whether intensive multilingual training reshapes resting-state
-activity would need a matched post-training recording, of the kind that has shown resting
-network organisation shifting after language training in older adults [@kliesch2022]. A
-change in working-memory span is a change in what the task measures, and says nothing
-about whether the resting rhythms underlying that capacity have shifted.
+was recorded only at baseline, so testing whether intensive multilingual training reshapes
+resting-state activity would need a matched post-training recording, as in @kliesch2022, and a
+change in working-memory span says nothing about the rhythms underlying that capacity.
 
 A third limitation is the reliability of the predictors themselves, which bounds any
-association they can enter into. We estimated the internal consistency of each baseline
-index by permutation split-half with a Spearman--Brown correction. The result separates two measures that are usually discussed together as
-difference scores [@hedge2018]. Statistical learning is estimated highly reliably
+association they can enter into. Permutation split-half estimates with a Spearman--Brown
+correction separate two difference scores that are usually discussed together
+[@hedge2018]. Statistical learning is estimated highly reliably
 (`r predrel("asrt_learning")`) and working-memory span adequately so
-(`r predrel("digit_span")`), but Stroop interference is not. Its split-half reliability is
-`r predrel("stroop_interference")`, which is close to zero. That is in keeping with the
-finding, across 24 published inhibition tasks, that trial noise is about eight times the
-size of the true variability between individuals [@rouder2023]. Almost none of its
-between-participant variance is systematic, so the inhibitory-control null in Part A is
-uninformative however large the true effect, and the index is a noisy internal control in
-Part B. The statistical-learning null carries no such excuse. The ASRT is estimated highly
-reliably, so its near-zero coefficient cannot be put down to measurement error. The ASRT
-figure is in line with the acceptable internal consistency the task reaches in a large
-sample when learning scores are computed from reaction times over
-`r task_spec("asrt", "n_blocks")` blocks, although such estimates move with
-pre-processing choices [@farkas2024]. Within-session split-half estimates also run well
-above the test-retest reliability of serial reaction-time learning [@oliveira2023], so
-the figure bears on the precision of the baseline index and does not by itself establish
-it as a stable trait. Nor can the null be attributed with any confidence to timing. In
-the two training studies that tracked their predictors by session, statistical learning
-contributed most in the earliest exposure [@chen2022; @kenanidis2026]. A contribution
-that fades across sessions would register here as a statistical-learning-by-session
-interaction, and those interactions were weak (see *Predictors of overall accuracy and
-learning rate*), although a linear term would not capture a contribution confined to the
-first grammar session alone. Even so, a null detection leaves the absence of an
-association undemonstrated. Under a prior centred above zero, the pooled estimate is
-`r report_effect(LES_P2_MODELS[["predictive"]], "z_asrt")`. The interval's upper bound is
-close to the working-memory median we treat as our clearest effect, so these data cannot
+(`r predrel("digit_span")`), but Stroop interference is not. `r stroop_rel_report()`
+Low reliability is consistent with the finding, across 24 published inhibition tasks, that
+trial noise can dominate true variability between individuals [@rouder2023], so the
+inhibitory-control null in Part A is weak evidence and the index is a noisy internal
+control in Part B. The statistical-learning null carries no such caveat. The ASRT figure is
+in line with the task's acceptable internal consistency in a large sample over
+`r task_spec("asrt", "n_blocks")` blocks, although such estimates move with pre-processing
+choices [@farkas2024] and within-session estimates run well above the test-retest
+reliability of serial reaction-time learning [@oliveira2023], so the figure bears on the
+precision of the baseline index and does not establish a stable trait. Nor can the null be
+put down to timing with any confidence. In the two training studies that tracked their
+predictors by session, statistical learning contributed most in the earliest exposure
+[@chen2022; @kenanidis2026], which would register here as a statistical-learning-by-session
+interaction, and those interactions were weak, although a linear term would not capture a
+contribution confined to the first grammar session. A null detection also leaves the
+absence of an association undemonstrated. Under a prior centred above zero, the pooled
+estimate is `r report_effect(LES_P2_MODELS[["predictive"]], "z_asrt")`, whose upper bound
+is close to the working-memory median we treat as our clearest effect, so these data cannot
 exclude a statistical-learning association of the size they attribute to working memory.
-What they establish is that no such association was detected on a well-measured index,
-which is why it serves as the comparator the specificity argument rests on where the
-neural and inhibitory-control nulls cannot.
+What they establish is that none was detected on a well-measured index, which is why that
+index serves as the comparator the specificity argument rests on.
 
-A further scope condition is that no language-specific aptitude test was administered,
-so the contrast our data can draw is between a single circumscribed capacity and a broad
-domain-general advantage. Whether an aptitude measure of the Modern Language Aptitude
-Test (MLAT) and LLAMA tradition [@li2015] would outpredict working memory here is an open
-question.
+No language-specific aptitude test was administered, so whether a measure of the Modern
+Language Aptitude Test (MLAT) and LLAMA tradition [@li2015] would outpredict working memory
+here is an open question.
 
-Finally, the artificial-language design trades ecological validity for control. Because
-the grammar is new to every participant, prior exposure cannot confound the learning
-curve. The cost is that the three properties enter at different points and
-differ in difficulty, so the pooled trajectory averages over learners who are at different
-stages of different problems. The pooled analysis is therefore best read alongside the
-gender-only one, restricted to the single property sampled from the first grammar session
-onwards, which the predictor pattern survived. Two further scope conditions apply. The
-outcome is a single grammaticality-judgement task, so nothing here speaks to production or
-to comprehension under time pressure, and the sample is first-language-Norwegian,
-second-language-English bilinguals (see *Transparency and preregistration*), to whom the
-findings are confined.
+Finally, the artificial-language design trades ecological validity for control. The
+grammar is new to every participant, so prior exposure cannot confound the learning curve,
+but the three properties enter at different points and differ in difficulty, so the pooled
+trajectory is best read alongside the gender-only one, which the predictor pattern
+survived. The outcome is a single grammaticality-judgement task, so nothing here speaks to
+production or to comprehension under time pressure, and the findings are confined to the
+first-language-Norwegian, second-language-English bilinguals sampled.
 
 ## Conclusion
 
 Two lines of evidence point to working memory. It was the one baseline index that
 predicted learners' overall accuracy on the new grammar, and the one index that rose
 across the training period. Statistical learning, measured at least as reliably, did
-neither, and the inhibitory-control measure was too unreliable here to test either way.
-Both results therefore converge on working memory. Neither establishes that the capacity
-is a specific one, since the statistical-learning interval admits an association of
+neither, and the inhibitory-control measure's low reliability makes its null results weak
+evidence. Neither of those two results establishes that the capacity is a specific
+one, since the statistical-learning interval admits an association of
 similar size and the evidence that the pre/post gain is confined to working memory stops
 short of being decisive.
 
 # Data and code availability
 
 The data that support the findings of this study are openly available in the Open
-Science Framework at <https://osf.io/tq7vy>. All extraction, modelling and reporting
-scripts, the computational environment specification and the machine-written summary
-tables that populate this manuscript are archived in the same repository, together with
-the online supplementary material. The raw electroencephalographic recordings are held
-there too, being too large to distribute through an ordinary version-control repository.
-The paper's analysis code and other open materials are also available at
-<https://github.com/pablobernabeu/LESS-cognitive-predictors>. The
-supplement holds
-the baseline predictor distributions and the resting-state spectra, which are descriptive
-companions to the analyses reported here and are not needed to interpret them. The
-environment specification has two parts, because no single artefact covers the whole of it:
-an `renv` lockfile pinning the R packages of the fitting library, snapshotted on the cluster,
-and a provenance record written at fit time. The compiler and the optimisation pin described
-in the supplementary material belong to neither, being properties of the cluster module,
-which is why they are stated in prose. The provenance record covers the software versions in force
-when the Part A predictor models were fitted, so those fits can be traced to the environment
-that produced them. The pre/post models, the projection-predictive selection and the
-cross-validation comparisons run from the same environment, but they write no record of
-their own.
-`r prov_record_sentence()`
+Science Framework at <https://osf.io/tq7vy>, which holds the raw electroencephalographic
+recordings, too large for an ordinary version-control repository, and the raw task data.
+All extraction, modelling and reporting scripts, the computational environment
+specification, the machine-written summary tables that populate this manuscript and the
+online supplementary material are available at
+<https://github.com/pablobernabeu/LESS-cognitive-predictors>. The computational
+environment is recorded by an `renv` lockfile of the fitting library and by a provenance
+record written at fit time, which covers the software versions used for the Part A
+predictor models, and the compiler settings are given in Section S7. `r prov_record_sentence()`
+`r fitmeta_sentence()`
 
 # Supplementary material
 
 For supplementary material accompanying this paper, visit *[URL assigned by the
-journal]*. The supplement comprises the trimming rules and minimum trial counts of the
-cognitive indices, the acquisition and preprocessing of the resting-state EEG, the
-transmission analysis behind the gamma-band judgement, the settings of the aperiodic
-decomposition, the predictive comparison and the projection in full, the prior
-specification in full, the computational environment, Figure S1 (distributions of the
-baseline predictors) and Figure S2 (grand-average resting-state power spectral density
-over the eight occipito-parietal electrodes).
+journal]*. Sections S1 to S9 cover the cognitive indices, the resting-state EEG, the
+gamma band, the aperiodic decomposition, the predictive comparison and selection, the
+priors, the computational environment, descriptive displays (Figures S1 to S4) and the
+comparison with reaction-time-screened trials.
 
 {{< pagebreak >}}
 
@@ -1649,54 +1724,65 @@ over the eight occipito-parietal electrodes).
 
 Every model whose posterior estimates are reported in the main text was assessed against the same convergence criteria. @tbl-convergence gives the realised per-model values behind the summary in the Results. The common-sample refits behind the cross-validation comparisons are not listed. They exist only to score the two parameterisations on identical observations, carry no reported coefficient and do not pass through the diagnostic artefact.
 
+```{=latex}
+\Needspace{12\baselineskip}
+```
+
 ```{r}
 #| label: tbl-convergence
-#| tbl-cap: "Convergence Diagnostics for Every Model Whose Posterior Estimates Are Reported"
-#| apa-note: "Columns give the maximum rank-normalised split $\\widehat{R}$ and the minimum bulk and tail effective sample sizes (ESS), each taken over all parameters. Part A models come first, then the Part B pre/post models. The weak-prior rows are the prior-sensitivity refits described under Priors."
+#| tbl-cap: "Convergence Diagnostics of the Reported Models"
+#| apa-note: !expr p2_conv_note()
+#| apa-longtable: true
 if (!is.null(conv_tbl) && requireNamespace("knitr", quietly = TRUE)) {
-  # Row labels: the CSV carries pipeline identifiers, which are not reader-facing, and it
-  # is written in whatever order the summaries job produced. Map to prose names and order
-  # rows to follow the manuscript (Part A, then Part B). An identifier with no entry in
-  # the map keeps its stripped form rather than being dropped, so a future model still
-  # appears.
-  .cml <- c(
-    predictive_trajectory                     = "Part A: pooled",
-    predictive_trajectory_weakprior           = "Part A: pooled (weak priors)",
-    predictive_trajectory_gender              = "Part A: gender agreement",
-    predictive_trajectory_gender_weakprior    = "Part A: gender agreement (weak priors)",
-    predictive_trajectory_gender_iafres       = "Part A: gender agreement, excluding the two floor-pinned IAF recordings",
-    predictive_trajectory_aperiodic           = "Part A: pooled, aperiodic",
-    predictive_trajectory_aperiodic_gender    = "Part A: gender agreement, aperiodic",
-    cognition_prepost_digit_span              = "Part B: digit span",
-    cognition_prepost_stroop_interference     = "Part B: Stroop interference",
-    cognition_prepost_asrt_learning           = "Part B: ASRT learning",
-    cognition_prepost_joint                   = "Part B: joint across the three indices",
-    cognition_prepost_joint_signaligned       = "Part B: joint across the three indices, sign-aligned")
-  conv_tbl <- conv_tbl[order(match(sub("^p2_", "", conv_tbl$model), names(.cml)),
-                             conv_tbl$model), , drop = FALSE]
-  # Reordering leaves the source row numbers as row names, which kable would print as an
-  # unlabelled leading column of pipeline row indices.
-  rownames(conv_tbl) <- NULL
-  ct <- conv_tbl |>
-    dplyr::transmute(Model = ifelse(is.na(.cml[sub("^p2_", "", model)]),
-                                    sub("^p2_", "", model),
-                                    unname(.cml[sub("^p2_", "", model)])),
-                     `Maximum $\\widehat{R}$` = round(max_rhat, 3),
-                     `Minimum bulk ESS` = round(min_ess_bulk),
-                     `Minimum tail ESS` = round(min_ess_tail),
-                     Divergences = n_divergent,
-                     Passed = ifelse(passed, "yes", "no"))
-  # Drop a column that carries no information. Every model here has zero divergent
-  # transitions and every one passes, so those two columns were a wall of "0" and "yes"
-  # restating the sentence above the table, and they were what pushed the header past the
-  # measure. They are dropped only when they are genuinely constant, so a future run in
-  # which a model diverges or fails still shows it rather than hiding it.
-  if (all(!is.na(ct$Divergences)) && all(ct$Divergences == 0)) ct$Divergences <- NULL
-  if (all(ct$Passed == "yes"))                ct$Passed      <- NULL
-  knitr::kable(ct)
-} else {
-  cat("*Convergence diagnostics will appear here once the models are fitted.*")
-}
+  # Row labels and groups for the pipeline's model ids, which are composed from the ids in
+  # _config.R so that a model is named in one place, in manuscript order (Part A, then
+  # Part B). The CSV is written in whatever order the summaries job produced. An id with no
+  # entry keeps its stripped form in a trailing "Other models" group rather than being
+  # dropped, so a future model still appears.
+  .cm <- data.frame(
+    model = c(les_p2_model_id("predictive"), les_p2_model_id("predictive", "_weakprior"),
+              les_p2_model_id("predictive_aperiodic"),
+              les_p2_model_id("predictive", "_sdt"),
+              les_p2_model_id("predictive_gender"),
+              les_p2_model_id("predictive_gender", "_weakprior"),
+              les_p2_model_id("predictive_aperiodic_gender"),
+              les_p2_model_id("predictive_gender", "_iafres"),
+              les_p2_model_id("predictive_gender", "_sdt"),
+              .prepost_id("digit_span"), .prepost_id("stroop_interference"),
+              .prepost_id("asrt_learning"), les_p2_model_id("cog_prepost_joint"),
+              .signaligned_id),
+    group = rep(c("Part A: pooled model", "Part A: gender-agreement model",
+                  "Part B: pre/post models"), c(4, 5, 5)),
+    label = c("Primary", "Weakly informative priors", "Aperiodic parameterisation",
+              "Signal-detection refit",
+              "Primary", "Weakly informative priors", "Aperiodic parameterisation",
+              "Floor-pinned IAF excluded", "Signal-detection refit",
+              "Digit span", "Stroop interference", "ASRT learning",
+              "Joint, three indices", "Joint, Stroop sign-aligned"),
+    stringsAsFactors = FALSE)
+  k <- match(conv_tbl$model, .cm$model)
+  ct <- conv_tbl[order(ifelse(is.na(k), nrow(.cm) + 1L, k), conv_tbl$model), , drop = FALSE]
+  k <- match(ct$model, .cm$model)
+  # A model that failed the gate carries ^a^ on its label (see p2_conv_note()). The gate
+  # has three criteria, and on the R-hat cell the marker pointed a reader at one that the
+  # Stroop pre/post model met, when it failed on a single divergence. The divergence count is
+  # shown only when some model has divergent transitions, since otherwise it would be a
+  # column of zeros restating the note.
+  body <- data.frame(
+    Model = paste0(ifelse(is.na(k), sub("^p2_", "", ct$model), .cm$label[k]),
+                   ifelse(ct$passed %in% FALSE, "^a^", "")),
+    Rhat = les_num(ct$max_rhat, 3),
+    Bulk = les_int(ct$min_ess_bulk), Tail = les_int(ct$min_ess_tail),
+    stringsAsFactors = FALSE)
+  header <- c("Model", "$\\widehat{R}$", "Bulk", "Tail")
+  if (any(ct$n_divergent > 0, na.rm = TRUE)) {
+    body$Divergences <- les_int(ct$n_divergent)
+    header <- c(header, "Divergences")
+  }
+  les_grid_table(body, header = header, align = .p2_num_align(body),
+                 spanners = list(list(label = "ESS", cols = 3:4)),
+                 group = paste0("*", ifelse(is.na(k), "Other models", .cm$group[k]), "*"))
+} else knitr::asis_output("*Convergence diagnostics will appear here once the models are fitted.*")
 ```
 
 # Reliability of the baseline predictors {#apx-predictor-reliability}
@@ -1706,28 +1792,34 @@ baseline cognitive indices, each index having been split `r predrel_splits()` ti
 values, and what they imply for the inhibitory-control null, are discussed under
 *Limitations and future directions*.
 
+```{=latex}
+\Needspace{12\baselineskip}
+```
+
 ```{r}
 #| label: tbl-predictor-reliability
-#| tbl-cap: "Internal-Consistency Reliability of the Three Baseline Cognitive Predictors at Session 1"
-#| apa-note: "Reliability is estimated by permutation split-half: each participant's trials are repeatedly split in half, the index is recomputed on each half, the halves are correlated across participants, and the mean correlation is corrected to full test length by the Spearman--Brown formula. Each index was split the number of times given in the text. Two of the three indices (Stroop interference, ASRT learning) are difference scores."
+#| tbl-cap: "Split-Half Reliability of the Baseline Cognitive Predictors at Session 1"
+#| apa-note: !expr p2_predrel_note()
+#| apa-longtable: true
 if (!is.null(predrel_tbl) && requireNamespace("knitr", quietly = TRUE)) {
   .prl <- c(digit_span = "Working memory (digit span)",
-            stroop_interference = "Inhibitory control (Stroop interference)",
-            asrt_learning = "Statistical learning (ASRT)")
+            stroop_interference = "Inhibitory control (Stroop)^a^",
+            asrt_learning = "Statistical learning (ASRT)^a^")
+  pr <- predrel_tbl[order(match(predrel_tbl$predictor, names(.prl)), predrel_tbl$predictor), ,
+                    drop = FALSE]
   # Correlations and reliabilities are bounded by 1, so their leading zeros are stripped,
   # matching predrel() and relv() in the running prose.
-  .strip0 <- function(x) sub("^(-?)0\\.", "\\1.", formatC(x, format = "f", digits = 2))
-  pr <- predrel_tbl |>
-    dplyr::transmute(Predictor = unname(.prl[predictor]),
-                     `Participants` = n_participants,
-                     `Mean half-test $r$` = .strip0(r_half),
-                     `Reliability (Spearman--Brown)` = .strip0(reliability_sb),
-                     `Random splits` = n_splits)
-  # A column that is constant across rows conveys nothing and crowds the predictor
-  # labels; the count then goes in the note (see predrel_splits()).
-  if (length(unique(pr$`Random splits`)) == 1) pr$`Random splits` <- NULL
-  knitr::kable(pr, align = c("l", rep("r", ncol(pr) - 1)))
-} else {
-  cat("*Predictor reliability will appear once `scripts/11_extract_predictor_reliability.R` has run.*")
-}
+  body <- data.frame(
+    Predictor = ifelse(is.na(.prl[pr$predictor]), pr$predictor, unname(.prl[pr$predictor])),
+    n = les_int(pr$n_participants), r_half = les_fmt_bounded(pr$r_half),
+    r_sb = les_fmt_bounded(pr$reliability_sb), stringsAsFactors = FALSE)
+  header <- c("Predictor", "*n*", "Split-half *r*", "Spearman–Brown *r*")
+  # The number of random splits goes in the note (p2_predrel_note()). Only if it differs
+  # between the indices does it need a column of its own.
+  if (length(unique(pr$n_splits)) > 1) {
+    body$splits <- les_int(pr$n_splits)
+    header <- c(header, "Splits")
+  }
+  les_grid_table(body, header = header, align = .p2_num_align(body))
+} else knitr::asis_output("*Predictor reliability will appear once the split-half estimates are available.*")
 ```

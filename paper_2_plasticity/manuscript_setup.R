@@ -3,14 +3,18 @@
 # =============================================================================
 #
 # Sourced by the setup chunk of paper_2_neuroplasticity.qmd and by supplement.qmd, after
-# _shared/R/00_paths.R, scripts/_config.R, _shared/R/05_funnel.R and
-# _shared/R/06_manuscript_helpers.R, so that the two documents read the same artefacts
+# _shared/R/00_paths.R, scripts/_config.R and _shared/R/06_manuscript_helpers.R (the
+# article also sources _shared/R/05_funnel.R for its flow diagram, les_flow()), so that
+# the two documents read the same artefacts
 # through the same accessors. Render-anytime: before the HPC models exist every accessor
 # returns a clearly marked placeholder; once results/_pooled_*.csv are present every
 # number is populated from those artefacts (Marwick, Boettiger & Mullen, 2018,
 # https://doi.org/10.1080/00031305.2017.1375986). The shared helpers this file relies on
 # (.read_csv_if, apa_num, prov, flow_n, pstat, les_theme, les_div) come from
-# 06_manuscript_helpers.R; LES_FIG_BASE_SIZE and has_depictr are set by the setup chunk.
+# 06_manuscript_helpers.R; paper2_results() from 00_paths.R; LES_P2_MODELS,
+# les_p2_model_id(), LES_P2_RS_MEASURES and les_p2_drop_protocol_deviation() from
+# scripts/_config.R. flow_n() and pstat() read the cohort tables loaded below.
+# LES_FIG_BASE_SIZE and has_depictr are set by the setup chunk.
 # =============================================================================
 
 # --- Collinearity among the Part A baseline predictors -------------------------
@@ -69,6 +73,47 @@ reliability_tbl<- .read_csv_if(paper2_results("_reliability.csv"))
 sens_tbl       <- .read_csv_if(paper2_results("_prior_sensitivity.csv"))
 results_ready  <- !is.null(post_tbl)
 
+# Table note of tbl-convergence (the appendix), built from conv_tbl so that its summary
+# sentence cannot outlive the diagnostics it describes. When every model passed the gate,
+# the note says so. Otherwise that sentence gives way to the specific note (^a^) that the
+# failing models carry on their labels, stated at the end of the note. The criteria stated
+# are the whole gate (_shared/R/02_diagnostics.R), divergent transitions included. Stated
+# without them, the ^a^ note told a reader that the Stroop pre/post model, which failed on a
+# single divergence alone, had missed criteria it met. It is a single string: Quarto passes
+# a vector option to apaquarto JSON-encoded, which would double the backslash of the R-hat.
+p2_conv_note <- function() {
+  crit <- "$\\widehat{R}$ < 1.01, bulk and tail ESS > 400 and no divergent transitions"
+  n <- if (is.null(conv_tbl)) 0L else nrow(conv_tbl)
+  n_word <- if (n >= 1 && n <= 9)
+    c("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")[n] else n
+  passed <- n > 0 && all(conv_tbl$passed %in% TRUE)
+  failed <- n > 0 && any(conv_tbl$passed %in% FALSE)
+  any_div <- n > 0 && any(conv_tbl$n_divergent > 0, na.rm = TRUE)
+  paste0(
+    "$\\widehat{R}$ = maximum rank-normalised split $\\widehat{R}$; Bulk and Tail = minimum ",
+    "bulk and tail effective sample size (ESS), each over all parameters of the model.",
+    if (any_div) " Divergences = divergent transitions after warm-up." else "",
+    if (passed) sprintf(" All %s models met the convergence criteria (%s).", n_word, crit) else "",
+    " Primary = the reported model, under the informative priors; weakly informative ",
+    "priors = the prior-sensitivity refit (see Priors); aperiodic parameterisation = the ",
+    "specparam refit of the resting-state predictors; floor-pinned IAF excluded = the refit ",
+    "without the two recordings whose individual alpha frequency (IAF) lies at the 7",
+    intToUtf8(0xA0), "Hz search floor; signal-detection refit = the refit that crosses every ",
+    "term with each trial's grammaticality to separate sensitivity from response bias (see ",
+    "Method). ASRT = alternating serial reaction time.",
+    if (failed) sprintf(" ^a^ Did not meet the convergence criteria (%s).", crit) else "")
+}
+
+# Column alignment for the tables written by les_grid_table(): the first `text` columns
+# flush left, and each numeric column centred when all its cells have the same width
+# (then centring is decimal alignment and puts the numbers under their centred head) and
+# right-aligned otherwise. A right-aligned column much wider than its numbers, because its
+# head is longer than they are, would leave them off to the right of the head.
+.p2_num_align <- function(body, text = 1L) {
+  c(rep("l", text), unname(vapply(body[-seq_len(text)], function(x)
+    if (length(unique(nchar(x, type = "width"))) == 1L) "c" else "r", "")))
+}
+
 # --- Raw-data descriptives shared with Paper 1 (participant flow + demographics,
 # written by paper_1_transfer/scripts/00_extract_participants.R to both papers'
 # results/) plus Paper-2 predictor/outcome descriptives (10_extract_descriptives.R).
@@ -92,6 +137,17 @@ acc_traj_tbl    <- .read_csv_if(paper2_results("_accuracy_trajectory_descriptive
 # quantity and is read from that decomposition's own artefact (specparam_peak_n below).
 rseeg_desc <- .read_csv_if(paper2_results("_rseeg_descriptives.csv"))
 aper_feat  <- .read_csv_if(paper2_results("07_aperiodic_features.csv"))
+# The specparam artefact is written from every recording; the counts below describe the
+# analysed sample, so the protocol-deviation exclusion (scripts/_config.R) applies here too.
+if (!is.null(aper_feat)) aper_feat <- les_p2_drop_protocol_deviation(aper_feat)
+# The counts are of baseline eyes-closed recordings, one per participant. Step 07 writes only
+# those today; the filter keeps the counts right if it ever writes another session or
+# condition, and a repeated participant stops the render rather than being counted twice.
+if (!is.null(aper_feat) && all(c("session", "condition") %in% names(aper_feat))) {
+  aper_feat <- aper_feat[aper_feat$session %in% LES_P2_NEURAL_SESSIONS[1] &
+                           aper_feat$condition %in% "eyes_closed", , drop = FALSE]
+  stopifnot(!anyDuplicated(aper_feat$participant_lab_ID))
+}
 specparam_rec_n  <- function() if (is.null(aper_feat)) "NN" else as.character(nrow(aper_feat))
 specparam_peak_n <- function() {
   if (is.null(aper_feat) || !"specparam_iaf" %in% names(aper_feat)) return("NN")
@@ -102,6 +158,21 @@ specparam_peak_n <- function() {
 n_peak_band <- function(col) {
   if (is.null(aper_feat) || !col %in% names(aper_feat)) return("NN")
   as.character(sum(aper_feat[[col]] > 0, na.rm = TRUE))
+}
+# Guard on "the one adjusted band with a fitted peak in most recordings", which the Results
+# and the Discussion say of the adjusted alpha power to explain why the aperiodic test bears
+# on it alone. It returns "" while more than half of the decomposed recordings carry an alpha
+# peak and at most half carry a theta or a beta peak, and a marker otherwise. Silent before
+# the decomposition's artefact exists, when the Method's peak counts print "NN".
+p2_alpha_peak_guard <- function() {
+  if (is.null(aper_feat)) return("")
+  n <- nrow(aper_feat)
+  k <- vapply(c("theta_adj", "alpha_adj", "beta_adj"), function(b)
+    if (b %in% names(aper_feat)) as.numeric(sum(aper_feat[[b]] > 0, na.rm = TRUE)) else NA_real_,
+    numeric(1))
+  if (n > 0 && !anyNA(k) && k[["alpha_adj"]] > n / 2 &&
+      all(k[c("theta_adj", "beta_adj")] <= n / 2)) return("")
+  " **[Check: the adjusted alpha power is no longer the one adjusted band with a fitted peak in most recordings. Revise this sentence.]**"
 }
 rseeg_peak <- function(what = c("resolvable", "recorded"), condition_ = "eyes_closed") {
   what <- match.arg(what)
@@ -124,6 +195,16 @@ cog_mean <- function(index_, session_) {
   r <- cog_desc[cog_desc$index == index_ & cog_desc$session == session_, , drop = FALSE]
   if (nrow(r) != 1 || is.na(r$mean[1])) return("NN")
   apa_num(r$mean[1], digits = 1)
+}
+# The number of participants behind one session's mean. The two sessions' means are taken
+# over different sets of participants (everyone with a score at that session), so the
+# sentence that sets them side by side states both counts and does not call the difference
+# a change; a paired summary would need 10_extract_descriptives.R to write one.
+cog_n <- function(index_, session_) {
+  if (is.null(cog_desc)) return("NN")
+  r <- cog_desc[cog_desc$index == index_ & cog_desc$session == session_, , drop = FALSE]
+  if (nrow(r) != 1 || is.na(r$n[1])) return("NN")
+  as.character(r$n[1])
 }
 
 # Model identifiers of the Part B pre/post fits, composed from the ids in _config.R so
@@ -173,31 +254,438 @@ gamma_att <- function(what = c("median", "q25", "q75"),
 gamma_att_ready <- function() !is.na(gamma_att("median"))
 gamma_att_clause <- function() {
   if (gamma_att_ready()) {
-    sprintf(paste0("the retained power across that band has a median of %s of what an ",
-                   "unfiltered recording would have carried (interquartile range %s to %s), ",
-                   "and no more than a median of %s even under the most permissive ",
-                   "single-pass reading of the zero-phase filter"),
-            gamma_att("median"), gamma_att("q25"), gamma_att("q75"),
-            gamma_att("median", col = "retained_fraction_singlepass"))
+    sprintf(paste0("the filter passes a median of %s of the power the aperiodic background ",
+                   "carries in that band (interquartile range %s to %s), its response falling ",
+                   "from a half at 30 Hz to a tenth at 45 Hz"),
+            gamma_att("median"), gamma_att("q25"), gamma_att("q75"))
   } else {
-    paste0("the retained power across that band has a median of about a third of what an ",
-           "unfiltered recording would have carried (interquartile range roughly a quarter ",
-           "to a half) *[approximate; pending the gamma-attenuation artefact]*")
+    paste0("the filter passes a fraction of the power the aperiodic background carries in ",
+           "that band *[pending the gamma-attenuation artefact]*")
   }
 }
 
-# Companion clause: the empirically observed 30-45 Hz power relative to the
-# extrapolated aperiodic background. Values far above the filter's transmission mean
-# the residual band is dominated by energy the low-pass did not remove in proportion
-# (mains spill, EMG, the noise floor).
+# Companion clause: the observed 30-45 Hz power relative to what the filter would pass of
+# the aperiodic background, fitted once over 2-40 Hz after the filter's response is divided
+# out and once to the passband alone. Values near or below 1 mean the band holds no more
+# than the attenuated tail of the broadband spectrum; values well above 1 would point to
+# energy the low-pass did not remove in proportion (mains, EMG, the noise floor).
 gamma_att_obs_clause <- function() {
   if (!gamma_att_ready() ||
-      !"observed_over_extrapolated" %in% names(gamma_att_tbl)) {
+      !all(c("observed_over_transmitted", "observed_over_transmitted_passband") %in%
+           names(gamma_att_tbl))) {
     return("*[observed-band ratio pending the gamma-attenuation artefact]*")
   }
-  sprintf("a median of %s of the extrapolated background, against the %s the filter would pass",
-          gamma_att("median", col = "observed_over_extrapolated"),
-          gamma_att("median"))
+  sprintf(paste0("a median of %s of what the filter would pass of the background fitted over ",
+                 "2--40 Hz after its response is divided out, and %s when the background is ",
+                 "fitted to the passband alone"),
+          gamma_att("median", col = "observed_over_transmitted"),
+          gamma_att("median", col = "observed_over_transmitted_passband"))
+}
+
+# Session 4 judgement trials that Paper 1's accuracy extraction cannot read, which the Part A
+# trajectory inherits through build_paper1_accuracy() (ISSUES.md G10-03). Counted as Paper 1
+# counts them: split exports and semicolon-delimited logs, not the unread duplicate of a run
+# that is read.
+.s4_gap_tbl <- .read_csv_if(paper1_results("_accuracy_input_gaps.csv"))
+s4_gap_sentence <- function() {
+  if (is.null(.s4_gap_tbl)) return("*[Session 4 input gaps pending the accuracy extraction]*")
+  n <- length(unique(.s4_gap_tbl$participant_lab_ID[
+    .s4_gap_tbl$reason %in% c("split_export", "semicolon_delimited")]))
+  if (!n) return("")
+  word <- if (n <= 9) c("One participant contributes", "Two participants contribute",
+                        "Three participants contribute", "Four participants contribute",
+                        "Five participants contribute", "Six participants contribute",
+                        "Seven participants contribute", "Eight participants contribute",
+                        "Nine participants contribute")[n] else paste(n, "participants contribute")
+  paste0(word, " no Session 4 judgements, because their Session 4 logs were exported in ",
+         "formats the extraction does not read [@lesstransfer2026]. They enter the model ",
+         "through their other sessions.")
+}
+
+# The Participants prose counts trajectories with Paper 1's usable_accuracy stage, which
+# carries the language split, while the flow figure draws Paper 2's trajectory stage, which
+# does not. The two count the same participants (Part A's trajectory is built from Paper
+# 1's accuracy files); the guard prints a marker if a re-extraction ever separates them
+# (ISSUES.md G15-24).
+traj_guard <- function() {
+  a <- flow_n("usable_accuracy"); t <- flow_n("trajectory")
+  if (identical(a, "NN") || identical(t, "NN") || identical(a, t)) return("")
+  sprintf(" **[Check: %s participants have usable judgement data but %s contributed a trajectory; the counts here and in the flow figure differ.]**", a, t)
+}
+
+# The record that step 04 writes beside each fit and step 06 pools into
+# _pooled_fit_metadata.csv. The Participants section, the flow figure, the descriptive
+# overview, the PSIS-LOO paragraph and the Limitations take their fitted samples from it
+# through fit_n(), because a sample size belongs to the fit whose posterior is reported. They
+# were read from the projection-predictive paths, where 08 recounted the participants in the
+# fit's data and 08b could only transcribe the count, until the article stopped reporting
+# those paths (ISSUES.md G15-02, G13-01). A model without exactly one row prints "NN".
+.p2_fitmeta <- .read_csv_if(paper2_results("_pooled_fit_metadata.csv"))
+fit_n <- function(model_id) {
+  if (is.null(.p2_fitmeta) ||
+      !all(c("model_tag", "n_participants") %in% names(.p2_fitmeta))) return("NN")
+  n <- .p2_fitmeta$n_participants[.p2_fitmeta$model_tag == model_id]
+  if (length(n) != 1L || !is.finite(n)) "NN" else as.character(n)
+}
+
+# The participants a model loses to a missing Stroop score alone, read from the listwise
+# deletion its fit recorded ("<id> [<columns>]; ..."): those whose only missing column is
+# z_stroop. NA when the record is absent.
+p2_stroop_only_dropped <- function(model_id = LES_P2_MODELS[["predictive"]]) {
+  if (is.null(.p2_fitmeta) || !all(c("model_tag", "listwise_dropped") %in% names(.p2_fitmeta)))
+    return(NA_integer_)
+  x <- .p2_fitmeta$listwise_dropped[.p2_fitmeta$model_tag == model_id]
+  if (length(x) != 1L || is.na(x)) return(NA_integer_)
+  cols <- sub("^[^[]*\\[(.*)\\]$", "\\1", trimws(strsplit(as.character(x), ";", fixed = TRUE)[[1]]))
+  sum(cols == "z_stroop")
+}
+# The Participants section's sentence on the gap between the candidates with usable
+# resting-state EEG and the fitted raw-band sample. Since the Stroop screen of 17 October
+# 2026 that gap is several participants, not the one it was. The sentence states the
+# participants missing only a Stroop score and prints a marker when they do not account for
+# the gap.
+p2_rseeg_gap_sentence <- function() {
+  k <- p2_stroop_only_dropped()
+  gap <- suppressWarnings(as.integer(flow_n("usable_rseeg")) -
+                            as.integer(fit_n(LES_P2_MODELS[["predictive"]])))
+  if (is.na(k) || is.na(gap)) return(" *[The participants listwise deletion removes will appear here.]*")
+  if (k != gap) {
+    return(paste0(" **[Check: the participants missing only a Stroop score no longer account ",
+                  "for the gap between the resting-state candidates and the fitted sample. ",
+                  "Revise this sentence.]**"))
+  }
+  sprintf(paste0(" The difference is %s with usable resting-state EEG and no valid baseline ",
+                 "Stroop score, whom listwise deletion removes."),
+          if (k == 1L) "one participant" else paste(.odiag_word(k), "participants"))
+}
+
+# The Stroop task-performance screen (ISSUES.md G10-01, decided 17 October 2026). Step 01
+# writes its counts per cognitive session to _stroop_screen.csv: the sessions with Stroop
+# test trials, those kept, and those excluded for too few trials, for answering with the
+# word (at least half of the incongruent responses) or for low accuracy otherwise, with the
+# threshold, the lowest accuracy kept and the highest screened out.
+stroop_screen_tbl <- .read_csv_if(paper2_results("_stroop_screen.csv"))
+.stroop_scr <- function(session, col) {
+  if (is.null(stroop_screen_tbl) || !col %in% names(stroop_screen_tbl)) return(NA_real_)
+  v <- stroop_screen_tbl[[col]][stroop_screen_tbl$session == session]
+  if (length(v) != 1L) NA_real_ else v
+}
+# The Method's sentences on the screen.
+stroop_screen_sentence <- function() {
+  s1 <- LES_P2_COG_SESSIONS[1]; s5 <- LES_P2_COG_SESSIONS[2]
+  v <- c(thr = .stroop_scr(s1, "min_accuracy"), w1 = .stroop_scr(s1, "n_responded_to_word"),
+         l1 = .stroop_scr(s1, "n_low_accuracy"), w5 = .stroop_scr(s5, "n_responded_to_word"),
+         l5 = .stroop_scr(s5, "n_low_accuracy"))
+  if (anyNA(v)) return(" *[The counts of the Stroop screen will appear here once step 01 has run.]*")
+  sprintf(paste0(
+    " The Stroop index averages correct trials only, each response being scored against the ",
+    "ink colour, and a session in which fewer than %d%% of the incongruent trials were ",
+    "answered with the ink colour received no Stroop score. This removed %s Session-1 ",
+    "batteries, %s from participants who answered with the word and %s with low accuracy on ",
+    "both trial types, and %s at Session 5 (Section S1)."),
+    as.integer(round(100 * v[["thr"]])), .odiag_word(v[["w1"]] + v[["l1"]]),
+    .odiag_word(v[["w1"]]), .odiag_word(v[["l1"]]), .odiag_word(v[["w5"]] + v[["l5"]]))
+}
+
+# The Part A fits on the judgement trials of the companion paper's earlier reaction-time
+# screen. Until 19 October 2026 the trajectory inherited that screen (200-4000 ms) from
+# Paper 1's extraction without this paper saying so. It removed about a fifth of the
+# judgements, selected on accuracy, and fell unequally on the two language groups. Both papers
+# now keep every judgement (ISSUES.md G06-03). The screened fits, which also carry the
+# screened Stroop index, are frozen under a _rtscreen tag: copied from the pooled tables at
+# 933279c, and written by no stage. They are compared below with the fits in results/.
+.p2_rtscreen_post <- .read_csv_if(paper2_results("_pooled_posterior_summaries_rtscreen.csv"))
+.p2_rtscreen_meta <- .read_csv_if(paper2_results("_pooled_fit_metadata_rtscreen.csv"))
+# The sensitivity analysis the author asked for: the Part A fits on the unscreened Stroop
+# index, frozen at 724d946 under a _stroop_noscreen tag (no stage writes them). Those fits are
+# on the reaction-time-screened trials, so they are compared with the screened-index fits on
+# the same trials, the frozen _rtscreen table, and with the fits in results/ only while that
+# table is missing.
+.p2_noscreen_post <- .read_csv_if(paper2_results("_pooled_posterior_summaries_stroop_noscreen.csv"))
+.p2_noscreen_meta <- .read_csv_if(paper2_results("_pooled_fit_metadata_stroop_noscreen.csv"))
+.p2_noscreen_rel  <- .read_csv_if(paper2_results("_predictor_reliability_stroop_noscreen.csv"))
+.p2_partA_keys <- c("predictive", "predictive_gender", "predictive_aperiodic",
+                    "predictive_aperiodic_gender")
+.p2_stroop_ref_post <- function() if (is.null(.p2_rtscreen_post)) post_tbl else .p2_rtscreen_post
+.p2_stroop_ref_n <- function(model_id) {
+  if (is.null(.p2_rtscreen_meta)) return(fit_n(model_id))
+  n <- .p2_rtscreen_meta$n_participants[.p2_rtscreen_meta$model_tag == model_id]
+  if (length(n) != 1L || !is.finite(n)) "NN" else as.character(n)
+}
+# Per term of the four Part A models: the median under both indices and whether the 95%
+# interval excludes zero under each. predictor is TRUE for the individual-difference terms
+# (main effects and their interactions with session) and FALSE for the design terms. NULL
+# while either table is missing.
+.p2_stroop_sens <- function() {
+  if (is.null(.p2_noscreen_post) || is.null(.p2_stroop_ref_post())) return(NULL)
+  ids <- unname(LES_P2_MODELS[.p2_partA_keys])
+  a <- .p2_noscreen_post[.p2_noscreen_post$model %in% ids, , drop = FALSE]
+  ref <- .p2_stroop_ref_post()
+  b <- ref[ref$model %in% ids, , drop = FALSE]
+  j <- merge(a, b, by = c("model", "parameter"), suffixes = c(".u", ".s"))
+  if (!nrow(j)) return(NULL)
+  j$cred.u <- j$ci_low.u > 0 | j$ci_high.u < 0
+  j$cred.s <- j$ci_low.s > 0 | j$ci_high.s < 0
+  j$predictor <- grepl("^(z_session_time:)?z_", j$parameter) &
+    !grepl("grammatical_property", j$parameter)
+  j
+}
+# The sentence naming the design terms whose 95% interval excludes zero in only one of the
+# two fits a comparison table from .p2_stroop_sens() or .p2_rt_sens() holds. `when_u` and
+# `when_s` complete "excluded zero only ..." for a term that does so in the .u or the .s fit
+# alone. Terms that change in opposite directions print a marker, since one phrase cannot
+# describe both.
+.p2_design_change_txt <- function(j, when_u, when_s) {
+  design <- j[!j$predictor & j$cred.u != j$cred.s, , drop = FALSE]
+  if (!nrow(design)) return(" No design term changed either.")
+  if (!all(design$cred.u) && !all(design$cred.s)) {
+    return(" **[Check: design terms changed their relation to zero in both directions. Name them.]**")
+  }
+  rp <- LES_P2_MODELS[["predictive"]]; rg <- LES_P2_MODELS[["predictive_gender"]]
+  lab <- ifelse(grepl("verb_object_number_agreement", design$parameter),
+                "the session-by-property term of verb--object number agreement",
+                ifelse(grepl("gender_agreement", design$parameter),
+                       "the session-by-property term of gender agreement", "a design term"))
+  where <- ifelse(design$model == rp, "the pooled raw-band model",
+                  ifelse(design$model == rg, "the gender-agreement model", "an aperiodic model"))
+  paste0(" Among the design terms, ", paste(unique(paste0(lab, " in ", where)), collapse = " and "),
+         " excluded zero only ", if (all(design$cred.u)) when_u else when_s, ".")
+}
+# The article points to this comparison through partA_sens_pointer(), below, together with
+# the reaction-time comparison. Supplement S1's paragraph on it:
+stroop_sens_sentence <- function() {
+  j <- .p2_stroop_sens()
+  if (is.null(j) || is.null(.p2_noscreen_meta)) {
+    return("*[The comparison with the unscreened Stroop index will appear here.]*")
+  }
+  rp <- LES_P2_MODELS[["predictive"]]; rg <- LES_P2_MODELS[["predictive_gender"]]
+  n_u <- .p2_noscreen_meta$n_participants[.p2_noscreen_meta$model_tag == rp]
+  ref <- .p2_stroop_ref_post()
+  est <- function(tab, m) report_effect(m, "z_digit_span", tbl = tab)
+  pred_change <- sum(j$cred.u[j$predictor] != j$cred.s[j$predictor])
+  dmax <- max(abs(j$median.u[j$predictor] - j$median.s[j$predictor]))
+  design_txt <- .p2_design_change_txt(j, "without the screen", "with the screen")
+  paste0(
+    if (is.null(.p2_rtscreen_post)) "" else
+      paste0("Both fits compared here are on the judgement trials of the companion paper's ",
+             "earlier reaction-time screen (Section S9), so the Stroop index is all that ",
+             "differs between them. "),
+    "Fitted to the unscreened index, the raw-band model comprised ",
+    if (length(n_u) == 1L) n_u else "NN", " participants, against ", .p2_stroop_ref_n(rp),
+    " with the screen. Working memory's association with overall accuracy was ",
+    est(.p2_noscreen_post, rp), " in the pooled model and ", est(.p2_noscreen_post, rg),
+    " for gender agreement, against ", est(ref, rp), " and ", est(ref, rg),
+    " with the screen. ",
+    if (pred_change == 0L) "No individual-difference term of the four Part A models changed its relation to zero" else
+      paste0(.odiag_word(pred_change), " individual-difference terms changed their relation to zero **[Check: name them.]**"),
+    ", and the largest change in such a term's median was ", apa_num(dmax, digits = 2), ".",
+    design_txt)
+}
+# TRUE while the fits in results/ are still the ones on the reaction-time-screened trials:
+# the pooled Part A model has no more trials than its frozen copy.
+p2_rt_switch_pending <- function() {
+  rp <- LES_P2_MODELS[["predictive"]]
+  if (is.null(.p2_rtscreen_meta) || is.null(.p2_fitmeta)) return(TRUE)
+  a <- .p2_rtscreen_meta$n_obs[.p2_rtscreen_meta$model_tag == rp]
+  b <- .p2_fitmeta$n_obs[.p2_fitmeta$model_tag == rp]
+  !(length(a) == 1L && length(b) == 1L && isTRUE(b > a))
+}
+# Per term of the four Part A models, on every judgement (results/) and on the screened
+# trials (the frozen _rtscreen table), as .p2_stroop_sens() gives them for the two Stroop
+# indices. NULL while the frozen table is missing or the refits on every judgement are not
+# pulled.
+.p2_rt_sens <- function() {
+  if (is.null(.p2_rtscreen_post) || is.null(post_tbl) || p2_rt_switch_pending()) return(NULL)
+  ids <- unname(LES_P2_MODELS[.p2_partA_keys])
+  a <- .p2_rtscreen_post[.p2_rtscreen_post$model %in% ids, , drop = FALSE]
+  b <- post_tbl[post_tbl$model %in% ids, , drop = FALSE]
+  j <- merge(a, b, by = c("model", "parameter"), suffixes = c(".u", ".s"))
+  if (!nrow(j)) return(NULL)
+  # .u = the screened trials, .s = every judgement, matching .p2_stroop_sens()'s columns.
+  j$cred.u <- j$ci_low.u > 0 | j$ci_high.u < 0
+  j$cred.s <- j$ci_low.s > 0 | j$ci_high.s < 0
+  j$predictor <- grepl("^(z_session_time:)?z_", j$parameter) &
+    !grepl("grammatical_property", j$parameter)
+  j
+}
+# The article's one pointer to both Part A sensitivity analyses, the Stroop index without its
+# screen and the judgement trials with the companion paper's earlier reaction-time screen. It
+# says the conclusions are unchanged only while no individual-difference term changes its
+# relation to zero in either comparison, and prints a marker otherwise.
+partA_sens_pointer <- function() {
+  js <- .p2_stroop_sens(); jr <- .p2_rt_sens()
+  if (is.null(js) || is.null(jr)) {
+    return(" *[The Part A sensitivity analyses (Stroop screen, reaction-time screen) will be summarised here.]*")
+  }
+  ch <- function(j) any(j$cred.u[j$predictor] != j$cred.s[j$predictor])
+  if (ch(js) || ch(jr)) {
+    return(paste0(" **[Check: an individual-difference term changes its relation to zero ",
+                  if (ch(js)) "without the Stroop screen" else "on the reaction-time-screened trials",
+                  ". Report it here.]**"))
+  }
+  paste0(" No individual-difference term of the four Part A models changed its relation to ",
+         "zero without the Stroop task-performance screen or on the companion paper's ",
+         "reaction-time-screened trials (Sections S1 and S9).")
+}
+# Supplement S9's paragraph on the reaction-time screen: what it removed, from Paper 1's
+# artefacts, and the Part A fits with and without it.
+# The Method's clause on the companion paper's refits with a crossed by-item term, from its
+# signal-detection contrasts. It makes the comparison byitem_sentence() makes in that
+# manuscript (each by-item refit against the refit with the same by-participant structure
+# and no item term) and gives how many comparisons change credibility, how many of those are
+# for gender agreement, and how near zero the interval that excludes it lies. Until 22 October
+# 2026 the clause was typed as "changed none of its gender-agreement conclusions", which the
+# refits on every judgement no longer support.
+.p1_sdt <- .read_csv_if(paper1_results("_accuracy_sdt_contrasts.csv"))
+p1_byitem_clause <- function() {
+  pairs <- c("_byitem" = "", "_maxranef_byitem" = "_maxranef")
+  props <- names(LES_P1_PROPERTIES)
+  need  <- c(outer(paste0("accuracy_", props), c(names(pairs), pairs), paste0))
+  if (is.null(.p1_sdt) || !all(need %in% .p1_sdt$model)) {
+    return("*[the companion paper's by-item comparison is pending]*")
+  }
+  d <- .p1_sdt[.p1_sdt$contrast != "value", , drop = FALSE]
+  k <- c("measure", "contrast", "mini_language", "session")
+  m <- do.call(rbind, lapply(props, function(p) do.call(rbind, lapply(names(pairs), function(tg) {
+    x <- merge(d[d$model == paste0("accuracy_", p, pairs[[tg]]), ],
+               d[d$model == paste0("accuracy_", p, tg), ], by = k, suffixes = c("", "_item"))
+    if (nrow(x)) x$property <- p
+    x
+  }))))
+  a <- m$ci_low > 0 | m$ci_high < 0
+  b <- m$ci_low_item > 0 | m$ci_high_item < 0
+  f <- m[a != b, , drop = FALSE]
+  if (!nrow(f)) {
+    return(sprintf("changed the credibility of none of %d signal-detection comparisons", nrow(m)))
+  }
+  # How far the interval that excludes zero stays from it, as in byitem_sentence().
+  margin <- ifelse(a[a != b], pmin(abs(f$ci_low), abs(f$ci_high)),
+                   pmin(abs(f$ci_low_item), abs(f$ci_high_item)))
+  n_g <- sum(f$property == "gender_agreement")
+  sprintf(paste0("changed the credibility of %s of %d signal-detection comparisons (%s for ",
+                 "gender agreement), all within %s logits of zero"),
+          .odiag_word(nrow(f)), nrow(m),
+          if (n_g == nrow(f)) "all" else if (n_g == 0L) "none" else .odiag_word(n_g),
+          apa_num(ceiling(100 * max(margin)) / 100, digits = 2))
+}
+.p1_rt_all   <- .read_csv_if(paper1_results("_accuracy_rt_screen.csv"))
+.p1_rt_sc    <- .read_csv_if(paper1_results("_accuracy_rt_screen_rtscreen.csv"))
+.p1_rt_bands <- .read_csv_if(paper1_results("_accuracy_rt_bands.csv"))
+rt_sens_sentence <- function() {
+  j <- .p2_rt_sens()
+  if (is.null(j) || is.null(.p1_rt_all) || is.null(.p1_rt_sc) || is.null(.p1_rt_bands)) {
+    return("*[The comparison with the reaction-time-screened trials will appear here once the refits on every judgement are pulled.]*")
+  }
+  b <- .p1_rt_bands[.p1_rt_bands$band != "no_time", , drop = FALSE]
+  share <- function(lang) {
+    d <- b[b$mini_language == lang, , drop = FALSE]
+    100 * sum(d$n_trials[d$band != "kept"]) / sum(d$n_trials)
+  }
+  acc_of <- function(band) 100 * sum(b$n_correct[b$band == band]) / sum(b$n_trials[b$band == band])
+  rp <- LES_P2_MODELS[["predictive"]]; rg <- LES_P2_MODELS[["predictive_gender"]]
+  meta_of <- function(tab, col) {
+    v <- tab[[col]][tab$model_tag == rp]
+    if (length(v) != 1L || !is.finite(v)) "NN" else format(v, big.mark = ",")
+  }
+  est <- function(tab, m) report_effect(m, "z_digit_span", tbl = tab)
+  pred_change <- sum(j$cred.u[j$predictor] != j$cred.s[j$predictor])
+  dmax <- max(abs(j$median.u[j$predictor] - j$median.s[j$predictor]))
+  n_all <- .p1_rt_all$n_kept[1]; n_sc <- .p1_rt_sc$n_kept[1]
+  paste0(
+    "Until October 2026 the judgement trials of Part A were those that survive a reaction-time ",
+    "screen carried over from the project's earlier preprocessing, which discards judgements of ",
+    .p1_rt_sc$rt_min_ms[1], " ms or less or of ", format(.p1_rt_sc$rt_max_ms[1], big.mark = ","),
+    " ms or more. The screen has no recorded rationale. It removes ",
+    apa_num(100 * (n_all - n_sc) / n_all, digits = 1), "% of the judgements, and it selects on ",
+    "accuracy: the fast judgements it removes were ", apa_num(acc_of("fast"), digits = 1),
+    "% correct and the slow ones ", apa_num(acc_of("slow"), digits = 1), "%, against ",
+    apa_num(acc_of("kept"), digits = 1), "% for those it keeps. It also falls unequally on the ",
+    "two language groups (", apa_num(share("Mini-English"), digits = 1), "% of the Mini-English ",
+    "group's judgements against ", apa_num(share("Mini-Norwegian"), digits = 1), "% of the ",
+    "Mini-Norwegian group's) [@lesstransfer2026]. Both papers therefore analyse every judgement. ",
+    "Fitted to the screened trials, the pooled raw-band model comprised ",
+    meta_of(.p2_rtscreen_meta, "n_obs"), " trials, against ", meta_of(.p2_fitmeta, "n_obs"),
+    " on every judgement. Working memory's association with overall accuracy was ",
+    est(.p2_rtscreen_post, rp), " in the pooled model and ", est(.p2_rtscreen_post, rg),
+    " for gender agreement on the screened trials, against ", est(post_tbl, rp), " and ",
+    est(post_tbl, rg), " on every judgement. ",
+    if (pred_change == 0L) "No individual-difference term of the four Part A models changed its relation to zero" else
+      paste0(.odiag_word(pred_change), " individual-difference terms changed their relation to zero **[Check: name them.]**"),
+    ", and the largest change in such a term's median was ", apa_num(dmax, digits = 2), ".",
+    .p2_design_change_txt(j, "on the screened trials", "on every judgement"))
+}
+# The split-half reliability of the unscreened index, from the frozen table: the step
+# between the practice-block change and the screen.
+predrel_noscreen <- function(p) {
+  if (is.null(.p2_noscreen_rel)) return("*[pending]*")
+  r <- .p2_noscreen_rel[.p2_noscreen_rel$predictor == p, , drop = FALSE]
+  if (nrow(r) != 1L || is.na(r$reliability_sb[1])) return("NN")
+  sub("^0", "", formatC(r$reliability_sb[1], format = "f", digits = 2))
+}
+
+# Which fits carry their own record of the versions they were fitted with
+# (<model>_fitmeta.rds, pooled into results/_pooled_fit_metadata.csv by step 06), for the
+# availability statement. Until October 2026 the statement said the pre/post models wrote
+# no record, although they have since 16 September (ISSUES.md G15-11). The projection-
+# predictive selection and the participant-grouped cross-validation refit inside their run
+# and write none, whatever the table holds.
+fitmeta_sentence <- function() {
+  tail_txt <- paste0("The projection-predictive selection and the participant-grouped ",
+                     "cross-validation refitted their models within the run and wrote no separate ",
+                     "record, but they ran in the same environment as the fits.")
+  m <- if (is.null(.p2_fitmeta)) character(0) else .p2_fitmeta$model_tag
+  has_pp <- any(startsWith(m, LES_P2_MODELS[["cog_prepost"]]))
+  has_cs <- any(grepl("_commonsample$", m))
+  if (!has_pp && !has_cs) {
+    return(paste0("The pre/post models and the common-sample refits ran in the same ",
+                  "environment, and the fits reported here predate the per-fit record. ", tail_txt))
+  }
+  what <- c(if (has_pp) "each of the pre/post models",
+            if (has_cs) "each common-sample refit behind the PSIS-LOO comparison")
+  paste0("Each Part A fit, as well as ", paste(what, collapse = " and "), ", also carries ",
+         "its own record of the R, brms, cmdstanr and CmdStan versions it was fitted with. ",
+         tail_txt)
+}
+
+# How far the low-pass conditions the reported aperiodic decomposition, for supplement S4:
+# 07's decomposition of each eyes-closed spectrum as recorded and with the filter's response
+# divided out (12_extract_gamma_attenuation.R, extract_filter_sensitivity()). The sentence
+# says by how much the exponent flattens, how closely the participants' standardised
+# exponents and alpha peak heights keep their order, and how many peak counts change.
+ap_fs_tbl <- .read_csv_if(paper2_results("_aperiodic_filter_sensitivity.csv"))
+ap_filter_sentence <- function() {
+  need <- c(paste0(c("aperiodic_exponent", "alpha_adj", "n_peaks"), "_recorded"),
+            paste0(c("aperiodic_exponent", "alpha_adj", "n_peaks"), "_corrected"))
+  d <- ap_fs_tbl
+  if (is.null(d) || !all(need %in% names(d))) {
+    return(paste0("*[The decomposition with the filter's response divided out is pending; ",
+                  "its comparison with the reported one will appear here.]*"))
+  }
+  d <- d[stats::complete.cases(d[need]), , drop = FALSE]
+  z <- function(x) (x - mean(x)) / stats::sd(x)
+  dz <- abs(z(d$aperiodic_exponent_corrected) - z(d$aperiodic_exponent_recorded))
+  dz_a <- abs(z(d$alpha_adj_corrected) - z(d$alpha_adj_recorded))
+  # A correlation can be negative, so the sign is kept when the leading zero goes (ISSUES.md
+  # G15-17); the other strippers in this file format quantities that cannot be.
+  r2 <- function(a, b) sub("^(-?)0\\.", "\\1.", formatC(stats::cor(a, b), format = "f", digits = 2))
+  n_chg <- sum(d$n_peaks_corrected != d$n_peaks_recorded)
+  sprintf(paste0("Dividing the filter's response out of each spectrum before the same ",
+                 "decomposition flattens the exponent by %s on average but largely preserves ",
+                 "the differences between participants: the exponents correlate $r = %s$ ",
+                 "with the reported ones, and the median participant moves by %s SD and the ",
+                 "furthest by %s SD. The adjusted alpha peak heights correlate $r = %s$ (largest ",
+                 "shift %s SD), and the number of fitted peaks changes for %s of the %d ",
+                 "participants."),
+          formatC(mean(d$aperiodic_exponent_recorded - d$aperiodic_exponent_corrected),
+                  format = "f", digits = 2),
+          r2(d$aperiodic_exponent_recorded, d$aperiodic_exponent_corrected),
+          formatC(stats::median(dz), format = "f", digits = 2),
+          formatC(max(dz), format = "f", digits = 1),
+          r2(d$alpha_adj_recorded, d$alpha_adj_corrected),
+          formatC(max(dz_a), format = "f", digits = 1),
+          if (n_chg < 10) c("none", "one", "two", "three", "four", "five", "six", "seven",
+                            "eight", "nine")[n_chg + 1] else n_chg,
+          nrow(d))
 }
 
 # Split-half (Spearman-Brown) internal consistency of the three baseline cognitive
@@ -207,8 +695,41 @@ predrel <- function(p) {
   if (is.null(predrel_tbl)) return("NN")
   r <- predrel_tbl[predrel_tbl$predictor == p, , drop = FALSE]
   if (nrow(r) != 1 || is.na(r$reliability_sb[1])) return("NN")
+  if (identical(p, "stroop_interference") &&
+      (!("stroop_scoring" %in% names(r)) ||
+       !identical(as.character(r$stroop_scoring[1]), "test_only") ||
+       !("stroop_screen" %in% names(r)) ||
+       !identical(as.character(r$stroop_screen[1]), "screened"))) {
+    return("*[screened test-only Stroop reliability pending]*")
+  }
   sub("^0", "", formatC(r$reliability_sb[1], format = "f", digits = 2))
 }
+stroop_rel_report <- function() {
+  value <- predrel("stroop_interference")
+  if (grepl("pending", value, fixed = TRUE) || identical(value, "NN")) {
+    return(paste0("Its test-only split-half reliability is ", value, "."))
+  }
+  sprintf("Its split-half reliability is %s, which is low for individual-differences inference.",
+          value)
+}
+# The same quantity for the superseded Stroop index that included the practice block,
+# written under a "_stroop_withpractice" tag by a run with LES_P2_STROOP_KEEP_PRACTICE=1.
+# The supplement quotes it beside the reported value to say what the change bought. It is
+# the one figure here that comes from a variant artefact, so it prints a visible marker
+# rather than "NN" when that run has not been made: a missing comparison should be
+# obvious in the rendered page, not silently blank.
+predrel_prev_tbl <- .read_csv_if(paper2_results("_predictor_reliability_stroop_withpractice.csv"))
+predrel_prev <- function(p) {
+  if (is.null(predrel_prev_tbl)) return("*[pending the practice-block variant run]*")
+  r <- predrel_prev_tbl[predrel_prev_tbl$predictor == p, , drop = FALSE]
+  if (nrow(r) != 1 || is.na(r$reliability_sb[1]) ||
+      !("stroop_scoring" %in% names(r)) ||
+      !identical(as.character(r$stroop_scoring[1]), "with_practice")) {
+    return("*[pending the practice-block variant run]*")
+  }
+  sub("^0", "", formatC(r$reliability_sb[1], format = "f", digits = 2))
+}
+
 # Number of random splits behind the split-half estimates, for the appendix text.
 predrel_splits <- function() {
   if (is.null(predrel_tbl) || !"n_splits" %in% names(predrel_tbl)) return("NN")
@@ -217,16 +738,127 @@ predrel_splits <- function() {
   formatC(v, format = "d", big.mark = ",")
 }
 
+# Table note of tbl-predictor-reliability, the general note and the specific one (^a^) as
+# the two paragraphs of a list-form apa-note. Quarto passes a vector option to apaquarto
+# JSON-encoded, which doubles any backslash and escapes any double quote, so neither may
+# appear here.
+p2_predrel_note <- function() {
+  c(paste0("*n* = enrolled participants with usable Session 1 trials on the task, a wider ",
+           "frame than the descriptive sample. Split-half *r* = correlation of the two ",
+           "half-test indices across participants, averaged over ", predrel_splits(),
+           " random splits of each participant's trials (permutation split-half); ",
+           "Spearman–Brown *r* = that correlation corrected to full test length. ",
+           "ASRT = alternating serial reaction time."),
+    paste0("^a^ Difference score: incongruent minus congruent mean reaction time (Stroop) ",
+           "and low- minus high-probability triplet mean reaction time (ASRT)."))
+}
+
 # Computational provenance recorded at fit time by _shared/R/04_provenance.R and read by
 # the shared prov(), so the reported versions are those of the run that produced these
 # results rather than of the machine rendering the document. Absent until the pipeline
 # is next run.
 .prov_tbl <- .read_csv_if(paper2_results("_provenance.csv"))
+# A date for running text, "16 September 2026", as the article writes its other dates.
+# month.name keeps the month in English whatever the locale of the machine that renders. A
+# value that does not parse as a date is returned unchanged.
+.p2_date_words <- function(x) {
+  d <- as.Date(substr(as.character(x), 1, 10), format = "%Y-%m-%d")
+  ifelse(is.na(d), as.character(x),
+         paste(as.integer(format(d, "%d")), month.name[as.integer(format(d, "%m"))],
+               format(d, "%Y")))
+}
+# The sentence on the Part A fits dated after the day the provenance record was written,
+# which the record does not describe, or "" when there are none. Script 04 writes the record
+# with the primary fits, and the refits of the same chain can finish after midnight: on 21
+# and 22 October 2026 the signal-detection, weak-prior and common-sample refits were dated
+# the day after the record. Each fit carries its own record (.p2_fitmeta), so the sentence
+# names those refits, gives their dates and says that their R, brms and CmdStan versions are
+# the record's, the versions the Method prints. A late fit outside the refit families below,
+# or a version that differs, prints a marker, because the sentence would not cover it. When
+# the late fits are all dated the day after the record, prov_record_sentence() gives both
+# days in its lead instead (.p2_chain_days()), which the 9,000-word cap favours.
+.p2_refit_families <- c(sdt = "signal-detection", weakprior = "weak-prior",
+                        commonsample = "common-sample", iafres = "IAF-resolved")
+.p2_late_fits_sentence <- function() {
+  need <- c("model_tag", "fitted_utc", "r_version", "brms_version", "cmdstan_version")
+  if (is.null(.p2_fitmeta) || !all(need %in% names(.p2_fitmeta))) {
+    # Without the fit records the lead sentence would claim that the record covers the
+    # signal-detection refits the Discussion reports, so a marker stands in until the records
+    # are readable.
+    return(if (!is.null(post_tbl) && any(.p2_sdt_ids %in% post_tbl$model))
+      " *[Pending: the fit records that date the signal-detection refits]*" else "")
+  }
+  rec  <- substr(.prov_tbl$recorded_utc[1], 1, 10)
+  a    <- .p2_fitmeta[startsWith(.p2_fitmeta$model_tag, LES_P2_MODELS[["predictive"]]), ,
+                      drop = FALSE]
+  late <- a[substr(as.character(a$fitted_utc), 1, 10) != rec, , drop = FALSE]
+  if (!nrow(late)) return("")
+  # A refit's tag is its stratum's model id followed by the family suffix.
+  strata <- c(pooled = LES_P2_MODELS[["predictive"]], gender = LES_P2_MODELS[["predictive_gender"]])
+  fam_of <- function(tag) {
+    f <- names(.p2_refit_families)[vapply(names(.p2_refit_families), function(f)
+      any(paste0(strata, "_", f) == tag), logical(1))]
+    if (length(f) == 1L) f else NA_character_
+  }
+  fam <- vapply(late$model_tag, fam_of, character(1))
+  if (anyNA(fam)) {
+    return(" **[Check: some Part A fits postdate the provenance record and are not described here. Revise this sentence.]**")
+  }
+  same <- all(late$r_version %in% prov("R")) && all(late$brms_version %in% prov("brms")) &&
+    all(late$cmdstan_version %in% prov("CmdStan"))
+  if (!same) {
+    return(" **[Check: the refits dated after the provenance record were fitted with versions other than its own. State them.]**")
+  }
+  # One phrase per family: "refits" when every refit of that family on record is late,
+  # otherwise the stratum of the one that is.
+  fams <- intersect(names(.p2_refit_families), fam)
+  all_late <- vapply(fams, function(f) {
+    on_rec <- a$model_tag[vapply(a$model_tag, function(t) identical(fam_of(t), f), logical(1))]
+    all(on_rec %in% late$model_tag)
+  }, logical(1))
+  stratum_of <- function(f) {
+    t <- late$model_tag[fam == f]
+    c(pooled = "pooled", gender = "gender-agreement")[[names(strata)[match(sub(paste0("_", f, "$"), "", t), strata)]]]
+  }
+  and_list <- function(x) if (length(x) == 1L) x else
+    paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
+  who <- if (all(all_late)) {
+    paste0("The ", and_list(unname(.p2_refit_families[fams])), " refit",
+           if (nrow(late) > 1L) "s" else "")
+  } else {
+    sub("^t", "T", and_list(vapply(fams, function(f) if (all_late[[f]])
+      paste0("the ", .p2_refit_families[[f]], " refits") else
+        paste0("the ", stratum_of(f), " ", .p2_refit_families[[f]], " refit"), character(1))))
+  }
+  days <- .p2_date_words(sort(unique(substr(as.character(late$fitted_utc), 1, 10))))
+  sprintf(" %s %s fitted on %s with the same R, brms and CmdStan versions.",
+          who, if (nrow(late) > 1L) "were" else "was", paste(days, collapse = " and "))
+}
+# The days of the fitting chain for the lead of prov_record_sentence(), "21 and 22 October
+# 2026", when every Part A fit dated after the record is one that .p2_late_fits_sentence()
+# accepts and is dated the day after it, which is a chain that ran past midnight. NULL
+# otherwise, and the lead then gives the record's day and the sentence above follows it.
+.p2_chain_days <- function() {
+  s <- .p2_late_fits_sentence()
+  if (!nzchar(s) || grepl("[", s, fixed = TRUE)) return(NULL)
+  rec <- as.Date(substr(.prov_tbl$recorded_utc[1], 1, 10))
+  a   <- .p2_fitmeta[startsWith(.p2_fitmeta$model_tag, LES_P2_MODELS[["predictive"]]), ,
+                     drop = FALSE]
+  d   <- as.Date(substr(as.character(a$fitted_utc), 1, 10))
+  if (!all(d[d != rec] == rec + 1)) return(NULL)
+  if (format(rec, "%Y-%m") == format(rec + 1, "%Y-%m")) {
+    paste(as.integer(format(rec, "%d")), "and", .p2_date_words(rec + 1))
+  } else {
+    paste(.p2_date_words(rec), "and", .p2_date_words(rec + 1))
+  }
+}
 # How the provenance record came to exist, for the availability statement. Three states:
 # absent (the placeholders print), written at fit time by script 04, or recovered from the
 # fitted objects' own version stamps by 06b_recover_provenance.R, which marks the file
 # with a record_source row. The sentence is emitted from the artefact so that it cannot
-# describe a state the file is no longer in.
+# describe a state the file is no longer in. The record says when it was written, and the
+# primary Part A models were fitted that day, so the lead names them whenever a later Part A
+# fit exists (.p2_late_fits_sentence()).
 prov_record_sentence <- function() {
   if (is.null(.prov_tbl) || !nrow(.prov_tbl)) {
     return(paste0("That record has not yet been written for this paper, which is why the ",
@@ -234,16 +866,21 @@ prov_record_sentence <- function() {
                   "pending. They populate from it automatically once the Part A predictor ",
                   "models are next fitted."))
   }
-  when <- substr(.prov_tbl$recorded_utc[1], 1, 10)
+  when <- .p2_date_words(.prov_tbl$recorded_utc[1])
   src  <- prov("record_source", fallback = "")
   if (!nzchar(src)) {
-    return(paste0("It was written when those models were fitted, on ", when, ", and it ",
-                  "supplies the version fields under *Sampler, diagnostics and inference*."))
+    late <- .p2_late_fits_sentence()
+    chain <- .p2_chain_days()
+    if (!is.null(chain)) { when <- chain; late <- "" }
+    return(paste0("It was written when ",
+                  if (nzchar(late)) "the primary Part A models" else "those models",
+                  " were fitted, on ", when, ", and it supplies the version fields under ",
+                  "*Sampler, diagnostics and inference*.", late))
   }
   fits <- prov("fits_written_utc", fallback = "")
   fits <- if (nzchar(fits)) paste0(" The fitted objects were written between ",
-                                   substr(fits, 1, 10), " and ",
-                                   substr(sub("^.* to ", "", fits), 1, 10), ".") else ""
+                                   .p2_date_words(fits), " and ",
+                                   .p2_date_words(sub("^.* to ", "", fits)), ".") else ""
   paste0("The Part A models were fitted before that mechanism was in place, so the record ",
          "was recovered from the fitted objects on ", when, ": the versions of `brms`, ",
          "`rstan`, `StanHeaders`, `cmdstanr` and CmdStan are the stamps `brms` stores in ",
@@ -254,21 +891,30 @@ prov_record_sentence <- function() {
          "under *Sampler, diagnostics and inference*.")
 }
 
-# --- Part A projection-predictive selection paths (one per reference model) and the
-# aperiodic-vs-raw PSIS-LOO comparison. Solution paths come from 08_projpred_selection.R
-# (grouped 10-fold, validate_search = TRUE); the LOO comparison from
-# 09b_compare_aperiodic_commonsample.R (09_compare_aperiodic.R is superseded).
-# Injected so the selection ranking, suggested size and comparison verdict are read from
-# stored artefacts rather than transcribed. The path files are named after the model ids.
+# --- Part A projection-predictive selection settings and the aperiodic-vs-raw PSIS-LOO
+# comparison. The searches ran in 08_projpred_selection.R as HTC 8826760, 8826761 and
+# 8910229 (grouped 10-fold, validate_search = TRUE), and 08b_recover_projpred_path.R
+# rewrote the path files from their cached varsel objects on 3 October 2026 (HTC 8976037),
+# adding the setting columns S5 reads. The LOO comparison comes from
+# 09b_compare_aperiodic_commonsample.R (09_compare_aperiodic.R is superseded). Neither
+# document reports a ranking or a suggested size from the paths, for the reason supplement
+# S5 gives from the order diagnostic (ISSUES.md G13-01, odiag_sentence() below), so the
+# paths are read only for the fold count and the draw settings S5 states for the selection.
+# The path files are named after the model ids.
 projpath_raw  <- .read_csv_if(paper2_results(paste0(LES_P2_MODELS[["predictive"]], "_projpred_path.csv")))
 projpath_aper <- .read_csv_if(paper2_results(paste0(LES_P2_MODELS[["predictive_aperiodic"]], "_projpred_path.csv")))
 projpath_gender <- .read_csv_if(paper2_results(paste0(LES_P2_MODELS[["predictive_gender"]], "_projpred_path.csv")))
 aper_loo_tbl  <- .read_csv_if(paper2_results("_aperiodic_loo_compare.csv"))
 
 # The participant-grouped fold count of the projection-predictive searches, read from
-# the path artefacts so the Method cannot drift from the runs. One value across every
-# stratum is spelled out as a word; anything else prints a visible marker.
+# the path artefacts so that S5 cannot drift from the runs. One value across every
+# stratum is spelled out as a word, and anything else prints a visible marker. S5 names all
+# three selections in typed words, which used to be computed from these files, so this and
+# projpred_setting() print their marker unless all three files are present, because a value
+# read from fewer would let that list outlive a missing selection.
 projpred_nfolds_word <- function() {
+  if (any(vapply(list(projpath_raw, projpath_aper, projpath_gender), is.null, logical(1))))
+    return("*[fold count pending the selection artefacts]*")
   k <- unique(unlist(lapply(list(projpath_raw, projpath_aper, projpath_gender), function(p)
     if (!is.null(p) && "n_folds" %in% names(p)) p$n_folds else NULL)))
   k <- k[is.finite(k)]
@@ -276,53 +922,6 @@ projpred_nfolds_word <- function() {
   # Words below ten and numerals from ten, as APA 7 asks of counts in running text.
   words <- c("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
   if (k >= 1 && k <= 9) words[k] else as.character(k)
-}
-
-# Which strata actually have a selection path on disk. The paper reports a gender-only
-# reference model alongside the pooled one, so a reader is entitled to know whether the
-# selection was run on both or only on the pooled stratum. Reading it from the artefacts
-# rather than asserting it means the sentence becomes correct on its own once the missing
-# stratum is fitted, instead of having to be remembered and edited.
-projpred_strata <- function() {
-  have <- c(pooled = !is.null(projpath_raw), gender = !is.null(projpath_gender))
-  if (all(have)) return("both the pooled and the gender-agreement reference models")
-  if (have[["pooled"]]) return("the pooled reference model only")
-  if (have[["gender"]]) return("the gender-agreement reference model only")
-  "neither reference model"
-}
-projpred_gender_caveat <- function() {
-  if (!is.null(projpath_gender)) return("")
-  paste0(" The gender-agreement stratum, which carries this paper's headline",
-         " individual-difference claim, has not yet been through the same selection, so",
-         " the ranking below should not be read as established for it.")
-}
-
-# The gender-stratum result, written only once that selection exists. It matters
-# separately from the pooled one for two reasons: it is the stratum the paper's headline
-# individual-difference claim rests on, and its search ran to the full candidate set, so
-# the terms the pooled search never reached were actually evaluated there.
-projpred_gender_result <- function() {
-  if (is.null(projpath_gender)) return("")
-  reached <- function(term) any(grepl(term, projpath_gender$predictor, fixed = TRUE))
-  tail_terms <- reached("z_gamma") && reached("z_iaf")
-  out <- sprintf(paste0(
-    "The gender-agreement stratum, fitted to that property alone, gives the same answer:",
-    " a suggested size of %s, with working memory again the first individual-difference",
-    " predictor to enter, at step %s, and inhibitory control and statistical learning",
-    " entering beyond it (steps %s and %s)."),
-    proj_size(projpath_gender), proj_rank(projpath_gender, "z_digit_span"),
-    proj_rank(projpath_gender, "z_stroop"), proj_rank(projpath_gender, "z_asrt"))
-  if (tail_terms) {
-    out <- paste0(out, sprintf(paste0(
-      " That search ran over the full candidate set rather than projpred's default path",
-      " length, so gamma power and the individual alpha frequency were evaluated and not",
-      " truncated away, and they rank last of all (steps %s and %s). The full-length",
-      " search was run only for this stratum, the one the individual-difference claim",
-      " rests on. There, neither term added anything the retained predictors had missed,",
-      " and how far beyond the suggested size a term lands is not interpreted."),
-      proj_rank(projpath_gender, "z_gamma"), proj_rank(projpath_gender, "z_iaf")))
-  }
-  out
 }
 
 # Task specification value (e.g. ASRT blocks / trials-per-block) from _task_specs.csv.
@@ -333,7 +932,7 @@ task_spec <- function(task_, spec_) {
   as.character(r$value[1])
 }
 # By-participant reliability (.NN style) of an effect from _reliability.csv.
-# (Named relv, not rel: the tbl-reliability chunk assigns a data.frame to `rel`.)
+# (Named relv, not rel, so that a data frame named `rel` in a chunk cannot mask it.)
 relv <- function(model_id, effect_) {
   if (is.null(reliability_tbl)) return("NN")
   r <- reliability_tbl[reliability_tbl$model == model_id & reliability_tbl$effect == effect_, , drop = FALSE]
@@ -341,16 +940,282 @@ relv <- function(model_id, effect_) {
   sub("^0", "", formatC(r$reliability, format = "f", digits = 2))
 }
 
-# projpred suggested (parsimonious) size, and the forward-search step (the `size`
-# column) at which a given predictor first enters the solution path.
-proj_size <- function(tbl) if (is.null(tbl) || !nrow(tbl)) "NN" else as.character(tbl$suggested_size[1])
-proj_n    <- function(tbl) if (is.null(tbl) || !nrow(tbl)) "NN" else as.character(tbl$n_participants[1])
-proj_rank <- function(tbl, term) {
-  if (is.null(tbl)) return("NN")
-  w <- which(tbl$predictor == term)
-  if (!length(w)) return("NN")
-  as.character(tbl$size[w[1]])
+# A projpred setting the three selections share, read from the path files, with a marker if
+# they disagree or if any of the three files is absent (see projpred_nfolds_word()). The
+# setting columns hold the values each cv_varsel object carries, which 08b wrote into the
+# files when it rewrote them on 3 October 2026 (HTC 8976037).
+projpred_setting <- function(col) {
+  if (any(vapply(list(projpath_raw, projpath_aper, projpath_gender), is.null, logical(1))))
+    return("*[setting pending the selection artefacts]*")
+  v <- unique(unlist(lapply(list(projpath_raw, projpath_aper, projpath_gender), function(p)
+    if (!is.null(p) && col %in% names(p)) p[[col]] else NULL)))
+  v <- v[is.finite(v)]
+  if (length(v) != 1L) "*[setting pending the selection artefacts]*" else format(v, big.mark = ",")
 }
+
+# --- Supplement S5: the order diagnostic of the projection-predictive selection ----------
+# The article reports no ranking of the individual-difference predictors from the
+# selection, and S5 gives the reason from the two files that 08c_projpred_order_diagnostic.R
+# (ISSUES.md G13-01) writes for each reference model under results/diagnostics/. Like every
+# loader here they fail soft, so absent files leave the tables NULL and S5 prints a marker.
+# projpred_ties_<model>.csv holds the criterion the forward search minimises (ce) for each
+# participant-level predictor added to the submodel the search holds just before its first
+# participant-level step. projpred_order_<model>.csv holds the full-data search re-run with
+# the candidates supplied in formula order, reversed and in a seeded permutation. Every verdict
+# S5 states is computed here, so that none can outlive a rerun that changes it (ISSUES.md
+# G15-04). The keys are the model names 08c takes on its command line.
+.odiag_models <- c(pooled    = LES_P2_MODELS[["predictive"]],
+                   gender    = LES_P2_MODELS[["predictive_gender"]],
+                   aperiodic = LES_P2_MODELS[["predictive_aperiodic"]])
+.odiag_labels <- c(pooled = "pooled raw-band", gender = "gender-agreement",
+                   aperiodic = "aperiodic")
+
+# The files of one test, bound into one table with a `key` column, or NULL when none is
+# present. The folder is joined onto paper2_results() and not passed to it, because
+# paper2_results() creates the parent folder of any file path it is given, and a render in a
+# clone without these files would then leave an empty diagnostics/ behind (ISSUES.md G01-14).
+# The files are bound on the columns they share. 08c can rerun one model alone, and a file
+# written by a later 08c with a column the others lack would otherwise stop rbind(), and with
+# it the sourcing of this file, so that neither document would render. The helpers below
+# address their columns by name. They need step, candidate and ce_minus_min from the ties
+# files and order, step, term and supplied_rank from the order files, and rel_diff is read
+# where present (odiag_ties()). Because the binding drops a column that any one file lacks,
+# odiag_sentence() checks for the required ones and prints its marker without them.
+.odiag_read <- function(test, dir = file.path(paper2_results(), "diagnostics")) {
+  tbls <- lapply(names(.odiag_models), function(k) {
+    d <- .read_csv_if(file.path(dir, paste0("projpred_", test, "_", .odiag_models[[k]], ".csv")))
+    if (is.null(d) || !nrow(d)) NULL else data.frame(key = k, d, stringsAsFactors = FALSE)
+  })
+  tbls <- Filter(Negate(is.null), tbls)
+  if (!length(tbls)) return(NULL)
+  cols <- Reduce(intersect, lapply(tbls, names))
+  do.call(rbind, lapply(tbls, function(x) x[, cols, drop = FALSE]))
+}
+odiag_ties_tbl <- .odiag_read("ties")
+odiag_runs_tbl <- .odiag_read("order")
+
+# One row per model from the ties test: the step the participant-level predictors compete
+# for, how many of them there are, and the largest relative difference between their
+# criterion values. The difference comes from the column 08c computed before writing,
+# because write.csv() keeps 15 significant digits and the ce column as written no longer
+# resolves it. NULL until a ties file is present. A file without that column gives NA, which
+# the tolerance test in odiag_sentence() reads as a difference it cannot vouch for. max() of
+# a missing column gave -Inf, which passed that test.
+odiag_ties <- function() {
+  if (is.null(odiag_ties_tbl)) return(NULL)
+  keys <- intersect(names(.odiag_models), odiag_ties_tbl$key)
+  do.call(rbind, lapply(keys, function(k) {
+    d <- odiag_ties_tbl[odiag_ties_tbl$key == k, , drop = FALSE]
+    data.frame(key = k, step = d$step[1], n_candidates = length(unique(d$candidate)),
+               max_rel_diff = if ("rel_diff" %in% names(d)) max(d$rel_diff) else NA_real_,
+               stringsAsFactors = FALSE)
+  }))
+}
+
+# One row per model and supplied order from the order test. The participant-level main
+# effects are the terms with no ':' and no '|' that carry a supplied_rank, which 08c leaves NA
+# on the scaffold. `follows` is TRUE when they entered in exactly the order supplied, that is
+# when their supplied ranks read 1, 2, ..., k down the path. `ranking` is their order of entry
+# and `first_step` the step at which the first of them entered. `step_intercept` and
+# `step_slope` are the steps of the by-participant intercept and session slope. NULL until an
+# order file is present.
+odiag_runs <- function() {
+  if (is.null(odiag_runs_tbl)) return(NULL)
+  rows <- list()
+  for (k in intersect(names(.odiag_models), odiag_runs_tbl$key)) {
+    dk <- odiag_runs_tbl[odiag_runs_tbl$key == k, , drop = FALSE]
+    for (o in unique(dk$order)) {
+      d <- dk[dk$order == o, , drop = FALSE]
+      d <- d[order(d$step), , drop = FALSE]
+      main <- d[!grepl(":", d$term, fixed = TRUE) & !grepl("|", d$term, fixed = TRUE) &
+                  !is.na(d$supplied_rank), , drop = FALSE]
+      grp <- d[grepl("|", d$term, fixed = TRUE), , drop = FALSE]
+      lhs <- trimws(sub("\\|.*$", "", sub("^\\(", "", grp$term)))
+      at  <- function(x) if (any(lhs == x)) grp$step[lhs == x][1] else NA_integer_
+      rows[[length(rows) + 1L]] <- data.frame(
+        key = k, order = o,
+        follows = nrow(main) > 0L &&
+          identical(as.integer(main$supplied_rank), seq_len(nrow(main))),
+        first_step = if (nrow(main)) main$step[1] else NA_integer_,
+        ranking = paste(main$term, collapse = " > "),
+        step_intercept = at("1"), step_slope = at("z_session_time"),
+        stringsAsFactors = FALSE)
+    }
+  }
+  do.call(rbind, rows)
+}
+
+# TRUE once both files are present for all three models.
+odiag_ready <- function() {
+  !is.null(odiag_ties_tbl) && !is.null(odiag_runs_tbl) &&
+    all(names(.odiag_models) %in% odiag_ties_tbl$key) &&
+    all(names(.odiag_models) %in% odiag_runs_tbl$key)
+}
+# TRUE when every run admits exactly the participant-level predictors the ties test compared.
+# It notices a change in the candidate set only. A rerun of one test after a refit that keeps
+# the predictors passes it, which is why odiag_first_listed() also checks each run's first
+# choice against the ties, and why 08c is rerun for both tests after any refit. NA until
+# odiag_ready().
+odiag_consistent <- function() {
+  if (!odiag_ready()) return(NA)
+  r <- odiag_runs()
+  all(vapply(names(.odiag_models), function(k) {
+    cand <- sort(unique(odiag_ties_tbl$candidate[odiag_ties_tbl$key == k]))
+    all(vapply(strsplit(r$ranking[r$key == k], " > ", fixed = TRUE),
+               function(x) identical(sort(x), cand), logical(1)))
+  }, logical(1)))
+}
+# TRUE when, in every run, the first participant-level predictor admitted is the first listed
+# of the candidates whose criterion sits exactly at the minimum in the ties file. projpred's
+# forward search picks the next term with which.min(), so an exact tie goes to the candidate
+# listed first, and a run that breaks this cannot have come from the search the ties file
+# describes, whatever the two files' structure says. NA until odiag_ready().
+odiag_first_listed <- function() {
+  if (!odiag_ready()) return(NA)
+  r <- odiag_runs()
+  all(vapply(seq_len(nrow(r)), function(i) {
+    tk <- odiag_ties_tbl[odiag_ties_tbl$key == r$key[i], , drop = FALSE]
+    tied <- if ("ce_minus_min" %in% names(tk)) tk$candidate[tk$ce_minus_min %in% 0] else character(0)
+    d <- odiag_runs_tbl[odiag_runs_tbl$key == r$key[i] & odiag_runs_tbl$order == r$order[i] &
+                          odiag_runs_tbl$term %in% tied & !is.na(odiag_runs_tbl$supplied_rank), ,
+                        drop = FALSE]
+    nrow(d) > 0L && identical(d$term[which.min(d$supplied_rank)],
+                              strsplit(r$ranking[i], " > ", fixed = TRUE)[[1]][1])
+  }, logical(1)))
+}
+
+# Counts in words below ten and as numerals from ten, as APA 7 asks in running text.
+.odiag_word <- function(n) {
+  if (length(n) != 1L || !is.finite(n)) return("NN")
+  if (n >= 0 && n <= 9) c("zero", "one", "two", "three", "four", "five", "six", "seven",
+                          "eight", "nine")[n + 1] else as.character(n)
+}
+# Participant-level candidates the ties test compared in one model ("pooled", "gender" or
+# "aperiodic").
+odiag_n_cand <- function(key) {
+  t <- odiag_ties()
+  if (is.null(t) || !key %in% t$key) return("NN")
+  .odiag_word(t$n_candidates[t$key == key])
+}
+# Largest relative difference between those candidates' criterion values, for one model or,
+# with key = NULL, over all of them. It prints as "0" or in maths mode, such as
+# "$1.7 \times 10^{-16}$".
+odiag_rel_diff <- function(key = NULL) {
+  t <- odiag_ties()
+  if (is.null(t) || (!is.null(key) && !key %in% t$key)) return("NN")
+  v <- max(if (is.null(key)) t$max_rel_diff else t$max_rel_diff[t$key == key])
+  if (!is.finite(v)) return("NN")
+  if (v == 0) return("0")
+  v <- signif(v, 2)
+  e <- floor(log10(v))
+  sprintf("$%s \\times 10^{%d}$", formatC(v / 10^e, format = "f", digits = 1), e)
+}
+# Whether one model's participant-level main effects entered in exactly the supplied order in
+# every one of its runs. NA until that model's order file is present.
+odiag_follows <- function(key) {
+  r <- odiag_runs()
+  if (is.null(r) || !key %in% r$key) return(NA)
+  all(r$follows[r$key == key])
+}
+
+# The S5 paragraph that discloses the diagnostic. Each verdict is emitted only while the files
+# support it, and anything that would contradict the reason it gives for reporting no ranking
+# prints a marker in its place: a criterion difference beyond rounding error or one that is
+# missing or not finite, a run whose first participant-level choice is made at a step other
+# than the one the ties test examined, a run whose first choice is not the first listed of the
+# exact ties (odiag_first_listed()), a by-participant term entering after a participant-level
+# predictor, a model without exactly the three supplied orders the text names, or a search
+# that departs from the supplied order in only some runs or repeats a ranking across them
+# (ties broken by rounding error give a different ranking each time, and a genuine ranking
+# would repeat). The tolerance separates numerical noise in the criterion, at most 1.8e-16
+# relative (gender agreement, in the runs of 4 and 5 and of 23 and 24 October 2026), from a
+# difference that reflects the data. The search acts on either, which is the point of the
+# paragraph, and 1e-12 sits four orders of magnitude above the noise observed.
+odiag_sentence <- function() {
+  chk <- "**[Check: the order diagnostic no longer supports the account given here. Revise it.]**"
+  if (!odiag_ready()) {
+    return(paste0("*[The result of the order diagnostic of the projection-predictive ",
+                  "selection will appear here once its files are present.]*"))
+  }
+  # A file without a column the helpers address would stop the render in odiag_ties() or
+  # odiag_runs(), where the design is to print the marker, so the columns are checked first.
+  if (!all(c("step", "candidate", "ce_minus_min") %in% names(odiag_ties_tbl)) ||
+      !all(c("order", "step", "term", "supplied_rank") %in% names(odiag_runs_tbl))) {
+    return(chk)
+  }
+  if (!isTRUE(odiag_consistent())) {
+    return(paste0("**[Check: the two order-diagnostic files describe different searches. ",
+                  "Rerun 08c for both tests.]**"))
+  }
+  t <- odiag_ties(); r <- odiag_runs(); keys <- names(.odiag_models)
+  fol <- vapply(keys, function(k) isTRUE(odiag_follows(k)), logical(1))
+  dep <- keys[!fol]
+  dep_ok <- vapply(dep, function(k) {
+    rk <- r[r$key == k, , drop = FALSE]
+    !any(rk$follows) && length(unique(rk$ranking)) == nrow(rk)
+  }, logical(1))
+  orders_ok <- all(vapply(keys, function(k) {
+    o <- r$order[r$key == k]
+    length(o) == 3L && setequal(o, c("formula", "reversed", "permuted"))
+  }, logical(1)))
+  at_tied_step <- all(r$first_step == t$step[match(r$key, t$key)])
+  grp_first <- all(pmax(r$step_intercept, r$step_slope) < r$first_step)
+  # all() over a missing or NaN difference is NA, and if (NA) would stop the render where
+  # the design is to print the marker, hence the finiteness test before the tolerance.
+  within_tol <- all(is.finite(t$max_rel_diff)) && all(t$max_rel_diff <= 1e-12)
+  if (!within_tol || !isTRUE(at_tied_step) || !isTRUE(grp_first) ||
+      !orders_ok || !all(dep_ok) || !isTRUE(odiag_first_listed())) {
+    return(chk)
+  }
+  lab <- function(ks) {
+    x <- unname(.odiag_labels[ks])
+    if (length(x) == 1L) x else paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
+  }
+  searches <- function(ks) if (length(ks) == 1L) "search" else "searches"
+  verdicts <- c(
+    if (any(fol)) sprintf(paste0("the %s %s admitted the individual-difference predictors in ",
+                                 "exactly the order listed, in every run"),
+                          lab(keys[fol]), searches(keys[fol])),
+    if (length(dep)) sprintf("the %s %s departed from %s, differently in each run",
+                             lab(dep), searches(dep),
+                             if (any(fol)) "that order" else "the order listed"))
+  paste0(
+    "A diagnostic (`08c_projpred_order_diagnostic.R`) tested whether the order in which the ",
+    "forward search admits the individual-difference predictors carries information. Just before ",
+    "the search first admitted one of them, its submodel held the by-participant intercept and ",
+    "session slope, and the diagnostic added each candidate to that submodel in turn. ",
+    sprintf(paste0("The %s candidates of the pooled raw-band model, the %s of the ",
+                   "gender-agreement model and the %s of the aperiodic model gave %s"),
+            odiag_n_cand("pooled"), odiag_n_cand("gender"), odiag_n_cand("aperiodic"),
+            # Exact ties in the run of 17 and 18 October 2026. In those of 4 and 5 and of
+            # 23 and 24 October the gender-agreement criterion differed in the sixteenth digit.
+            if (identical(odiag_rel_diff(), "0")) {
+              "exactly the same value of the criterion the search minimises. "
+            } else {
+              paste0("the same value of the criterion the search minimises, to within ",
+                     "rounding error (largest relative difference ", odiag_rel_diff(), "). ")
+            }),
+    "In the projection, the by-participant intercept can absorb any predictor that is constant ",
+    "within a participant, and the by-participant slope can absorb that predictor's interaction ",
+    "with session. The full-data search was then re-run with the candidates listed in formula ",
+    "order, in reverse and in a seeded permutation. ",
+    sub("^t", "T", paste(verdicts, collapse = ", whereas ")), ". ",
+    "The order of entry is therefore set by the order of listing",
+    if (length(dep)) " and by rounding error" else "",
+    ", so neither it nor the suggested submodel size, which depends on it, is reported.")
+}
+# The marker for the article's pointer to S5, which says in typed words that S5 explains why
+# no ranking is reported, so that the pointer cannot outlive a rerun that leaves S5 without
+# that explanation. It is empty while S5 prints its paragraph and prints a Check marker when
+# S5 does. While the files are absent it prints a pending marker, because the article's
+# sentence would otherwise stand with no artefact behind it, unmarked, while S5 shows its own
+# placeholder.
+odiag_flag <- function() {
+  if (!odiag_ready()) return(" *[pending the order diagnostic, supplement S5]*")
+  if (startsWith(odiag_sentence(), "**[Check"))
+    " **[Check: the order diagnostic in supplement S5 no longer supports this sentence.]**" else ""
+}
+
 # aperiodic-vs-raw PSIS-LOO within a stratum: the elpd difference (aperiodic - raw),
 # its SE, or the preferred-model verdict. Reads _aperiodic_loo_compare.csv.
 aper_loo <- function(stratum_, what = c("verdict", "elpd", "se")) {
@@ -414,6 +1279,14 @@ aper_kf_tie <- function() {
   if (!aper_kf_ready()) return(NA)
   all(abs(aper_kf_tbl$elpd_diff_aperiodic_minus_raw) <= 2 * aper_kf_tbl$se_diff)
 }
+# Guard on the Discussion's typed reading of that comparison, that neither characterisation
+# predicted a held-out learner's trajectory detectably better. It returns "" while both
+# strata are ties and a marker once a rerun separates them. Before the artefact exists it
+# returns "", because the Results then print their pending sentence in its place.
+aper_kf_tie_guard <- function() {
+  if (!aper_kf_ready() || isTRUE(aper_kf_tie())) return("")
+  " **[Check: the participant-grouped comparison now separates the two characterisations in at least one stratum. Revise this sentence.]**"
+}
 # The sentence reporting the grouped comparison. Emitted only once the artefact exists, so
 # the paragraph reads correctly before the job has run and does not have to be remembered
 # and edited afterwards.
@@ -427,24 +1300,35 @@ aper_kf_sentence <- function() {
     sprintf(paste0(
       "\n\nWe then ran the participant-grouped comparison directly, refitting both models on",
       " the common sample under the %s-fold participant-blocked scheme described in the",
-      " Method. The aperiodic-minus-raw difference was %s in the pooled stratum and %s for",
+      " Method. The aperiodic-minus-raw difference was $%s$ in the pooled stratum and $%s$ for",
       " gender agreement."),
       aper_kf("pooled", "k"), aper_kf("pooled", "elpd"), aper_kf("gender", "elpd")),
     sprintf(paste0(
       " These are reported with standard errors clustered on participants (%s and %s),",
-      " which exceed the naive independent-observation standard errors by factors of %s",
-      " and %s, since the pointwise contributions are dependent within a participant."),
+      " which exceed the naive independent-observation standard errors (%s and %s) by",
+      " factors of %s and %s, since the pointwise contributions are dependent within a",
+      " participant."),
       aper_kf("pooled", "se"), aper_kf("gender", "se"),
+      aper_kf("pooled", "se_naive"), aper_kf("gender", "se_naive"),
       aper_kf("pooled", "inflation"), aper_kf("gender", "inflation")),
     if (tie) {
+      # The sign clause is read from the artefact: it was typed as "both differences favour
+      # the raw bands" and became false when the seeded rerun put the gender difference on
+      # the aperiodic side.
+      .kf_sign <- sign(suppressWarnings(as.numeric(aper_kf_tbl$elpd_diff_aperiodic_minus_raw[
+        match(c("pooled", "gender"), aper_kf_tbl$stratum)])))
+      .kf_dir <- if (all(.kf_sign < 0)) "although both differences favour the raw bands in direction"
+                 else if (all(.kf_sign > 0)) "although both differences favour the aperiodic parameterisation in direction"
+                 else "as the two differences point in opposite directions"
+      # The decisive threshold already says that the tie is not equivalence, which the
+      # PSIS-LOO paragraph and the Discussion also say, so no third caveat follows it.
       sprintf(paste0(
         " Neither difference reaches twice its clustered standard error, so neither",
         " characterisation predicts a held-out participant's trajectory detectably better",
-        " than the other, and although both differences favour the raw bands in direction",
-        " we draw no conclusion from the sign. At these standard errors only a difference",
+        " than the other, and, ", .kf_dir,
+        ", we draw no conclusion from the sign. At these standard errors, only a difference",
         " beyond about %s nats in the pooled stratum and %s for gender agreement would be",
-        " read as decisive, so this tie bounds the comparison without establishing",
-        " equivalence."),
+        " read as decisive."),
         apa_num(2 * abs(as.numeric(aper_kf_tbl$se_diff[aper_kf_tbl$stratum == "pooled"][1])), digits = 0),
         apa_num(2 * abs(as.numeric(aper_kf_tbl$se_diff[aper_kf_tbl$stratum == "gender"][1])), digits = 0))
     } else {
@@ -474,7 +1358,11 @@ prior_ci_widening <- function(tbl = sens_tbl) {
 
 # Prior-sensitivity inline reporter: an effect's posterior median and interval under
 # the weakly-informative ("weak") or the informative ("inf") prior, read from
-# _prior_sensitivity.csv rather than transcribed.
+# _prior_sensitivity.csv rather than transcribed. The Results print only the weak-prior
+# estimate of the individual alpha frequency and refer back to the regularising one, reported
+# in full a paragraph earlier. Printed side by side at a shared precision, the regularising
+# estimate took a different number of decimals from that report, so the same estimate
+# appeared at two precisions.
 sens_effect <- function(model_id, term, which = c("weak", "inf")) {
   which <- match.arg(which)
   if (is.null(sens_tbl)) return("*[pending sensitivity run]*")
@@ -487,6 +1375,124 @@ sens_effect <- function(model_id, term, which = c("weak", "inf")) {
   sprintf("$b = %s$, 95%% CrI $[%s, %s]$",
           apa_num(med, digits = d), apa_num(lo, digits = d), apa_num(hi, digits = d))
 }
+# How an effect's estimate under the weakly informative prior compares with its estimate
+# under the regularising prior, as the word the prior-sensitivity sentences print: "larger"
+# or "smaller" in magnitude, or "about the same" when the two medians lie within 0.005 of
+# each other on the logit scale. Typed as "larger", the comparison would outlive a refit that
+# reversed it, as the typed "excluded zero" did (see sens_zero()). An estimate that changes
+# sign between the priors prints a marker, because neither word describes it.
+sens_cmp <- function(model_id, term) {
+  if (is.null(sens_tbl)) return("*[pending sensitivity run]*")
+  r <- sens_tbl[sens_tbl$model == model_id & sens_tbl$parameter == term, , drop = FALSE]
+  if (nrow(r) != 1) return("NN")
+  w <- r$median_weak; i <- r$median_inf
+  if (!is.finite(w) || !is.finite(i)) return("NN")
+  if (abs(w - i) < 0.005) return("about the same")
+  if (w * i < 0) return("**[Check: this estimate changes sign between the two priors]**")
+  if (abs(w) > abs(i)) "larger" else "smaller"
+}
+# Guard on the typed verdict that no resting-state predictor was credible under either prior.
+# It returns "" while every resting-state coefficient of the sensitivity table, main effect
+# and interaction with session in both strata, has an interval that includes zero under both
+# priors, and a marker once one does not. Silent before the sensitivity run, when the same
+# paragraph prints its pending markers.
+sens_rs_guard <- function() {
+  if (is.null(sens_tbl)) return("")
+  rs <- paste0("z_", LES_P2_RS_MEASURES)
+  r <- sens_tbl[sens_tbl$parameter %in% c(rs, paste0("z_session_time:", rs)), , drop = FALSE]
+  excl <- function(lo, hi) is.finite(lo) & is.finite(hi) & (lo > 0 | hi < 0)
+  if (nrow(r) && !any(excl(r$ci_low_inf, r$ci_high_inf) | excl(r$ci_low_weak, r$ci_high_weak)))
+    return("")
+  " **[Check: a resting-state predictor is now credible under one of the priors, or missing from the sensitivity table. Revise this sentence.]**"
+}
+# Guard on "the regularising priors on the resting-state bands tightened their intervals". It
+# returns "" while every resting-state row of the sensitivity table, main effect and
+# interaction with session in both strata, has a narrower interval under the regularising
+# prior than under the weakly informative one, and a marker otherwise, because the sentence
+# states it for all of them. Silent before the sensitivity run.
+sens_tighten_guard <- function() {
+  if (is.null(sens_tbl)) return("")
+  rs <- paste0("z_", LES_P2_RS_MEASURES)
+  r <- sens_tbl[sens_tbl$parameter %in% c(rs, paste0("z_session_time:", rs)), , drop = FALSE]
+  if (nrow(r) && all(is.finite(r$ci_width_inf) & is.finite(r$ci_width_weak) &
+                     r$ci_width_inf < r$ci_width_weak)) return("")
+  " **[Check: the regularising priors no longer tighten every resting-state interval. Revise this sentence.]**"
+}
+# Guard on the verdict that the level-not-rate asymmetry does not depend on the prior, which
+# closes the prior-sensitivity paragraph and recurs in the Discussion. It returns "" while
+# working memory's gender-agreement main effect excludes zero under the weakly informative
+# prior and none of the 18 predictor-by-session interactions of the two sensitivity models,
+# nine predictors in each stratum, does, and a marker otherwise, because either change would
+# leave the verdict standing over numbers that no longer carry it. The verdict covers all 18,
+# so a rate row that is missing, duplicated or without a finite bound also gives the marker.
+# Silent before the sensitivity run, when the paragraph prints its pending markers.
+sens_asym_guard <- function() {
+  if (is.null(sens_tbl)) return("")
+  models <- unname(LES_P2_MODELS[c("predictive", "predictive_gender")])
+  rate <- paste0("z_session_time:", c(LES_P2_COG_PREDICTORS, paste0("z_", LES_P2_RS_MEASURES)))
+  r <- sens_tbl[sens_tbl$model %in% models & sens_tbl$parameter %in% rate, , drop = FALSE]
+  complete <- nrow(r) == length(models) * length(rate) &&
+    !anyDuplicated(paste(r$model, r$parameter)) &&
+    all(is.finite(r$ci_low_weak) & is.finite(r$ci_high_weak))
+  rate_ok  <- complete && !any(r$ci_low_weak > 0 | r$ci_high_weak < 0)
+  level_ok <- identical(sens_zero(LES_P2_MODELS[["predictive_gender"]], "z_digit_span"),
+                        "excluded zero")
+  if (rate_ok && level_ok) return("")
+  " **[Check: under the weakly informative priors the level-not-rate asymmetry no longer holds as this sentence states. Revise it.]**"
+}
+# The Discussion's reading of how one effect responds to the prior, emitted from the
+# sensitivity table: whether its interval included zero under each prior, how the estimate
+# moved under the weakly informative prior, and which of the two estimates that makes the
+# conservative one. It replaced the typed "prior-sensitive", whose basis, an interval that
+# excluded zero under one prior only, did not survive the refits of 16 to 18 September.
+sens_relax_sentence <- function(model_id, term) {
+  if (is.null(sens_tbl)) {
+    return("*[How this estimate responds to the prior will appear here after the sensitivity run.]*")
+  }
+  r <- sens_tbl[sens_tbl$model == model_id & sens_tbl$parameter == term, , drop = FALSE]
+  if (nrow(r) != 1) return("NN")
+  excl <- function(w) {
+    lo <- r[[paste0("ci_low_", w)]]; hi <- r[[paste0("ci_high_", w)]]
+    if (!is.finite(lo) || !is.finite(hi)) NA else lo > 0 || hi < 0
+  }
+  weak <- excl("weak"); inf <- excl("inf")
+  if (is.na(weak) || is.na(inf)) return("NN")
+  zero <- if (weak == inf) {
+    paste(if (weak) "excluded" else "included", "zero under both priors")
+  } else {
+    paste("excluded zero under the", if (weak) "weakly informative" else "regularising",
+          "prior only")
+  }
+  cmp <- sens_cmp(model_id, term)
+  so <- switch(cmp,
+    larger           = ", so the regularised estimate is the conservative one",
+    smaller          = ", so the regularised estimate is the larger of the two",
+    `about the same` = ", so the choice between the two priors makes little difference to it",
+    "")
+  paste0("The present estimate's interval ", zero, ", and the estimate itself was ", cmp,
+         " under the weakly informative prior", so, ".")
+}
+# Whether an effect's 95% interval under the weakly informative prior excludes zero, as the
+# prior-sensitivity paragraph states it. With shift = TRUE the clause also says whether that
+# is a change from the regularising prior ("then excluded zero") or not ("still included
+# zero"). Typed as "excluded zero", the clause outlived the refits of 16 to 18 September,
+# after which both intervals it described reached just past zero.
+sens_zero <- function(model_id, term, shift = FALSE) {
+  if (is.null(sens_tbl)) return("*[pending sensitivity run]*")
+  r <- sens_tbl[sens_tbl$model == model_id & sens_tbl$parameter == term, , drop = FALSE]
+  if (nrow(r) != 1) return("NN")
+  excl <- function(w) {
+    lo <- r[[paste0("ci_low_", w)]]; hi <- r[[paste0("ci_high_", w)]]
+    if (!is.finite(lo) || !is.finite(hi)) NA else lo > 0 || hi < 0
+  }
+  weak <- excl("weak")
+  if (is.na(weak)) return("NN")
+  out <- if (weak) "excluded zero" else "included zero"
+  if (!shift) return(out)
+  inf <- excl("inf")
+  if (is.na(inf)) return("NN")
+  paste(if (weak == inf) "still" else "then", out)
+}
 # Largest weak-prior probability of direction among the nine predictor-by-session
 # interactions, across both Part A models: the value that shows the attainment-not-rate
 # asymmetry survives flat priors. Deliberately excludes the design terms
@@ -497,26 +1503,14 @@ sens_max_rate_pd <- function() {
                        c("digit_span", "stroop", "asrt", LES_P2_RS_MEASURES))
   r <- sens_tbl[sens_tbl$parameter %in% rate_terms, , drop = FALSE]
   if (!nrow(r)) return("NN")
-  sub("^0", "", formatC(max(r$pd_weak, na.rm = TRUE), format = "f", digits = 2))
-}
-
-.pretty_term <- function(x) {
-  x |>
-    gsub("^b_", "", x = _) |>
-    gsub("z_session_time", "Session", x = _) |>
-    gsub("z_digit_span", "Working memory", x = _) |>
-    gsub("z_stroop", "Inhibitory control", x = _) |>
-    gsub("z_asrt", "Statistical learning", x = _) |>
-    gsub("z_iaf", "IAF", x = _) |>
-    gsub("z_alpha", "Alpha", x = _) |> gsub("z_theta", "Theta", x = _) |>
-    gsub("z_beta", "Beta", x = _) |> gsub("z_delta", "Delta", x = _) |> gsub("z_gamma", "Gamma", x = _) |>
-    gsub("grammatical_property", "Property:", x = _) |>
-    gsub(":", " × ", x = _)
+  # The whole expression, in the proportion form every other p_d of both papers takes.
+  paste0("$", .pd_math(max(r$pd_weak, na.rm = TRUE)), "$")
 }
 
 # Decimal precision that keeps a credible interval visibly clear of zero. A bound
-# can sit very close to zero without touching it (the working-memory predictor's
-# lower bound is .005), and at a fixed two decimals such an interval prints as though
+# can sit very close to zero without touching it (in the September 2026 fits, the
+# aperiodic model's working-memory lower bound was .005), and at a fixed two decimals such
+# an interval prints as though
 # it reached zero, contradicting the credibility being claimed for it. Widen only
 # where that would happen, capped at four decimals; everything else stays at two.
 # The companion paper's helper applies the same rule with a higher floor (three
@@ -537,36 +1531,282 @@ sens_max_rate_pd <- function() {
   d
 }
 
-# Inline reporter: "b = m, 95% CrI [lo, hi], pd = p%"
+# Inline reporter: "b = m, 95% CrI [lo, hi], pd = .pp", with the pd in the proportion form of
+# .fmt_pd() in _shared/R/06_manuscript_helpers.R (ISSUES.md X6-02).
 report_effect <- function(model_id, term, tbl = post_tbl) {
   if (is.null(tbl)) return("*[pending model fit]*")
   row <- tbl[tbl$model == model_id & tbl$parameter == term, , drop = FALSE]
   if (nrow(row) != 1) return("*[term not found]*")
   d <- .les_digits(row$median, row$ci_low, row$ci_high)
-  sprintf("$b = %s$, 95%% CrI $[%s, %s]$, $p_d %s\\%%$",
+  sprintf("$b = %s$, 95%% CrI $[%s, %s]$, $%s$",
           apa_num(row$median, digits = d), apa_num(row$ci_low, digits = d),
-          apa_num(row$ci_high, digits = d), .fmt_pd_pct(row$pd, math = TRUE))
+          apa_num(row$ci_high, digits = d), .pd_math(row$pd))
 }
 
-# Probability of direction as a percentage to one decimal. A posterior probability is
-# never exactly one, so values that would round to 100.0 print as a bound instead. In
-# maths mode the relation sign is part of the string, so "= 95.7" and "> 99.9" both
-# follow "p_d" without a doubled sign.
-.fmt_pd_pct <- function(pd, math = FALSE) {
-  if (!is.finite(pd)) return(if (math) "= NA" else "NA")
-  if (pd > 0.9995) return(if (math) "> 99.9" else "> 99.9")
-  v <- apa_num(100 * pd, digits = 1)
-  if (math) paste0("= ", v) else v
+# Whether one term's 95% interval excludes zero in one model, as TRUE or FALSE, or NA when
+# the summaries lack the row. The guards and the conditional readings below are built on it.
+.p2_credible <- function(model_id, term) {
+  if (is.null(post_tbl)) return(NA)
+  r <- post_tbl[post_tbl$model == model_id & post_tbl$parameter == term, , drop = FALSE]
+  if (nrow(r) != 1 || !is.finite(r$ci_low) || !is.finite(r$ci_high)) return(NA)
+  r$ci_low > 0 || r$ci_high < 0
 }
 
-# Probability of direction alone, as an inline percentage: for the places where the
+# Guard on a typed verdict that predictors were not credibly associated with accuracy. It
+# returns "" while none of `terms` has an interval that excludes zero in any of `models` (keys
+# of LES_P2_MODELS), and a marker once one has, or once none of the terms can be found. The
+# defaults are the Discussion's summary of Part A, every predictor's main effect except
+# working memory's and every predictor-by-session interaction, in the four reported Part A
+# models. Silent before the summaries exist, when the Results print pending markers in place
+# of every estimate.
+p2_null_guard <- function(models = c("predictive", "predictive_gender", "predictive_aperiodic",
+                                     "predictive_aperiodic_gender"),
+                          terms = NULL) {
+  if (is.null(post_tbl)) return("")
+  if (is.null(terms)) {
+    preds <- c(LES_P2_COG_PREDICTORS,
+               paste0("z_", c(LES_P2_RS_MEASURES, LES_P2_APERIODIC_MEASURES)))
+    terms <- c(setdiff(preds, "z_digit_span"), paste0("z_session_time:", preds))
+  }
+  r <- post_tbl[post_tbl$model %in% unname(LES_P2_MODELS[models]) &
+                  post_tbl$parameter %in% terms, , drop = FALSE]
+  if (nrow(r) && !any(r$ci_low > 0 | r$ci_high < 0, na.rm = TRUE)) return("")
+  " **[Check: a predictor this sentence calls non-credible now has an interval that excludes zero, or is missing from the summaries. Revise it.]**"
+}
+
+# Guard on the typed working-memory verdicts of the Results and the Discussion, credible in
+# the gender-agreement model and positive with an interval that narrowly included zero in the
+# pooled model. It returns "" while the gender-agreement interval excludes zero and the pooled
+# one includes zero with its lower bound within 0.05 of it on the logit scale, and a marker
+# otherwise, so that neither half of the verdict can outlive a refit. Silent before the
+# summaries exist, when the Results print pending markers in place of the estimates.
+p2_wm_guard <- function() {
+  if (is.null(post_tbl)) return("")
+  r <- post_tbl[post_tbl$model == LES_P2_MODELS[["predictive"]] &
+                  post_tbl$parameter == "z_digit_span", , drop = FALSE]
+  narrow <- nrow(r) == 1L && is.finite(r$ci_low) && r$ci_low > -0.05
+  if (isTRUE(.p2_credible(LES_P2_MODELS[["predictive_gender"]], "z_digit_span")) &&
+      isFALSE(.p2_credible(LES_P2_MODELS[["predictive"]], "z_digit_span")) && narrow) return("")
+  " **[Check: working memory's estimates no longer match this sentence, credible for gender agreement and a pooled interval that narrowly includes zero. Revise it.]**"
+}
+
+# Guard on the Discussion's "the one predictor credibly associated with accuracy in the
+# gender-agreement model". It returns "" while working memory's main effect excludes zero
+# there and no other predictor term does, and a marker otherwise, so that the sentence cannot
+# outlive a refit that changes either half of it.
+p2_wm_only_guard <- function() {
+  if (is.null(post_tbl)) return("")
+  wm_ok <- isTRUE(.p2_credible(LES_P2_MODELS[["predictive_gender"]], "z_digit_span"))
+  if (wm_ok && !nzchar(p2_null_guard("predictive_gender"))) return("")
+  " **[Check: working memory is no longer the one predictor credibly associated with accuracy in the gender-agreement model. Revise this sentence.]**"
+}
+
+# Guard on the Results' "The one suggestive signal was the individual alpha frequency" and
+# the Method's "the one suggestive neural result". It returns "" while the gender-agreement
+# model's z_iaf has the highest probability of direction among the resting-state main
+# effects of the two raw-band models (pd .89 on every judgement, against .76 for the next,
+# pooled delta) and its interval still includes zero, and a marker once a refit changes
+# either. The rate interactions are left out: the Results set them apart and interpret none.
+p2_iaf_top_guard <- function() {
+  if (is.null(post_tbl)) return("")
+  ids <- unname(LES_P2_MODELS[c("predictive", "predictive_gender")])
+  rs  <- paste0("z_", c("delta", "theta", "alpha", "beta", "gamma", "iaf"))
+  r   <- post_tbl[post_tbl$model %in% ids & post_tbl$parameter %in% rs & is.finite(post_tbl$pd), ,
+                  drop = FALSE]
+  top <- r[which.max(r$pd), , drop = FALSE]
+  if (nrow(top) == 1L && top$parameter == "z_iaf" &&
+      top$model == LES_P2_MODELS[["predictive_gender"]] &&
+      !(top$ci_low > 0 | top$ci_high < 0)) return("")
+  " **[Check: the individual alpha frequency is no longer the strongest resting-state main effect, or its interval now excludes zero. Revise this sentence and the Method's \"one suggestive neural result\".]**"
+}
+
+# Guard on the sentences in the Results and the Discussion that name the two
+# predictor-by-session interactions nearest credibility, chosen by their probability of
+# direction across the four reported Part A models. It returns "" while those two still have
+# the highest probabilities of direction, in either order, and a marker once a refit changes
+# the pair. `expected` gives each as "model key|term". On every judgement (the fits of 21
+# October 2026) the pair is delta by session in the gender-agreement model (pd .96) and
+# adjusted alpha by session in its aperiodic refit (.94), with the pooled Stroop-by-session
+# term next (.93); on the screened trials it was the two statistical-learning terms.
+p2_rate_top_guard <- function(expected = c("predictive_gender|z_session_time:z_delta",
+                                           "predictive_aperiodic_gender|z_session_time:z_alpha_adj")) {
+  if (is.null(post_tbl)) return("")
+  keys <- c("predictive", "predictive_gender", "predictive_aperiodic", "predictive_aperiodic_gender")
+  ids <- unname(LES_P2_MODELS[keys])
+  r <- post_tbl[post_tbl$model %in% ids & grepl("^z_session_time:z_", post_tbl$parameter) &
+                  is.finite(post_tbl$pd), , drop = FALSE]
+  r <- r[order(-r$pd), , drop = FALSE]
+  top <- paste0(keys[match(r$model, ids)], "|", r$parameter)[seq_along(expected)]
+  if (setequal(top, expected)) return("")
+  " **[Check: the two predictor-by-session interactions nearest credibility are no longer the two named here. Revise this sentence.]**"
+}
+
+# The signal-detection refits of Part A (LES_P2_SDT=1, model tag "_sdt"), fitted in both
+# strata. With each trial's grammaticality coded +0.5/-0.5 and crossed with every term, a
+# term without it is on the scale of half the difference between the logits of the hit and
+# false-alarm rates, and its twin with grammaticality is on the scale of response bias,
+# logit H + logit FA, positive towards answering "grammatical". The algebra is in the header
+# of scripts/04_fit_brms_predictors.R and the Method states the scale. The Discussion reports
+# working memory's terms, the predictor the paper's argument rests on, in both strata, and
+# prints a marker until 06 has pooled both fits.
+.p2_sdt_ids <- c(pooled = les_p2_model_id("predictive", "_sdt"),
+                 gender = les_p2_model_id("predictive_gender", "_sdt"))
+
+# The prior record of every pooled model (brms::prior_summary() rows, written by step 06),
+# with the columns prior, class, coef, group, resp, dpar, nlpar, lb, ub, tag, source and
+# model. The drift test below reads it, and so does the article's prior-spec-check chunk,
+# which compares the fitted priors with supplement S6.
+prior_spec_tbl <- .read_csv_if(paper2_results("_prior_specification.csv"))
+
+# Whether each signal-detection refit has the by-participant grammaticality-by-session slope,
+# as TRUE or FALSE, or NA when its prior record is missing or incomplete. Without that slope,
+# each learner's own drift in bias falls to the between-participant
+# predictor-by-session-by-grammaticality terms. In the first fits (HTC 8976036, 4 October
+# 2026), which lack it, 7 of those 18 terms excluded zero, against none of the 18
+# predictor-by-session terms, whose drift the by-participant session slope absorbs. Commit
+# d55790d (8 October 2026) added the slope to the formula, and in its refit (HTC 9016531,
+# 11 October 2026) none of the 18 excluded zero. The test reads the fitted
+# structure itself. brms lists the slope's standard deviation as an sd row with coef
+# "z_session_time:recoded_grammaticality" under participant_lab_ID, which the formula of
+# d55790d produces and the first fits lack. It replaced a test of the fit date, which a fit
+# run after that day from a stale formula would have passed. A record with no by-participant
+# sd row at all is incomplete and gives NA.
+.p2_sdt_has_slope <- function(tbl = prior_spec_tbl) {
+  vapply(.p2_sdt_ids, function(id) {
+    if (is.null(tbl) || !all(c("model", "class", "coef", "group") %in% names(tbl))) return(NA)
+    m  <- tbl[tbl$model %in% id, , drop = FALSE]
+    sd <- m$class %in% "sd" & m$group %in% "participant_lab_ID"
+    if (!any(sd)) return(NA)
+    any(sd & m$coef %in% "z_session_time:recoded_grammaticality")
+  }, logical(1))
+}
+# TRUE once both signal-detection refits have the slope, FALSE while either lacks it, and NA
+# when a prior record cannot tell.
+p2_sdt_drift_ok <- function() all(.p2_sdt_has_slope())
+
+# The Method's sentence on the refits' by-participant terms, read from the same fitted
+# structure as the gate above, so that the Method describes whichever refit is in results/:
+# the first fits add a grammaticality slope to the primary models' intercept and session
+# slope, and the refit of d55790d also its interaction with session. Mixed or unreadable
+# records print a marker, since one sentence cannot then describe both refits.
+p2_sdt_re_sentence <- function() {
+  has <- .p2_sdt_has_slope()
+  lead <- " The refits keep the primary models' by-participant intercept and session slope and add "
+  if (anyNA(has) || length(unique(has)) != 1L) {
+    return(" *[Pending: the records that give the refits' by-participant structure]*")
+  }
+  if (all(has)) {
+    paste0(lead, "by-participant slopes for grammaticality and for its interaction with session.")
+  } else {
+    paste0(lead, "a by-participant grammaticality slope.")
+  }
+}
+
+# The refits' terms for a predictor's association with the change in bias over training
+# (predictor by session by grammaticality), counted for the Discussion: how many there are
+# across both refits, how many each refit has, and how many have an interval that excludes
+# zero. NULL before both refits are in the summaries.
+.p2_sdt_drift_counts <- function() {
+  if (is.null(post_tbl)) return(NULL)
+  r <- post_tbl[post_tbl$model %in% .p2_sdt_ids &
+                  grepl("^recoded_grammaticality:z_session_time:z_", post_tbl$parameter), ,
+                drop = FALSE]
+  per <- table(factor(r$model, levels = .p2_sdt_ids))
+  if (any(per == 0L)) return(NULL)
+  list(n = nrow(r), per = unique(as.integer(per)),
+       excl = sum(r$ci_low > 0 | r$ci_high < 0, na.rm = TRUE))
+}
+# The sentence on those terms, for a pair of refits that both have the matching slope. It
+# states their null while no interval excludes zero, and otherwise gives the count with a
+# marker, because a credible drift term would need to be named and read.
+.p2_sdt_drift_sentence <- function() {
+  k <- .p2_sdt_drift_counts()
+  if (is.null(k)) return(" *[Pending: the refits' bias-drift terms]*")
+  each <- if (length(k$per) == 1L) paste0(", ", .odiag_word(k$per), " in each refit,") else ""
+  if (k$excl == 0L) {
+    return(paste0(" None of the ", k$n, " terms for a predictor's association with the change ",
+                  "in bias over training", each, " had an interval that excluded zero."))
+  }
+  paste0(" Of the ", k$n, " terms for a predictor's association with the change in bias over ",
+         "training", if (nzchar(each)) each else ",", " ", .odiag_word(k$excl),
+         " had an interval that excluded zero.",
+         " **[Check: name and interpret the bias-drift terms whose intervals exclude zero.]**")
+}
+
+# The Discussion's sentences on the refits. They give working memory's sensitivity and bias
+# terms in both strata and do not read them; that reading is the author's to write. The terms
+# for the change in bias over training are declared uninterpreted for each refit that lacks
+# the slope, with the reason, and reported for a pair of refits that both have it. A missing
+# or incomplete prior record prints a pending marker.
+p2_sdt_sentence <- function() {
+  ids <- .p2_sdt_ids
+  if (is.null(post_tbl) || !all(ids %in% post_tbl$model)) {
+    return(paste0("*[The results of the refits that separate the two will appear here once ",
+                  "both have been fitted and pooled.]*"))
+  }
+  wm <- "z_digit_span"; bias <- "recoded_grammaticality:z_digit_span"
+  lab <- c(pooled = "pooled", gender = "gender-agreement")
+  why <- "without which such terms are estimated too confidently [@barr2013]."
+  has <- .p2_sdt_has_slope()
+  drift <- if (anyNA(has)) {
+    " *[Pending: the records that say whether the refits' bias-drift terms can be interpreted]*"
+  } else if (isTRUE(p2_sdt_drift_ok())) {
+    .p2_sdt_drift_sentence()
+  } else if (!any(has)) {
+    paste0(" The refits' terms for the change in bias over training are not interpreted, ",
+           "because neither refit has the matching by-participant slope, ", why)
+  } else {
+    paste0(" The ", lab[[names(has)[!has]]], " refit's terms for the change in bias over ",
+           "training are not interpreted, because it lacks the matching by-participant slope, ",
+           why, " *[Pending: report the ", lab[[names(has)[has]]],
+           " refit's bias-drift terms]*")
+  }
+  paste0(
+    "Refits of the pooled and gender-agreement models in signal-detection form separate the ",
+    "two (see Method). Their working-memory sensitivity terms ",
+    "were ", report_effect(ids[["pooled"]], wm), " in the pooled refit and ",
+    report_effect(ids[["gender"]], wm), " in the gender-agreement refit. Their working-memory ",
+    "bias terms were ", report_effect(ids[["pooled"]], bias), " in the pooled refit and ",
+    report_effect(ids[["gender"]], bias), " in the gender-agreement refit.",
+    .p2_sdt_wm_reading(), drift)
+}
+
+# The reading of working memory's signal-detection terms, decided on 17 October 2026 (the
+# author asked for it to be decided). It holds while both sensitivity terms are positive,
+# at least one of them credibly, and both bias intervals include zero. The bias intervals
+# are wide, so the sentence does not claim that working memory is unrelated to response
+# bias. It gives way to a marker when the estimates no longer fit it, as after a refit.
+.p2_sdt_wm_reading <- function() {
+  ids <- .p2_sdt_ids
+  wm <- "z_digit_span"; bias <- "recoded_grammaticality:z_digit_span"
+  med <- function(id, term) {
+    r <- post_tbl[post_tbl$model == id & post_tbl$parameter == term, , drop = FALSE]
+    if (nrow(r) == 1L) r$median else NA_real_
+  }
+  sens_pos <- vapply(ids, med, numeric(1), term = wm) > 0
+  sens_cred <- vapply(ids, function(id) isTRUE(.p2_credible(id, wm)), logical(1))
+  bias_cred <- vapply(ids, function(id) .p2_credible(id, bias), logical(1))
+  if (!isTRUE(all(sens_pos)) || !any(sens_cred) || !identical(unname(bias_cred), c(FALSE, FALSE))) {
+    return(paste0(" **[Check: working memory's signal-detection terms no longer show positive ",
+                  "sensitivity with bias intervals that include zero. Revise the reading.]**"))
+  }
+  where <- if (all(sens_cred)) "credibly positive in both refits" else
+    paste0("positive in both refits, credibly so in the ",
+           c(pooled = "pooled", gender = "gender-agreement")[[names(ids)[sens_cred]]], " refit")
+  paste0(" On these estimates, working memory relates to how well learners told grammatical ",
+         "from ungrammatical sentences apart. Its sensitivity terms were ", where,
+         ", whereas both of its bias terms had intervals that included zero, although those ",
+         "intervals are too wide to rule out a smaller association with response bias.")
+}
+
+# Probability of direction alone, as an inline proportion (.fmt_pd()): for the places where the
 # prose refers back to an effect already reported in full, so the pd cannot silently
 # go stale on a refit.
 pd_of <- function(model_id, term, tbl = post_tbl) {
   if (is.null(tbl)) return("NN")
   row <- tbl[tbl$model == model_id & tbl$parameter == term, , drop = FALSE]
   if (nrow(row) != 1 || is.na(row$pd)) return("NN")
-  .fmt_pd_pct(row$pd)
+  .fmt_pd(row$pd)
 }
 
 # The minimum age, read from the participant table, for the one sentence that names it.
@@ -612,17 +1852,26 @@ contrast_sentence <- function() {
 # been pooled, so the polarity confound is quantified and not only named.
 .signaligned_id <- les_p2_model_id("cog_prepost_joint", "_signaligned")
 signaligned_ready <- function() !is.null(post_tbl) && any(post_tbl$model == .signaligned_id)
-signaligned_sentence <- function() {
-  if (!signaligned_ready()) return("*[sign-aligned joint refit pending]*")
-  term <- "session_prepost:measurestroop_interference"
+# How far the Stroop contrast's probability of direction falls once the polarity is aligned
+# (the joint model's minus the sign-aligned refit's), NA while either row is missing.
+.signaligned_gap <- function() {
+  term <- paste0("session_prepost:measure", LES_P2_COG_INDICES[["stroop"]])
   .pd <- function(m) { r <- post_tbl[post_tbl$model == m & post_tbl$parameter == term, ]
     if (nrow(r) == 1) r$pd else NA_real_ }
+  .pd(LES_P2_MODELS[["cog_prepost_joint"]]) - .pd(.signaligned_id)
+}
+signaligned_sentence <- function() {
+  if (!signaligned_ready()) return("*[sign-aligned joint refit pending]*")
+  term <- paste0("session_prepost:measure", LES_P2_COG_INDICES[["stroop"]])
   # The interpretive clause is emitted only while the artefacts support it: a Stroop
   # contrast whose probability of direction falls by more than a tenth once the polarity is
   # aligned owed that much of its separation to the polarity opposition.
-  gap <- .pd(LES_P2_MODELS[["cog_prepost_joint"]]) - .pd(.signaligned_id)
-  clause <- if (is.finite(gap) && gap > 0.10)
-    ", so much of the separation in the reported Stroop contrast reflects the polarity opposition" else ""
+  gap <- .signaligned_gap()
+  clause <- if (is.finite(gap) && gap > 0.10) {
+    ", so much of the separation in the reported Stroop contrast reflects the polarity opposition"
+  } else if (is.finite(gap) && gap < -0.02) {
+    ", so the polarity opposition does not account for the separation in the reported Stroop contrast, which grows once it is removed"
+  } else ""
   sprintf(paste0(
     "Refitting the joint model with the Stroop index reversed before standardisation, so ",
     "that a positive change means improvement on all three indices, gives a digit-span ",
@@ -632,4 +1881,39 @@ signaligned_sentence <- function() {
     report_effect(.signaligned_id, "session_prepost"),
     report_effect(.signaligned_id, term),
     report_effect(.signaligned_id, "session_prepost:measureasrt_learning"), clause)
+}
+# Guard on the Discussion's typed "lowered", the fall in the Stroop contrast's probability of
+# direction once the polarity is aligned, on which the Discussion rests its reading of that
+# contrast as the weaker evidence (ISSUES.md G15-04). It holds the Discussion to the rule
+# signaligned_sentence() applies to the Results, returning "" while the fall is more than a
+# tenth and a marker otherwise, so that the two sections cannot draw different conclusions
+# from one refit. Silent while the refit is absent, when the sentence prints "NN" for its
+# probability.
+signaligned_guard <- function() {
+  if (!signaligned_ready()) return("")
+  gap <- .signaligned_gap()
+  if (is.finite(gap) && gap > 0.10) return("")
+  paste0(" **[Check: aligning the Stroop polarity no longer lowers this contrast's probability ",
+         "of direction by more than a tenth. Revise this sentence.]**")
+}
+# The Discussion's sentence on the digit-span-versus-Stroop contrast, computed from the
+# sign-aligned refit since the Stroop screen of 17 October 2026 reversed the direction of
+# the change: before it, alignment lowered the contrast's probability of direction, and
+# after it, alignment raises it. Either way the index's low reliability weakens it as a
+# comparator, which the sentence keeps.
+signaligned_disc_sentence <- function() {
+  term <- paste0("session_prepost:measure", LES_P2_COG_INDICES[["stroop"]])
+  a <- pd_of(LES_P2_MODELS[["cog_prepost_joint"]], term); b <- pd_of(.signaligned_id, term)
+  gap <- if (signaligned_ready()) .signaligned_gap() else NA_real_
+  if (!is.finite(gap)) return(" *[The sign-aligned comparison will appear here once its refit is pooled.]*")
+  if (gap > 0.10) {
+    return(sprintf(paste0(" The digit-span-versus-Stroop contrast is weaker evidence, since aligning ",
+                          "the Stroop polarity lowered its probability of direction from %s to %s ",
+                          "(see Results) and the index's low reliability in any case weakens it as ",
+                          "a comparator."), a, b))
+  }
+  sprintf(paste0(" The digit-span-versus-Stroop contrast is weaker evidence, since the Stroop ",
+                 "index's low reliability weakens it as a comparator, although aligning its ",
+                 "polarity %s the contrast's probability of direction (from %s to %s; see Results)."),
+          if (gap < -0.02) "raised" else "barely moved", a, b)
 }

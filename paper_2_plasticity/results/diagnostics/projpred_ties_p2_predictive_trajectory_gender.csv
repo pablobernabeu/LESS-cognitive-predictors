@@ -1,0 +1,10 @@
+"model","step","candidate","ce","ce_minus_min","rel_diff"
+"p2_predictive_trajectory_gender",4,"z_digit_span",-9.79157358961718,0,0
+"p2_predictive_trajectory_gender",4,"z_stroop",-9.79157358961718,0,0
+"p2_predictive_trajectory_gender",4,"z_asrt",-9.79157358961718,0,0
+"p2_predictive_trajectory_gender",4,"z_alpha",-9.79157358961718,1.77635683940025e-15,1.81416891079067e-16
+"p2_predictive_trajectory_gender",4,"z_theta",-9.79157358961718,1.77635683940025e-15,1.81416891079067e-16
+"p2_predictive_trajectory_gender",4,"z_beta",-9.79157358961718,1.77635683940025e-15,1.81416891079067e-16
+"p2_predictive_trajectory_gender",4,"z_delta",-9.79157358961718,1.77635683940025e-15,1.81416891079067e-16
+"p2_predictive_trajectory_gender",4,"z_gamma",-9.79157358961718,0,0
+"p2_predictive_trajectory_gender",4,"z_iaf",-9.79157358961718,1.77635683940025e-15,1.81416891079067e-16

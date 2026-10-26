@@ -29,6 +29,31 @@ author:
     affiliations:
       - ref: clabl
   - name: Gabriella Silva
+    orcid: 0000-0002-5349-7036
+    affiliations:
+      - ref: nebrija
+  - name: My Ngoc Giang Hoang
+    affiliations:
+      - ref: clabl
+  - name: Vincent DeLuca
+    orcid: 0000-0002-2275-209X
+    affiliations:
+      - ref: clabl
+  - name: Jason Rothman
+    orcid: 0009-0003-3936-6384
+    affiliations:
+      - id: nebrija
+        name: Nebrija University
+        department: Nebrija Research Center in Cognition (CINC)
+        city: Madrid
+        country: Spain
+      - id: lancaster
+        name: Lancaster University
+        department: Department of Linguistics and English Language
+        city: Lancaster
+        country: United Kingdom
+      - ref: clabl
+  - name: Iva Ivanova
     affiliations:
       - id: utep
         name: University of Texas at El Paso
@@ -36,30 +61,6 @@ author:
         city: El Paso
         region: Texas
         country: United States
-  - name: My Ngoc Giang Hoang
-    affiliations:
-      - ref: clabl
-  - name: Vincent F. DeLuca
-    orcid: 0000-0002-2275-209X
-    affiliations:
-      - ref: clabl
-  - name: Jason Rothman
-    orcid: 0009-0003-3936-6384
-    affiliations:
-      - id: lancaster
-        name: Lancaster University
-        department: Department of Linguistics and English Language
-        city: Lancaster
-        country: United Kingdom
-      - ref: clabl
-      - id: nebrija
-        name: Nebrija University
-        department: Nebrija Research Center in Cognition (CINC)
-        city: Madrid
-        country: Spain
-  - name: Iva Ivanova
-    affiliations:
-      - ref: utep
   - name: Claudia Poch
     orcid: 0000-0002-9357-4948
     affiliations:
@@ -74,10 +75,13 @@ floatsintext: true
 format:
   apaquarto-pdf:
     documentmode: man
+    # The article's engine, so the two PDFs are typeset alike (the extension's
+    # default is xelatex).
+    pdf-engine: lualatex
     include-in-header:
       - text: |
-          % The article refers to the figures of this supplement as Figure S1 and
-          % Figure S2, so the figure counter is prefixed accordingly. The redefinition
+          % The article refers to the figures of this supplement as Figure S1 to
+          % Figure S4, so the figure counter is prefixed accordingly. The redefinition
           % is deferred to the start of the document so that it follows the class's own
           % caption setup, and it governs both the caption label and every \ref.
           \AtBeginDocument{\renewcommand{\thefigure}{S\arabic{figure}}}
@@ -87,6 +91,9 @@ format:
     knitr:
       opts_chunk:
         dev: "cairo_pdf"
+filters:
+  # The article's table-head filter, so a table added here is set by the same rules.
+  - ../_shared/lua/apa-table-heads.lua
 execute:
   echo: false
   warning: false
@@ -109,16 +116,20 @@ LES_FIG_BASE_SIZE <- 10
 suppressPackageStartupMessages({
   library(here)
   source(here::here("_shared", "R", "00_paths.R"))
-  source(here::here("_shared", "R", "05_funnel.R"))   # les_funnel(), shared with Paper 1
   source(here::here("paper_2_plasticity", "scripts", "_config.R"))
-  # les_theme(), les_div, the number formatters, .read_csv_if(), prov(), flow_n() and
-  # pstat(), shared with Paper 1 so both manuscripts report by one set of rules.
+  # The house style shared with Paper 1 (the colour registry, les_theme() and the other
+  # figure helpers, the table writer les_grid_table()), the number formatters,
+  # .read_csv_if(), prov(), flow_n() and pstat(), so both manuscripts report by one set
+  # of rules.
   source(here::here("_shared", "R", "06_manuscript_helpers.R"))
+  # The task-duration readers and plots. The article sources this too, for the median
+  # sentence it keeps, and the two duration figures themselves sit in Section S8.
+  source(here::here("_shared", "R", "07_task_durations.R"))
   library(dplyr)
   library(ggplot2)
-  # depictr supplies the figure theme and colour system, shared with the companion
-  # paper so both carry one visual identity. Its default qualitative palette is the
-  # colourblind-safe Okabe-Ito set. Optional, per the render-anytime design.
+  # depictr supplies the base theme that les_theme() builds on and the diverging scale
+  # les_div; the categorical colours come from the registry in 06_manuscript_helpers.R.
+  # Optional, per the render-anytime design.
   has_depictr <- requireNamespace("depictr", quietly = TRUE)
   if (has_depictr) {
     library(depictr)
@@ -132,30 +143,65 @@ source(here::here("paper_2_plasticity", "manuscript_setup.R"))
 This material is supplied to the journal as online supplementary material and is
 deposited with the analysis code in this paper's repository. It holds the method detail
 the main article points to, which a reader who wishes to reproduce the analysis needs
-and which is not required to interpret the findings, and two descriptive displays.
+and which is not required to interpret the findings, and four descriptive displays.
 
 # S1. The cognitive indices
 
 The three cognitive indices are computed by `01_extract_cognitive_indices.R`. Reaction
 times were trimmed to 50--5000 ms, and a participant's index was computed only if at
 least 50 Stroop or 100 ASRT trials survived that trim. Within-cell outliers beyond three
-standard deviations were then removed, the cells being participant by response accuracy
-for the Stroop task and participant by trial type, block and triplet probability for the
-ASRT. Both reaction-time indices were averaged over correct and incorrect responses alike.
+standard deviations were then removed, the cells being participant for the Stroop task,
+whose index averages correct trials only, and participant by trial type, block and triplet
+probability for the ASRT, whose index averages correct and incorrect responses alike.
+
+The Stroop task asks participants to name the colour of the ink a colour word is printed
+in, and the index rests on that instruction having been followed. Each response was scored
+against the ink colour, which the stimulus file name records (`REDgreen.jpg` is the word
+*green* printed in red). On incongruent trials a participant who reads the word answers with
+its colour instead, and is correct only on congruent trials, where word and ink agree. A
+session in which fewer than `r round(100 * .stroop_scr(1, "min_accuracy"))`% of the
+incongruent trials were answered with the ink colour received no Stroop score. At Session 1
+the screen removed `r .odiag_word(.stroop_scr(1, "n_responded_to_word"))` participants who
+answered most incongruent trials with the word and
+`r .odiag_word(.stroop_scr(1, "n_low_accuracy"))` whose accuracy was low on both trial
+types, and at Session 5 it removed `r .odiag_word(.stroop_scr(5, "n_low_accuracy"))` with
+low accuracy. Their reaction-time differences had looked like ordinary interference scores,
+which is why no earlier check flagged them. The threshold sits in a gap of the observed
+distribution: the screened sessions answered at most
+`r sub("^0", "", formatC(max(stroop_screen_tbl$max_accuracy_screened, na.rm = TRUE), format = "f", digits = 2))`
+of the incongruent trials with the ink colour, and every kept session at least
+`r sub("^0", "", formatC(min(stroop_screen_tbl$min_accuracy_scored, na.rm = TRUE), format = "f", digits = 2))`.
+Reading the ink colour and the congruency from the stimulus also corrects three rows of the
+task's spreadsheet, each one trial for every participant at both sessions: one keyed to the
+word and not the ink, and two whose congruency code was the wrong way round.
+`r stroop_sens_sentence()`
+
 The Stroop export records the practice block in the same response zone as the test
-block, and no practice filter is applied at extraction, so the practice responses enter
-the Stroop index and its reliability estimate. A test-only index is available as an
-opt-in sensitivity check (`LES_P2_STROOP_TEST_ONLY=1` in `01_extract_cognitive_indices.R`
-and `11_extract_predictor_reliability.R`, which then write tagged artefacts) and is not
-reported here.
+block, so a reader that selects on the zone alone takes in both. Those practice
+responses are removed at extraction, which places the Stroop on the same footing as the
+other two indices: the ASRT reader keeps only triplets classified as high- or
+low-probability, and a practice triplet is neither, while the digit-span reader takes
+the 48 scored response trials of the design. Scoring the Stroop on the test block alone
+raised its Session-1 permutation split-half reliability
+from `r predrel_prev("stroop_interference")` to `r predrel_noscreen("stroop_interference")`,
+and the task-performance screen raised it to `r predrel("stroop_interference")`, the other
+two indices being unaffected by either. The earlier indices are reproducible under
+`LES_P2_STROOP_KEEP_PRACTICE=1` and `LES_P2_STROOP_NO_SCREEN=1` in
+`01_extract_cognitive_indices.R` and `11_extract_predictor_reliability.R`, which then
+write tagged artefacts.
 
 # S2. Resting-state EEG acquisition and preprocessing
 
 Resting-state EEG was recorded once, at Session 2, with a 32-channel Brain Products
 LiveAmp (500 Hz) in separate eyes-closed and eyes-open recordings of about five minutes
-each, each delimited by its own onset and offset markers. Preprocessing in BrainVision
+each, each delimited by its own onset and offset markers. Across the laboratory sessions,
+participants were instructed to minimise movement and blinking, especially while words were
+presented, and during pauses in these long sessions the experimenters monitored the signal
+and intervened where necessary to keep electrode impedance low and the signal clean.
+Preprocessing in BrainVision
 Analyzer followed the order: visual inspection of the continuous record, re-referencing
-to the average of the mastoids (TP9, TP10), band-pass filtering with zero-phase-shift
+to the average of the two mastoids (TP9, TP10) and the zero-valued online reference (FCz),
+which was recovered as a channel, band-pass filtering with zero-phase-shift
 Butterworth filters (high-pass 0.1 Hz, low-pass 30 Hz, fourth order, no notch), ocular
 correction by independent component analysis, and segmentation into the two resting
 blocks. Artefact handling was by visual inspection only, with no automatic amplitude,
@@ -167,20 +213,29 @@ correction used surrogate channels derived from the montage. Power spectral dens
 estimated over eight occipito-parietal electrodes (O1, Oz, O2, P3, Pz, P4, P7, P8) by
 Welch's method with 2-s Hann windows, 50% overlap and each segment mean-corrected, and
 integrated by the trapezoidal rule over the 0.5 Hz bins from each band's lower edge up
-to, but excluding, its upper edge, for delta (1--4 Hz), theta (4--8 Hz), alpha (8--13
-Hz), beta (13--30 Hz) and gamma (30--45 Hz). The individual alpha frequency was the
+to, but excluding, its upper edge, so each integral stops 0.5 Hz below that edge, for
+delta (1--4 Hz), theta (4--8 Hz), alpha (8--13 Hz), beta (13--30 Hz) and gamma (30--45 Hz). The individual alpha frequency was the
 frequency of maximum power in the 7--13 Hz range.
 
 # S3. The gamma band
 
 With the low-pass at 30 Hz, the whole 30--45 Hz band sits at or beyond the filter's
-$-3$ dB point. The transmission figures quoted in the Method of the main article were obtained by weighting
-the filter's transmission by each participant's own extrapolated aperiodic background
-(the broadband $1/f$ component on which the oscillatory peaks sit), with the quantiles
-taken across every recorded eyes-closed spectrum and not across a fitted model's sample.
-The two-pass fourth-order Butterworth response at 35 and 40 Hz passes about a twentieth
-and about a hundredth of the input power, so the band is attenuated by more than an order
-of magnitude across most of its width.
+$-3$ dB point. Analyzer realises its zero-phase fourth-order Butterworth low-pass as a
+second-order filter run forwards and backwards, with the cutoff of each pass moved so that
+the combined response is $-3$ dB at 30 Hz, the realisation that rebuilding the task-EEG
+exports from the raw recordings verified (see the Method of the companion paper). It passes
+a half of the input power at 30 Hz, about a third at 35 Hz, a fifth at 40 Hz and a tenth at
+45 Hz. The transmission figures quoted in the Method of the main article weight that
+response by each participant's own aperiodic background (the broadband $1/f$ component on
+which the oscillatory peaks sit), fitted over 2--40 Hz after the response is divided out,
+with the quantiles taken across every recorded eyes-closed spectrum and not across a fitted
+model's sample. The power observed in the band is no more than the filter would pass of
+that background (`r gamma_att_obs_clause()`), the passband-only background being fitted
+over 2--18 Hz, where at least 90% of the power passes. The band therefore holds the
+attenuated upper tail of the broadband spectrum and shows no excess that would point to a
+separate rhythm, line noise or another source the filter left in place. An earlier version of this
+analysis modelled each pass as fourth-order, which overstated the attenuation about
+fourfold.
 
 We considered recomputing the band from the unfiltered continuous recordings, whose
 acquisition bandwidth of DC--131 Hz retains the frequencies of interest, and decided
@@ -203,26 +258,38 @@ The decomposition is our own R implementation of the specparam algorithm
 2--40 Hz with at most six peaks, peak widths constrained to 1--12 Hz, a minimum peak
 height of 0.05 log$_{10}$ power above the flattened spectrum, a peak threshold of two
 standard deviations of that spectrum, and the aperiodic component in fixed (knee-free)
-mode. The fit range and the knee-free mode both condition the exponent estimate
-[@gerster2022]. The upper quarter of the range lies above the 30 Hz corner of the offline
-low-pass, where power is attenuated increasingly with frequency, so every fitted exponent
-is steeper, and every offset correspondingly shifted, than a fit confined to the passband
-would give. Because the filter's attenuation is the same function of frequency for every
-recording, and the aperiodic fit is linear in log power, the bias is close to a constant
-shared across participants, and the standardisation applied before modelling removes a
-constant. The robust trimming step is data-dependent, so the cancellation is approximate.
+mode. The implementation departs from specparam in one respect. Where the least-squares
+refinement of a peak ended outside the width limits, below the minimum height or with its
+centre outside the fitted range, the peak was kept at its initial estimate (the frequency
+of the highest residual bin, the residual height there and the clamped half-maximum width),
+whereas specparam bounds the refinement. Twenty-three of the 59 recordings keep at least
+one such peak. On these spectra, bounding the refinement moved many alpha-band peaks above
+13 Hz (51 alpha-band peaks became 36, and the recordings without a specparam alpha
+frequency rose from 6 to 22), so it was not adopted. The article's individual alpha
+frequency predictor is read from the raw spectrum and does not depend on this step. The fit range and the
+knee-free mode both condition the exponent estimate
+[@gerster2022]. The offline low-pass attenuates power well below its 30 Hz corner: it passes
+less than 90% from about 18 Hz and less than 80% from about 22 Hz, so more than half of
+the fitted range is attenuated by more than a tenth, and every fitted exponent is steeper,
+and every offset correspondingly shifted, than a fit to the unfiltered spectrum would give.
+The attenuation is the same function of frequency for every recording, so most of this
+bias is shared across participants, and the standardisation applied before modelling
+removes what is shared. The robust trimming and the peak search respond to the roll-off
+differently in each recording, so the remainder is not shared. `r ap_filter_sentence()`
+The predictors therefore rank the participants much as an unfiltered decomposition would,
+though not identically.
 The peak threshold is two standard deviations of the flattened spectrum, and both the
 tall posterior alpha peak of an eyes-closed recording and the roll-off above the 30 Hz
 low-pass corner, which lies inside the fit range, widen that spread, so only tall peaks
 pass it, which is why a theta or beta peak is fitted in few recordings (see
-*Predictor selection and a 1/f-adjusted robustness check* in the main article). No
+*Aperiodic re-parameterisation* in the main article). No
 passband-only decomposition is reported here. The repository documents a switch that
 produces one beside the reported decomposition.
 
-# S5. The predictive comparison and the projection in full
+# S5. The predictive comparison and the projection-predictive selection
 
 A trial-level criterion cannot settle the comparison between the raw-band and the
-aperiodic reference models on its own. The two models differ only in participant-level
+aperiodic models on its own. The two models differ only in participant-level
 resting-state predictors, which are constant within a participant. With about
 `r aper_loo_tpp("pooled")` trials per participant in the pooled stratum, a held-out
 trial's by-participant intercept is already pinned by that participant's remaining
@@ -233,29 +300,52 @@ uninformative resting-state predictors alike. Blocking the folds on the grouping
 is the recommended remedy wherever such dependence exists, even when the fitted model
 already accounts for the dependence with a random effect, as ours does [@roberts2017].
 The models are therefore also compared by $K$-fold cross-validation with folds blocked on
-participants. The blocking follows @roberts2017 and the predictive score @vehtari2017.
+participants, dealt round-robin over a seeded shuffle, the same folds serving both models.
+The blocking follows @roberts2017 and the predictive score @vehtari2017.
 The clustered standard error is our own construction. Because the pointwise
 contributions are not independent within a participant, we sum them within participant
 before taking the standard error across participants, and the naive
 independent-observation standard error is reported alongside in the main article so the
 size of the clustering correction is visible.
 
-In the projection-predictive selection, each submodel inherits the reference model's
-regularisation and is not re-estimated from scratch. The traditional projection fits
-multilevel Bernoulli submodels with `lme4::glmer` and, when that fit fails to converge,
-retries it under adaptive quadrature, which `lme4` offers only for a single scalar random
-effect, so the forward search failed on that path for this model, whose reference has a
-correlated random slope. The latent projection [@catalina2021; @mclatchie2025] fits each
-projected submodel on the linear-predictor scale, and its predictive performance is
-evaluated on the response (0/1) scale. The forward search is cross-validated in full,
-with every selection step re-run within each participant-grouped fold, to pay for the
-selection-induced optimism of naive fit-then-select pipelines, with 20 clustered
-posterior draws during the search and 400 draws for performance evaluation.
+The projection-predictive selection [@piironen2017; @piironen2020] was run with `projpred`
+`r prov("projpred")` on three of the Part A models, the pooled and gender-agreement
+raw-band models and the pooled aperiodic model. In each selection, the fitted model is the
+reference model, the full model whose predictions the selection tries to reproduce with
+fewer terms. The selection projects the reference model's posterior onto nested submodels,
+which a forward search builds by adding at each step the term that brings the submodel's
+predictions closest to the reference model's. Each submodel inherits the reference model's
+regularisation and is not re-estimated from scratch. The selection then suggests a submodel
+size, the smallest whose cross-validated expected log predictive density lies within one
+standard error of the reference model's [@piironen2020]. The traditional projection fits
+each multilevel Bernoulli submodel to the reference model's predictions with `lme4::glmer`
+and, when that fit fails to converge, retries it under adaptive quadrature. Adaptive
+quadrature is available in `lme4` only for a single scalar random effect, so the retry
+cannot run for any of these models, each of which has a correlated random slope. When the traditional projection was tried,
+the failed retry halted the forward search. We therefore used the latent projection
+[@catalina2021; @mclatchie2025], which fits each projected submodel on the
+linear-predictor scale and evaluates its predictive performance on the response (0/1)
+scale. The forward search was cross-validated in full over `r projpred_nfolds_word()`
+participant-grouped folds, with every selection step re-run within each fold, so that the
+evaluation did not inherit the optimism of selecting and scoring on the same data. The
+selection used `r projpred_setting("nclusters_search")` clustered posterior draws during
+the search and `r projpred_setting("ndraws_pred")` draws for performance evaluation.
 
-An ESS of 400 is the threshold at which the $\widehat{R}$ and ESS diagnostics are
-themselves trustworthy [@vehtari2021]. It is a weaker guarantee than the stability of an
-interval *limit*, which is estimated far less efficiently than a posterior mean, so
-borderline coefficients should be read with that in mind [@kruschke2021].
+One further restriction applies to the aperiodic selection only. A candidate predictor
+that takes a single value within a fold makes that fold's projection a rank-deficient
+weighted least squares, which halts the run rather than returning a degenerate estimate.
+The adjusted theta and beta powers are of that kind here, being zero wherever the
+decomposition fitted no peak in the band, so `08_projpred_selection.R` tests each
+predictor for constancy within every fold and removes from the search the blocks that
+contain one. It starts from projpred's own default search blocks, in which each
+interaction is bundled with its main effects and the by-participant slope with session,
+so the by-participant terms remain candidates and every interaction still enters only
+after its main effects. The test is on the realised data rather than on a list
+of variable names, so it follows the decomposition if a different band turns out to be
+empty, and it changes nothing for the pooled and gender-agreement selections, whose
+predictors all vary. The reference models are untouched in every case.
+
+`r odiag_sentence()`
 
 # S6. Prior specification in full
 
@@ -269,8 +359,16 @@ statistical learning $\mathcal{N}(0.10, 0.20)$ and $\mathcal{N}(0.05, 0.15)$; in
 control $\mathcal{N}(0, 0.15)$ and $\mathcal{N}(0, 0.10)$; and every resting-state
 predictor, whether a raw band power, the individual alpha frequency or a quantity derived
 from the specparam decomposition, $\mathcal{N}(0, 0.25)$ and $\mathcal{N}(0, 0.15)$. The
-weakly informative sensitivity fits place $\mathcal{N}(0, 1.5)$ on the intercept and on
+weakly informative prior-sensitivity fits place $\mathcal{N}(0, 1.5)$ on the intercept and on
 every population-level coefficient, with the variance and correlation priors unchanged.
+In the signal-detection refits described in the Method of the main article, the
+sensitivity terms, those without grammaticality, keep the informative priors above, and the
+bias terms without a predictor keep the default $\mathcal{N}(0, 1)$. Each predictor's
+interaction with grammaticality has $\mathcal{N}(0, 0.25)$, and its interaction with
+grammaticality and session has $\mathcal{N}(0, 0.15)$, whatever the predictor's own prior,
+because the literature behind the other priors, reviewed in the Introduction of the main
+article, includes no study relating baseline cognitive or neural measures to response bias
+in grammaticality judgement.
 The Part B models use $\mathcal{N}(0, 1)$ on the intercept and on coefficients, and
 half--Student-$t(3, 0, 2.5)$ on both the by-participant standard deviation and the
 residual standard deviation. The joint model, whose by-participant structure includes a
@@ -284,13 +382,13 @@ The models were fitted on a Linux high-performance computing cluster
 environment is supplied by environment modules, with no container, so the versions
 given in the Method are those of the fitting run, which can differ from those of the
 machine that renders this document. Sampling used within-chain `reduce_sum` threading at two
-threads per chain, and because `reduce_sum` takes the grouping of its partial sums from
-the thread count, the recorded draws depend on that setting as well as on the seed. The
+threads per chain. `reduce_sum` groups its partial sums at run time, so a rerun with the same
+seed and thread count reproduces the posterior summaries to within Monte Carlo error, not
+draw for draw. The
 Stan models were compiled with GCC 14.2.0, the compiler the R module supplies, at an
 optimisation level pinned to `-O1` in CmdStan's `make/local`, because that compiler
 version raises an internal compiler error on Stan's `reduce_sum` templates at `-O2` and
-above. The pin governs whether the models compile, while the draws they produce are
-unaffected. The
+above. The pin governs whether the models compile and does not change the models. The
 repository's cluster environment script applies it automatically. Figures are drawn with
 `ggplot2` [@wickham2016] using the theme and colour system of `depictr` [@depictr], whose
 default qualitative palette is the colourblind-safe Okabe--Ito set. The companion paper
@@ -298,47 +396,81 @@ uses the same system, so the two share one visual identity.
 
 # S8. Descriptive displays
 
-@fig-s1-predictor-dist shows the distribution of each baseline predictor over the stored
-records for that measure, and @fig-s2-rs-psd the resting-state spectra behind the band-power
-and individual-alpha-frequency predictors. Both are descriptive companions to the
-intercorrelations and numerical summaries in the main text.
+@fig-s1-predictor-dist shows the distribution of each baseline predictor over the records
+linked to an enrolled participant, and @fig-s2-rs-psd the resting-state spectra behind the
+band-power and individual-alpha-frequency predictors. @fig-s3-home-task-duration and
+@fig-s4-lab-phase-duration show how long the home tasks and the laboratory phases took.
+All four are descriptive companions to the intercorrelations and numerical summaries in
+the main text, and none is needed to interpret the findings. The durations are timing
+checks, not additional outcomes. Home-task duration runs from the first to the last Gorilla
+event for each participant and task, whereas lab-phase duration uses the OpenSesame phase
+markers, and the final event in a phase when the next phase was recorded in a separate
+export. `r les_task_duration_median_text(task_duration_home, task_duration_lab)`
 
 ```{r}
 #| label: fig-s1-predictor-dist
 #| fig-cap: "Distributions of the Baseline Predictors"
-#| apa-note: "Violins with individual points show working memory (digit span), Stroop interference and ASRT statistical-learning scores, and the eyes-closed resting-state band powers and individual alpha frequency. Each panel is drawn from the stored records for that measure, so the number of points differs between panels and exceeds the model samples reported under Participants. Difference-score predictors (Stroop, ASRT) are shown on their raw scale, and each panel's unit is given in its label. Box plots mark the median and interquartile range. The absolute band powers are strongly right-skewed. They nonetheless enter the models z-scored on this raw scale, with no transform applied. Points at the 7 Hz floor of the individual-alpha-frequency panel are values at the lower bound of the estimator's search range, not necessarily measured peaks (see Cognitive and neural indices)."
+#| apa-note: "Each panel shows one baseline predictor on its own horizontal scale: the individual values (points, jittered vertically only, to reduce overlap) beneath a box plot marking the median, the interquartile range (box) and the most extreme values within 1.5 times the interquartile range of the box (whiskers). The panels show working memory (digit span), Stroop interference and ASRT statistical-learning scores, and the eyes-closed resting-state band powers and individual alpha frequency (IAF). Each panel is drawn from every record of that measure linked to an enrolled participant, so the number of points differs a little between panels and sits slightly above the fitted samples reported under Participants. Difference-score predictors (Stroop, ASRT) are shown on their raw scale, and each panel's unit is given in its label. The absolute band powers are strongly right-skewed. They nonetheless enter the models z-scored on this raw scale, with no transform applied. In the IAF panel, the darker vertical line at 7&nbsp;Hz marks the lower bound of the estimator's search range, and points on it are values at that bound, not necessarily measured peaks (see Cognitive and neural indices). The IAF values fall in columns 0.5&nbsp;Hz apart, the frequency resolution of the spectral estimate. ASRT = alternating serial reaction time."
 #| fig-width: 6.5
-#| fig-height: 4.4
+#| fig-height: 3.9
 pred_vals <- .read_csv_if(paper2_results("_predictor_values.csv"))
 if (!is.null(pred_vals)) {
   ord <- c("digit_span", "stroop_interference", "asrt_learning", LES_P2_RS_MEASURES)
+  # A record with no lab ID is not linked to an enrolled participant, which the note says
+  # every point is (ISSUES.md G15-07; none since the September descriptives run).
+  pred_vals <- pred_vals[!is.na(pred_vals$value) & !is.na(pred_vals$participant_lab_ID), ]
   pred_vals$predictor <- factor(pred_vals$predictor, levels = ord)
-  # Units differ across predictors and the y scales are free, so each panel states its
+  # Units differ across predictors and the x scales are free, so each panel states its
   # own unit: the cognitive indices are a count and two reaction-time differences, the
   # band powers a power integrated over frequency, and the individual alpha frequency a
   # frequency. The band unit is uV^2, NOT uV^2/Hz: 03_extract_resting_state_eeg.R defines
   # band power as the trapezoidal integral of the PSD over the band, which cancels the
   # per-Hz denominator. fig-s2-rs-psd, which plots the density itself, keeps uV^2/Hz.
+  # The band powers stay on their raw linear scale on purpose: the skew they show is the
+  # skew the models face.
   pred_lab <- as_labeller(c(
-    digit_span = "Digit span (items correct)", stroop_interference = "Stroop (ms)",
-    asrt_learning = "ASRT (ms)", delta = "Delta (µV²)",
-    theta = "Theta (µV²)", alpha = "Alpha (µV²)",
-    beta = "Beta (µV²)", gamma = "Gamma (µV²)",
+    digit_span = "Digit span (items correct)",
+    stroop_interference = "Stroop interference (ms)",
+    asrt_learning = "ASRT learning (ms)",
+    delta = "Delta power (µV²)", theta = "Theta power (µV²)", alpha = "Alpha power (µV²)",
+    beta = "Beta power (µV²)", gamma = "Gamma power (µV²)",
     iaf = "IAF (Hz)"))
-  ggplot(pred_vals, aes(x = "", y = value)) +
-    geom_violin(fill = "grey90", colour = "grey60", linewidth = 0.3) +
-    geom_jitter(width = 0.12, size = 0.5, alpha = 0.5, colour = "grey25") +
-    geom_boxplot(width = 0.10, fill = "white", colour = "grey30", linewidth = 0.3, outlier.shape = NA) +
-    facet_wrap(~ predictor, scales = "free_y", nrow = 3, labeller = pred_lab) +
-    labs(x = NULL, y = NULL) + les_theme() +
-    theme(axis.text.x = element_blank(), panel.grid.major.x = element_blank())
-} else cat("*Predictor distributions will appear once `_predictor_values.csv` is present.*")
+  # No per-panel n is printed, because the panels do not share one. The export written
+  # before 16 September 2026 was a left join that also kept nine battery records carrying
+  # no participant_lab_ID, giving cognitive row counts of (66, 65, 66) against 65 enrolled.
+  # Printing an n would then have contradicted the Method, which states that unenrolled
+  # records were dropped for want of consent linkage. The export is now an inner join over
+  # the linked, post-exclusion sample, so the counts are consistent, but they still differ
+  # between the cognitive panels and the resting-state ones and sit a little above the
+  # fitted samples, which is what the note explains.
+  # The lower bound of the IAF search range, drawn in the IAF panel only (a one-row data
+  # frame, because les_ref_v() draws in every panel).
+  iaf_floor <- data.frame(predictor = factor("iaf", levels = ord), x = LES_P2_IAF_SEARCH_HZ[1])
+  ggplot(pred_vals, aes(value)) +
+    geom_vline(data = iaf_floor, aes(xintercept = x), colour = LES_REF_COL, linewidth = LES_LWD_REF) +
+    # One horizontal box plot above a strip of every value: the box has no fill, so no
+    # point is hidden, and the points are jittered vertically only, so the value each
+    # shows is exact. The jitter is seeded, so the figure is identical on every render.
+    geom_boxplot(aes(y = 0.62), width = 0.32, orientation = "y", outlier.shape = NA,
+                 fill = NA, colour = "grey15", linewidth = 0.35) +
+    geom_point(aes(y = 0), position = position_jitter(width = 0, height = 0.17, seed = 1),
+               size = 1, alpha = 0.55, colour = "grey15", stroke = 0) +
+    facet_wrap(~ predictor, scales = "free_x", nrow = 3, labeller = pred_lab) +
+    scale_x_continuous(breaks = scales::breaks_pretty(4), labels = les_lab_num) +
+    # The same clearance below the jittered points as above the box.
+    scale_y_continuous(limits = c(-0.25, 0.86), breaks = NULL) +
+    labs(x = NULL, y = NULL) +
+    les_theme(grid = "x") +
+    theme(panel.spacing.x = unit(14, "pt"))
+} else {
+  les_placeholder("Predictor distributions pending the predictor export")
+}
 ```
 
 ```{r}
 #| label: fig-s2-rs-psd
 #| fig-cap: "Grand-Average Resting-State Power Spectral Density Over the Eight Occipito-Parietal Electrodes"
-#| apa-note: "Eyes-closed is shown against eyes-open. Both axes are logarithmic, so the aperiodic 1/f background appears as a straight line. The curve is the geometric mean across every recorded resting-state spectrum, a wider frame than the fitted models use, and the shaded ribbon is the interquartile range. Grey lines mark the interior delta/theta/alpha/beta/gamma band edges (4, 8, 13, 30 Hz), and the alpha band (8--13 Hz) is highlighted. The darker region above 30 Hz lies beyond the offline low-pass corner: the nominal gamma band (30--45 Hz) falls entirely within it, which is why that predictor is not interpreted. The eyes-closed posterior alpha increase (alpha-blocking on eye opening) is the expected Berger effect, which serves here as a check on the recording and the reduction."
+#| apa-note: "The two curves, labelled in the panel, are the eyes-closed and eyes-open grand-average spectra. Both axes are logarithmic, so the aperiodic 1/f background appears as a straight line. Each curve is the geometric mean across every recorded resting-state spectrum, a wider frame than the fitted models use, and its shaded ribbon is the interquartile range. Grey vertical lines mark the interior band edges (4, 8, 13 and 30 Hz), with each band named along the top. The grey region above 30 Hz lies beyond the offline low-pass corner: the nominal gamma band (30--45 Hz) falls entirely within it, which is why that predictor is not interpreted. The eyes-closed posterior alpha increase (alpha-blocking on eye opening) is the expected Berger effect, which serves here as a check on the recording and the reduction."
 #| fig-width: 6.5
 #| fig-height: 3.4
 if (!is.null(psd_tbl)) {
@@ -348,24 +480,77 @@ if (!is.null(psd_tbl)) {
                      hi = stats::quantile(power, .75, na.rm = TRUE),
                      power = exp(mean(log(power), na.rm = TRUE)),
                      .groups = "drop")
-  cond_lab <- c(eyes_closed = "Eyes closed", eyes_open = "Eyes open")
-  ggplot(ga, aes(freq_hz, power, colour = condition)) +
-    annotate("rect", xmin = 8, xmax = 13, ymin = 0, ymax = Inf, alpha = 0.08, fill = "grey40") +
+  # Band edges and names from the band definitions the extraction used: the interior
+  # edges as grey lines, each name at its band's geometric centre on the top axis.
+  bands <- LES_P2_EEG_BANDS
+  edges <- head(vapply(bands, `[`, numeric(1), 2), -1)
+  centres <- vapply(bands, function(b) sqrt(b[1] * b[2]), numeric(1))
+  # Direct labels in place of a legend, placed by the data at the theta centre, where the
+  # eyes-closed curve runs clearly above the eyes-open one: "Eyes closed" just above the
+  # eyes-closed upper quartile and "Eyes open" just below the eyes-open lower quartile,
+  # each quartile taken over the width of the label. Each label then sits against its own
+  # curve and ribbon, between the 4 and 8 Hz band edges, so it cannot be read as a band
+  # annotation. Recheck after a re-extraction.
+  th <- centres[["theta"]]
+  near_th <- function(d) d[d$freq_hz >= th / 1.3 & d$freq_hz <= th * 1.3, ]
+  ec <- near_th(ga[ga$condition == "eyes_closed", ])
+  eo <- near_th(ga[ga$condition == "eyes_open", ])
+  ggplot(ga, aes(freq_hz, power, colour = condition, fill = condition)) +
     # Shade the region above the 30 Hz offline low-pass corner. The nominal gamma band
     # (30-45 Hz) lies entirely inside it, so the figure shows directly why that predictor
-    # is not interpretable rather than leaving the point to the text.
-    annotate("rect", xmin = 30, xmax = Inf, ymin = 0, ymax = Inf, alpha = 0.13, fill = "grey55") +
-    annotate("text", x = 37, y = Inf, label = "above low-pass", vjust = 1.6,
-             size = 2.8, colour = "grey30") +
-    geom_vline(xintercept = c(4, 8, 13, 30), colour = "grey80", linewidth = 0.2) +
-    geom_ribbon(aes(ymin = lo, ymax = hi, fill = condition), alpha = 0.15, colour = NA) +
-    geom_line(aes(linetype = condition), linewidth = 0.6) +
-    scale_x_log10(breaks = c(1, 2, 4, 8, 13, 20, 30, 45), labels = c(1, 2, 4, 8, 13, 20, 30, 45)) +
-    scale_y_log10() +
-    scale_colour_manual(values = c(eyes_closed = "#D55E00", eyes_open = "#0072B2"), labels = cond_lab) +
-    scale_fill_manual(values = c(eyes_closed = "#D55E00", eyes_open = "#0072B2"), guide = "none") +
-    scale_linetype_manual(values = c(eyes_closed = "solid", eyes_open = "22"), labels = cond_lab) +
-    labs(x = "Frequency (Hz)", y = "Power (µV²/Hz)", colour = NULL, linetype = NULL) +
-    les_theme() + theme(legend.position = "top")
-} else cat("*Resting-state spectra will appear once `_resting_state_psd.csv` is present.*")
+    # is not interpretable instead of leaving the point to the text. It is the only
+    # shaded region, and the vertical grid is off, so the grey vertical lines are exactly
+    # the band edges. ymin = 0, not -Inf: on the log scale -Inf becomes NaN and the layer
+    # is dropped, while 0 maps to the panel edge.
+    annotate("rect", xmin = 30, xmax = Inf, ymin = 0, ymax = Inf, fill = "grey93") +
+    annotate("text", x = 31, y = max(ga$hi), label = "Above the\nlow-pass\ncorner",
+             hjust = 0, vjust = 1, lineheight = 0.9, size = LES_TEXT_PT / .pt, colour = "grey30") +
+    les_ref_v(edges) +
+    geom_ribbon(aes(ymin = lo, ymax = hi), alpha = 0.18, colour = NA) +
+    geom_line(linewidth = 0.6) +
+    annotate("text", x = th, y = c(max(ec$hi) * 1.08, min(eo$lo) / 1.08),
+             label = c("Eyes closed", "Eyes open"), vjust = c(0, 1),
+             size = LES_TEXT_PT / .pt, colour = LES_INK) +
+    scale_x_log10(breaks = c(1, 2, 4, 8, 13, 20, 30, 45), labels = c(1, 2, 4, 8, 13, 20, 30, 45),
+                  expand = c(0.01, 0),
+                  sec.axis = sec_axis(~ ., breaks = unname(centres),
+                                      labels = tools::toTitleCase(names(centres)))) +
+    scale_y_log10(breaks = 10^(-2:1), labels = c("0.01", "0.1", "1", "10")) +
+    les_scale_other(c("eyes_closed", "eyes_open"), guide = "none") +
+    labs(x = "Frequency (Hz)", y = "Power spectral density (µV²/Hz)") +
+    les_theme(grid = "y") +
+    theme(panel.grid.major.x = element_blank(),
+          axis.ticks.x.top = element_blank(),
+          axis.text.x.top = element_text(colour = "grey10", margin = margin(b = 3)))
+} else {
+  les_placeholder("Resting-state spectra pending the spectral export")
+}
 ```
+
+```{r}
+#| label: fig-s3-home-task-duration
+#| fig-cap: "Duration of the Home Cognitive Tasks by Session"
+#| apa-note: "Points are participants, and each box summarises their durations for one task and session: the thick line is the median, the box spans the interquartile range, and the whiskers reach the most extreme duration within 1.5 times the interquartile range of the box, computed on the logarithmic scale of the vertical axis. Duration is the elapsed time from the first to the last raw Gorilla event, so it includes instructions, practice and test material when those events are present in the export. Session 1 is the baseline and Session 5 the post-training session. Durations longer than 100 min, each produced by a multi-hour idle gap in the export, lie beyond the top of the axis, where a triangle marks them with their number beside it. They are included in the box statistics. Participants without a linked enrolled-participant key are excluded. ASRT = alternating serial reaction time."
+#| fig-width: 6.5
+#| fig-height: 2.6
+les_task_duration_home_plot(task_duration_home, base_size = LES_FIG_BASE_SIZE)
+```
+
+```{r}
+#| label: fig-s4-lab-phase-duration
+#| fig-cap: "Duration of the Laboratory-Session Phases"
+#| apa-note: "Points are participants, and each box summarises their durations for one phase and session: the thick line is the median, the box spans the interquartile range, and the whiskers reach the most extreme duration within 1.5 times the interquartile range of the box, computed on the logarithmic scale of the vertical axis. A phase runs from its recorded start marker to the next phase's start marker or, when the next phase was exported separately, to the last event of the phase. Pretraining was not recorded at Session 4, and only the experiment phase was recorded at Session 6, so those sessions are absent from the other panels. Sessions 2, 3 and 4 are training sessions, one week apart, and Session 6 is the retention session, about four months after Session 4 without exposure. Sessions are equally spaced on the horizontal axis, which is therefore not proportional to elapsed time."
+#| fig-width: 6.5
+#| fig-height: 2.6
+les_task_duration_lab_plot(task_duration_lab, base_size = LES_FIG_BASE_SIZE)
+```
+
+```{=latex}
+% Set both figures before S9 and the reference list, which apaquarto appends after this
+% point. Without the page break the two floats drift into the references.
+\clearpage
+```
+
+# S9. The judgement trials and the earlier reaction-time screen
+
+`r rt_sens_sentence()`

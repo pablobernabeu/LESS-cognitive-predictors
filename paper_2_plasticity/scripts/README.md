@@ -3,24 +3,31 @@
 Numbered scripts, run in order. The stage-by-stage table, saying what each one produces
 and whether it runs locally or on the cluster, is in
 [`../README.md`](../README.md#pipeline-scripts-run-in-order) and is the authority. This
-file covers the conventions and the two scripts that must not be run.
+file covers the conventions, the tests and the two scripts that must not be run.
 
 ## Conventions
 
-`_config.R` is sourced first by every script and defines the session mapping (cognitive
-pre/post is S1 against S5, neural pre/post S2 against S6), the executive-function task
-definitions, and the model-ID naming that every downstream file depends on. After it, a
-script sources whichever of [`../../_shared/R/`](../../_shared/R/README.md) it needs.
+Each script sources the shared modules it needs from
+[`../../_shared/R/`](../../_shared/R/README.md) (at least `00_paths.R`) and then
+`_config.R`, which sources `00_paths.R` and `03_data_manifest.R` itself when they are
+absent. `_config.R` defines the session mapping (cognitive pre/post is S1 against S5, and
+resting-state EEG exists at S2 only), the executive-function task definitions, and the
+model-ID naming that every downstream file depends on. `08b` and `08c` reach it through
+`08`, the script they build on, as `11` does through `01` and `12` through `07`, and `13`
+does not use it.
 
 A letter suffix marks a script added beside an existing stage, which is why it does not
 take a number of its own. `06b` recovers `../results/_provenance.csv` from the version
-stamps inside the fitted objects, for the reported Part A fits, which predate the
-provenance mechanism; it is opt-in, has been run, and the next completed run of `04`
-overwrites its output with a record written at fit time. `08b` rebuilds the projpred
+stamps inside the fitted objects, for fits that predate the provenance mechanism; the
+reported Part A fits were refitted after it (16 September 2026), so `06b` now stops unless
+`LES_FORCE_RECOVER=1` is set. `08b` rebuilds the projpred
 solution path from an already-computed `varsel` object, so that a crash after the
-multi-day cross-validation does not force a re-run. `09b` and `09c` are the two model
-comparisons; `09c`, which leaves out whole participants, is the one the Discussion rests
-on.
+multi-day cross-validation does not force a re-run. `08c` tests whether `08`'s forward
+search ranks the individual-difference predictors by what they add or merely breaks ties
+among them. They tie, which is why neither document reports a ranking, and supplement S5
+reads the two tables `08c` writes to `../results/diagnostics/`. `09b` and `09c` are the
+two model comparisons, and `09c`, which leaves out whole participants, is the one the
+Discussion rests on.
 
 ## Two scripts that must not be submitted
 
@@ -30,6 +37,16 @@ kept for reference only. That earlier comparison put the two models on different
 at once unless `LES_ALLOW_SUPERSEDED=1` is set, and when allowed to run the script writes
 `../results/_aperiodic_loo_compare_naive.csv`, a file of its own that the manuscript never
 reads, so the artefact `09b` writes cannot be overwritten.
+
+## Tests
+
+`tests/` holds two checks, each run from the project root with `Rscript --vanilla`.
+`test_extraction_guards.R` checks the guards added to stages 01-07 on 3 October 2026 on
+synthetic exports and recordings, and that they leave the reported outputs unchanged.
+`test_odiag.R` exercises every guard of `odiag_sentence()` in `../manuscript_setup.R`, the
+supplement S5 paragraph on `08c`'s order diagnostic, on modified copies of the six files
+in `../results/diagnostics/`. Its first case pins the paragraph on the real files, so a
+rerun of `08c` that changes a verdict fails it. It skips when those files are absent.
 
 ## Where the data are
 
@@ -68,6 +85,6 @@ Run the local stages in numerical order, submit the cluster stages as the jobs i
 constraints are easy to trip over: step 12 reads `_resting_state_psd.csv`, which step 10
 writes, and step 04's aperiodic variant reads `07_aperiodic_features.csv`, which step 07
 writes. `../results/_provenance.csv` is written whenever step 04 runs; the copy present
-was recovered from the fitted objects by `06b`, and where the file is absent the
+was written at fit time by the 16 September 2026 refit, and where the file is absent the
 manuscript prints `*[version pending a pipeline run]*` in place of each version, as its
 availability section explains.

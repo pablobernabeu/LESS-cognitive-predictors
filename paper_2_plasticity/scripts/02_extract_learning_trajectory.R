@@ -15,12 +15,35 @@
 # WHY REUSE build_paper1_accuracy()
 # ---------------------------------
 # Paper 1's 02_extract_accuracy.R already isolates and validates the scored
-# judgement trials (rows with an explicit grammatical_property), with the documented
-# RT filter, de-duplication, canonical property/grammaticality mapping, language-by-
-# parity coding and 0/1/2/3 growth-curve session coding. Sourcing it defines
-# build_paper1_accuracy() WITHOUT side effects (its .run() is guarded by
-# `if (sys.nframe() == 0L)`), so we reuse the validated extraction verbatim and POOL
-# across properties here (property enters the Part A model as a factor).
+# judgement trials (rows with an explicit grammatical_property), with de-duplication,
+# canonical property/grammaticality mapping, language-by-
+# parity coding and 0/1/2/3 growth-curve session coding. Sourcing it only defines
+# build_paper1_accuracy() (its .run() is guarded by `if (sys.nframe() == 0L)`), so we
+# reuse the validated extraction verbatim and POOL across properties here (property
+# enters the Part A model as a factor). It calls the builder with write_side_files = FALSE,
+# so it writes none of Paper 1's results files. Until October 2026 every run rewrote three
+# of them (_accuracy_input_gaps.csv, _accuracy_rt_screen.csv and
+# _accuracy_language_check.csv), and a run against a different deployed copy of the Paper 1
+# extractor could have replaced files Paper 1's manuscript reads (ISSUES.md G10-02).
+#
+# The trajectory also inherits the builder's exclusions, three of which a reader of this
+# paper would not otherwise see:
+#   * participant 14 (LES_P1_PROTOCOL_DEVIATION in paper_1_transfer/scripts/_config.R),
+#     trained in the wrong mini-language at Session 2;
+#   * the trials without a finite, positive response time, counted in
+#     paper_1_transfer/results/_accuracy_rt_screen.csv. Until 19 October 2026 the builder
+#     also applied the legacy reaction-time screen LES_P1_ACC_RT_MS (200-4000 ms), which
+#     removed about a fifth of the trials. Paper 1 now applies it only as a sensitivity
+#     analysis (LES_P1_ACC_RT_SCREEN=1; ISSUES.md G06-03), and this paper does not apply it;
+#     the Part A fits on the screened trials are frozen under a _rtscreen tag;
+#   * two gaps in the Session-4 input, documented at "TWO GAPS IN THE SESSION-4 INPUT" in
+#     paper_1_transfer/scripts/02_extract_accuracy.R. The runs of participants 6 and 20
+#     are split across two files the logfile pattern does not match, and the logs of
+#     participants 3 and 5 are semicolon-delimited and parse as one column. Those four
+#     participants contribute no Session-4 judgement trials, here as in Paper 1. The census
+#     is paper_1_transfer/results/_accuracy_input_gaps.csv, whose split_export and
+#     semicolon_delimited rows name them (its unread_extra_export rows are duplicates of
+#     runs that are read, and lose nothing).
 #
 # WHAT THIS PRODUCES
 # ------------------
@@ -51,9 +74,30 @@ suppressPackageStartupMessages({
   library(dplyr)
 })
 
+# Build the trial-level Part A table and write it to data_derived/. Takes no arguments.
+# Inputs are the behavioural logfiles, through build_paper1_accuracy(), and the baseline
+# (first LES_P2_COG_SESSIONS, Session 1) rows of paper2_derived("cognitive_indices.rds").
+# Returns, invisibly, a data.frame with one row per scored judgement trial and the columns
+# participant_lab_ID (factor), session (integer 2/3/4/6), session_time (0-3),
+# grammatical_property (factor), grammaticality, recoded_grammaticality (+/-0.5),
+# mini_language (factor), correct (0/1), z_digit_span, z_stroop and z_asrt (NA where a
+# participant has no Session 1 value), and z_session_time.
+# Side effects: writes paper2_derived("learning_trajectory.rds") and nothing else; the
+# builder is called with write_side_files = FALSE. LES_P1_ACC_DIVERSITY=1 (which the job
+# script unsets) only adds a column, which the select() below drops, so the returned table
+# is the same either way. LES_P1_ACC_RT_SCREEN=1 would change the trials themselves, so
+# the job script unsets it too and this function stops while it is set (the builder itself
+# stops on the retired LES_P1_ACC_NO_RT_SCREEN). Stops while
+# LES_P2_STROOP_KEEP_PRACTICE=1 is set (les_p2_refuse_stroop_variant() in _config.R), when
+# a lab ID has two baseline rows, or when the join changes the number of trials.
 build_learning_trajectory <- function() {
+  les_p2_refuse_stroop_variant("traj")
+  if (les_p1_acc_rt_screen()) {
+    stop("[traj] LES_P1_ACC_RT_SCREEN=1 applies Paper 1's legacy reaction-time screen, which ",
+         "would change Paper 2's judgement trials. Unset it.", call. = FALSE)
+  }
   # (1) Pooled, validated trial-level grammaticality-judgement accuracy (S2/3/4/6).
-  acc <- build_paper1_accuracy() %>%
+  acc <- build_paper1_accuracy(write_side_files = FALSE) %>%
     mutate(participant_lab_ID = as.integer(as.character(participant_lab_ID)),
            session            = as.integer(as.character(session)),
            session_time       = recoded_session) %>%   # 0,1,2,3 growth-curve coding (S2,3,4,6)
@@ -73,19 +117,30 @@ build_learning_trajectory <- function() {
   #
   # les_zscore(all_na = "zero") turns an all-NA column into zeros, which is what this
   # pipeline has always done; the shared helper makes that choice visible at the call.
-  cog <- readRDS(paper2_derived("cognitive_indices.rds"))
+  cog <- les_p2_drop_protocol_deviation(readRDS(paper2_derived("cognitive_indices.rds")))
   base_cog <- cog %>%
-    filter(session == 1, !is.na(participant_lab_ID)) %>%
+    filter(session == LES_P2_COG_SESSIONS[1], !is.na(participant_lab_ID)) %>%
     transmute(participant_lab_ID = as.integer(participant_lab_ID),
               z_digit_span = les_zscore(digit_span, all_na = "zero"),
               z_stroop     = les_zscore(stroop_interference, all_na = "zero"),
               z_asrt       = les_zscore(asrt_learning, all_na = "zero"))
+  # The three columns are typed out above so that the table stays byte-identical; this
+  # keeps them in step with the names 04 fits (LES_P2_COG_PREDICTORS in _config.R).
+  stopifnot(identical(setdiff(names(base_cog), "participant_lab_ID"), LES_P2_COG_PREDICTORS))
+  # One baseline row per participant, or the left join below would copy every one of
+  # that participant's trials and double their weight in Part A.
+  dup <- base_cog$participant_lab_ID[duplicated(base_cog$participant_lab_ID)]
+  if (length(dup)) {
+    stop("[traj] more than one baseline cognitive row for lab ID ",
+         paste(unique(dup), collapse = ", "), call. = FALSE)
+  }
 
   traj <- acc %>%
     left_join(base_cog, by = "participant_lab_ID") %>%
     mutate(z_session_time         = les_zscore(session_time, all_na = "zero"),
            grammatical_property   = factor(grammatical_property),
            participant_lab_ID     = factor(participant_lab_ID))
+  stopifnot(nrow(traj) == nrow(acc))
 
   out <- paper2_derived("learning_trajectory.rds")
   les_assert_readonly_data(out)
@@ -98,6 +153,9 @@ build_learning_trajectory <- function() {
 # =============================================================================
 # Entry point + validation
 # =============================================================================
+# Runs build_learning_trajectory() and prints, for the job log, the trial and participant
+# counts, mean accuracy by session and by property x session, baseline-predictor coverage
+# and the per-participant x session trial counts.
 .run <- function() {
   traj <- build_learning_trajectory()
   cat("\n--- learning_trajectory.rds ---\n")

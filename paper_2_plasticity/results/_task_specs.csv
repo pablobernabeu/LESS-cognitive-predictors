@@ -1,7 +1,7 @@
 task,spec,value,note
-asrt,n_blocks,25,distinct block values in the Session-1 ASRT exports
-asrt,modal_trials_per_block,87,modal trials/block observed in the raw export (range 80-1478; includes a leading practice triplet)
-asrt,trials_per_block,85,preregistered design value (85 scored trials/block); the manuscript previously stated 80 in error
+asrt,n_blocks,25,distinct block values in the test rows of the Session-1 ASRT exports
+asrt,modal_trials_per_block,87,"modal export rows per participant x block, practice rows excluded (range 80-1253); a row count, not the design's trials per block"
+asrt,trials_per_block,85,"design value, not counted from the export: 25 blocks of 85 trials (session_materials/README.md; preregistration osf.io/tjr54)"
 digit_span,scored_trials,48,modal number of scored response_text_entry trials/participant (expected 48)
 stroop,test_trials,100,"modal test trials/participant, excluding practice (expected 100)"
 stroop,congruent_trials,50,modal congruent test trials/participant (expected 50)

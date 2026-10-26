@@ -3,8 +3,11 @@
 # 00_install_dependencies.slurm  --  bootstrap the Bayesian + rs-EEG toolchain (ARC)
 # -----------------------------------------------------------------------------
 # SHARED with Paper 1 -- installs the SAME project-space R library
-# ($LES_BASE/Rlib/R-4.5) + CmdStan build, and guarantees the resting-state-EEG stack
-# (eegUtils, osfr) is present. Run EITHER this OR
+# ($LES_BASE/Rlib/R-4.5) + CmdStan build through _shared/install_bayesian_dependencies.R:
+# brms, posterior, bayesplot, loo, papaja and quarto from CRAN, cmdstanr and CmdStan, and
+# the resting-state-EEG package (eegUtils) from the maintainer's R-universe. It does not
+# install osfr, which only the reconnaissance probes load. osfr is pinned in renv.lock and
+# arrives through the restore job named below. Run EITHER this OR
 # paper_1_transfer/hpc/00_install_dependencies.slurm a single time, NOT both.
 # Needs outbound network + the gfbf/2025a (GCC 14.2.0) compiler from the R module.
 #

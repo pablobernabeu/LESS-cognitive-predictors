@@ -2,8 +2,9 @@
 # =============================================================================
 # 10_compare_aperiodic.slurm -- PSIS-LOO comparison, raw-band vs. aperiodic (HTC)
 # -----------------------------------------------------------------------------
-# SUPERSEDED -- do NOT submit. Its 09_compare_aperiodic.R loo_compare is invalid (raw
-# and aperiodic models are fit to different samples: 56 vs 50 participants). Use
+# SUPERSEDED -- do NOT submit. Its 09_compare_aperiodic.R loo_compare is invalid (the
+# raw and aperiodic models it compared in July 2026 were fit to different samples, 56 vs
+# 50 participants). Use
 # 09b_compare_commonsample.slurm instead, which refits the raw model on the aperiodic
 # common subsample and compares on identical observations.
 #

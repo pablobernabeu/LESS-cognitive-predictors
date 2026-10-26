@@ -6,11 +6,24 @@
 # ----------------
 # results/_provenance.csv is written by 04_fit_brms_predictors.R at fit time, through
 # les_write_provenance() in _shared/R/04_provenance.R, and the manuscript injects its
-# version fields inline. The Part A fits reported in the manuscript were produced before
-# that mechanism existed, and no later run of script 04 has completed against them, so
-# the file is absent and the manuscript prints "pending" in place of every version. This
-# script recovers the record from what the fitted objects themselves carry, so that the
-# manuscript can report the environment that actually produced them.
+# version fields inline. This script was written for Part A fits produced before that
+# mechanism existed (commit 4d4a5a0, 25 July 2026): it recovers the record from what the
+# fitted objects themselves carry, so that the manuscript could report the environment
+# that produced them. It was run once for that purpose, on 6 September 2026.
+#
+# THAT PREMISE NO LONGER HOLDS. The Part A models were refitted on 16 September 2026, after
+# the mechanism existed, and that run of script 04 wrote results/_provenance.csv at fit time
+# (it has no record_source row). Running this script now would replace an authentic
+# fit-time record with a recovered one, and the manuscript, which reads record_source,
+# would then state that the reported models were fitted before the mechanism existed,
+# which is false. The script therefore stops unless LES_FORCE_RECOVER=1 is set, and even
+# then warns about any fit written after the mechanism was in place.
+#
+# If a later stage-04 variant run or stage 09 overwrites the reported record (they write
+# it whenever they sample, unless LES_PROVENANCE_SKIP=1 is set), restore the fit-time
+# record kept in version control (git show HEAD:paper_2_plasticity/results/_provenance.csv,
+# or the copy on the store made right after the reference run) instead of rebuilding it
+# here.
 #
 # WHERE EACH VERSION COMES FROM
 # -----------------------------
@@ -25,14 +38,15 @@
 #     the library.
 # Every row carries a `source` column saying which of the three it is, and a
 # `record_source` row says the file was recovered. The manuscript reads that row and
-# describes the record accordingly. The next completed run of script 04 overwrites this
-# file with a record written at fit time, which is the intended end state.
+# describes the record accordingly. A run of script 04 that samples overwrites this file
+# with a record written at fit time, which is the intended end state.
 #
 # The script reads the fitted objects and writes one CSV. It refits nothing and changes
 # no other artefact. Opt-in: nothing in the pipeline calls it.
 #
-# USAGE (HPC)
-#   sbatch --clusters=htc --account=educ-intract paper_2_plasticity/hpc/06b_recover_provenance.slurm
+# USAGE (HPC), only for fits that predate the provenance mechanism
+#   sbatch --clusters=htc --account=educ-intract --export=ALL,LES_FORCE_RECOVER=1 \
+#          paper_2_plasticity/hpc/06b_recover_provenance.slurm
 # =============================================================================
 
 suppressPackageStartupMessages({
@@ -50,6 +64,7 @@ suppressPackageStartupMessages({
 # R version stamped in an .rds serialisation header. The header is "X\n" followed by
 # three big-endian integers: the serialisation format, the writing R version and the
 # minimal reading R version, each packed as major * 65536 + minor * 256 + patch.
+# Returns NA_character_ when the file does not start with that "X\n" header.
 .les_rds_r_version <- function(path) {
   con <- gzfile(path, "rb")
   on.exit(close(con))
@@ -62,7 +77,8 @@ suppressPackageStartupMessages({
 
 # brms's own version stamp, as component/version rows. The element names differ across
 # brms releases (stanHeaders/StanHeaders, cmdstan/CmdStan), so they are normalised here to
-# the component names les_write_provenance() uses.
+# the component names les_write_provenance() uses. Returns NULL when the fit carries no
+# $version.
 .les_fit_version_rows <- function(fit) {
   v <- fit$version
   if (is.null(v)) return(NULL)
@@ -77,7 +93,30 @@ suppressPackageStartupMessages({
   do.call(rbind, Filter(Negate(is.null), rows))
 }
 
-les_recover_provenance <- function(models = .les_prov_models) {
+# When the provenance mechanism was committed (4d4a5a0, 2026-07-25 17:21:12 +0100). A fit
+# written after it could have carried a fit-time record of its own.
+.LES_PROVENANCE_MECHANISM_UTC <- as.POSIXct("2026-07-25 16:21:12", tz = "UTC")
+
+# Recover results/_provenance.csv from the fitted objects.
+#   models  character vector of model ids, defaulting to .les_prov_models
+#   force   logical, TRUE to run at all; defaults to LES_FORCE_RECOVER=1
+# Stops unless `force` is TRUE, because the reported fits now carry a fit-time record (see
+# the header). Fits that are absent are skipped. Stops if none of the fits exists, or if
+# the fits disagree on any stamped version or on the R version, and warns when a fit's file
+# is newer than the provenance mechanism, since a file copy can reset that time and so it
+# is advisory only. Reads the global LES_SEED, which the driver below sources from
+# 01_bayesian_settings.R. Overwrites results/_provenance.csv and returns the written
+# data.frame invisibly.
+les_recover_provenance <- function(models = .les_prov_models,
+                                   force = identical(Sys.getenv("LES_FORCE_RECOVER"), "1")) {
+  if (!isTRUE(force)) {
+    stop("[provenance] not run: the reported Part A fits were refitted on 2026-09-16, after ",
+         "the provenance mechanism existed, and results/_provenance.csv is their fit-time ",
+         "record. A recovered record would make the manuscript say they predate the ",
+         "mechanism. To restore an overwritten record, check out the committed file; set ",
+         "LES_FORCE_RECOVER=1 only for fits that genuinely predate the mechanism.",
+         call. = FALSE)
+  }
   # One call per model: the path helper creates directories on demand and takes a
   # single path, so it is not vectorised.
   paths <- vapply(models, function(m) paper2_results(paste0(m, ".rds")), character(1))
@@ -85,6 +124,12 @@ les_recover_provenance <- function(models = .les_prov_models) {
   if (!any(have)) stop("[provenance] none of the fitted objects is present: ",
                        paste(basename(paths), collapse = ", "))
   paths <- paths[have]; models <- models[have]
+  late <- file.mtime(paths) > .LES_PROVENANCE_MECHANISM_UTC
+  if (any(late)) {
+    warning("[provenance] written after the provenance mechanism existed, so a fit-time ",
+            "record may exist for: ", paste(basename(paths[late]), collapse = ", "),
+            ". The recovered record will say these fits predate it.", call. = FALSE)
+  }
 
   stamps <- list(); r_vers <- character(0); mtimes <- character(0)
   for (i in seq_along(paths)) {

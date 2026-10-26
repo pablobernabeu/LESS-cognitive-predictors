@@ -114,7 +114,20 @@ local processfloat = function(float)
           end
         end
         local npfx = pandoc.Span(pandoc.RawInline("latex", bn .. noteprefix))
+        -- LOCAL PATCH (2026-09-18), not upstream apaquarto 5.0.18.
+        -- A long table is set in the running text, not in a float, so its note
+        -- inherited the manuscript's double spacing, while every figure note and
+        -- the single-spaced table body above it are single-spaced. Set the note
+        -- single-spaced (setspace's \setstretch; apatemplate.tex loads setspace)
+        -- and flush left, so that the specific note of a list-form apa-note, a
+        -- second paragraph, is not indented like running text. A group is used
+        -- in place of the singlespace environment, whose opening \vskip widened
+        -- the gap between table and note by half a line. The space after the
+        -- group matches the separation a float keeps from the text below it.
+        -- Re-apply this if the extension is updated.
+        blocks:insert(pandoc.RawBlock("latex", "\\begingroup\\setstretch{1}\\setlength{\\parindent}{0pt}"))
         blocks:insert(utilsapa.make_note(float.attributes["apa-note"], npfx))
+        blocks:insert(pandoc.RawBlock("latex", "\\par\\endgroup\\addvspace{12pt}"))
       end
       return pandoc.Div(blocks)
     end

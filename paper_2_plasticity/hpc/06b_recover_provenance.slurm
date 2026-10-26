@@ -5,10 +5,16 @@
 # Post-processing only. Reads the four Part A brmsfit objects for their version stamps
 # and the R version in their serialisation headers, and writes the provenance record the
 # manuscript injects. No sampling, no refit; runs in minutes. The largest object read is
-# about 40 MB. The next completed run of 04_fit_predictors.slurm overwrites the file with
-# a record written at fit time.
+# about 40 MB.
 #
-#   sbatch --clusters=htc --account=educ-intract paper_2_plasticity/hpc/06b_recover_provenance.slurm
+# Superseded for the reported fits: they were refitted on 2026-09-16, after the provenance
+# mechanism existed, and results/_provenance.csv is their fit-time record. The script
+# therefore stops unless LES_FORCE_RECOVER=1 is exported, which is only for fits that
+# genuinely predate the mechanism. To repair a record a variant run overwrote, restore the
+# committed results/_provenance.csv instead.
+#
+#   sbatch --clusters=htc --account=educ-intract --export=ALL,LES_FORCE_RECOVER=1 \
+#          paper_2_plasticity/hpc/06b_recover_provenance.slurm
 # (Standard QoS only -- never --qos=priority.)
 # =============================================================================
 #SBATCH --job-name=p2_recover_provenance

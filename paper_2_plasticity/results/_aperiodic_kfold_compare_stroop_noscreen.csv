@@ -1,0 +1,3 @@
+"stratum","raw_model","aperiodic_model","criterion","k","n_obs","n_participants","elpd_diff_aperiodic_minus_raw","se_diff","se_naive_independent","se_inflation_from_clustering","preferred_model","seed"
+"pooled","p2_predictive_trajectory_commonsample","p2_predictive_trajectory_aperiodic","participant-grouped K-fold",10,25845,49,-84.0220445199178,53.2908643373483,7.24084282095952,7.35975985876827,"neither clearly preferred (|elpd_diff| <= 2*clustered SE)",20260607
+"gender","p2_predictive_trajectory_gender_commonsample","p2_predictive_trajectory_aperiodic_gender","participant-grouped K-fold",10,12129,49,20.9776188755692,33.6892751626063,6.2519640814149,5.38859064509884,"neither clearly preferred (|elpd_diff| <= 2*clustered SE)",20260607

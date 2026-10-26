@@ -1,0 +1,70 @@
+"model","order","step","term","supplied_rank"
+"p2_predictive_trajectory","formula",1,"(1 | participant_lab_ID)",NA
+"p2_predictive_trajectory","formula",2,"z_session_time",NA
+"p2_predictive_trajectory","formula",3,"(z_session_time | participant_lab_ID)",NA
+"p2_predictive_trajectory","formula",4,"grammatical_property",NA
+"p2_predictive_trajectory","formula",5,"z_session_time:grammatical_property",NA
+"p2_predictive_trajectory","formula",6,"z_digit_span",1
+"p2_predictive_trajectory","formula",7,"z_session_time:z_digit_span",1
+"p2_predictive_trajectory","formula",8,"z_stroop",2
+"p2_predictive_trajectory","formula",9,"z_session_time:z_stroop",2
+"p2_predictive_trajectory","formula",10,"z_asrt",3
+"p2_predictive_trajectory","formula",11,"z_session_time:z_asrt",3
+"p2_predictive_trajectory","formula",12,"z_alpha",4
+"p2_predictive_trajectory","formula",13,"z_session_time:z_alpha",4
+"p2_predictive_trajectory","formula",14,"z_theta",5
+"p2_predictive_trajectory","formula",15,"z_session_time:z_theta",5
+"p2_predictive_trajectory","formula",16,"z_beta",6
+"p2_predictive_trajectory","formula",17,"z_session_time:z_beta",6
+"p2_predictive_trajectory","formula",18,"z_delta",7
+"p2_predictive_trajectory","formula",19,"z_session_time:z_delta",7
+"p2_predictive_trajectory","formula",20,"z_gamma",8
+"p2_predictive_trajectory","formula",21,"z_session_time:z_gamma",8
+"p2_predictive_trajectory","formula",22,"z_iaf",9
+"p2_predictive_trajectory","formula",23,"z_session_time:z_iaf",9
+"p2_predictive_trajectory","reversed",1,"(1 | participant_lab_ID)",NA
+"p2_predictive_trajectory","reversed",2,"z_session_time",NA
+"p2_predictive_trajectory","reversed",3,"(z_session_time | participant_lab_ID)",NA
+"p2_predictive_trajectory","reversed",4,"grammatical_property",NA
+"p2_predictive_trajectory","reversed",5,"z_session_time:grammatical_property",NA
+"p2_predictive_trajectory","reversed",6,"z_iaf",1
+"p2_predictive_trajectory","reversed",7,"z_gamma",2
+"p2_predictive_trajectory","reversed",8,"z_delta",3
+"p2_predictive_trajectory","reversed",9,"z_beta",4
+"p2_predictive_trajectory","reversed",10,"z_theta",5
+"p2_predictive_trajectory","reversed",11,"z_alpha",6
+"p2_predictive_trajectory","reversed",12,"z_asrt",7
+"p2_predictive_trajectory","reversed",13,"z_stroop",8
+"p2_predictive_trajectory","reversed",14,"z_digit_span",9
+"p2_predictive_trajectory","reversed",15,"z_session_time:z_iaf",1
+"p2_predictive_trajectory","reversed",16,"z_session_time:z_gamma",2
+"p2_predictive_trajectory","reversed",17,"z_session_time:z_delta",3
+"p2_predictive_trajectory","reversed",18,"z_session_time:z_beta",4
+"p2_predictive_trajectory","reversed",19,"z_session_time:z_theta",5
+"p2_predictive_trajectory","reversed",20,"z_session_time:z_alpha",6
+"p2_predictive_trajectory","reversed",21,"z_session_time:z_asrt",7
+"p2_predictive_trajectory","reversed",22,"z_session_time:z_stroop",8
+"p2_predictive_trajectory","reversed",23,"z_session_time:z_digit_span",9
+"p2_predictive_trajectory","permuted",1,"(1 | participant_lab_ID)",NA
+"p2_predictive_trajectory","permuted",2,"z_session_time",NA
+"p2_predictive_trajectory","permuted",3,"(z_session_time | participant_lab_ID)",NA
+"p2_predictive_trajectory","permuted",4,"grammatical_property",NA
+"p2_predictive_trajectory","permuted",5,"z_session_time:grammatical_property",NA
+"p2_predictive_trajectory","permuted",6,"z_alpha",1
+"p2_predictive_trajectory","permuted",7,"z_beta",2
+"p2_predictive_trajectory","permuted",8,"z_asrt",3
+"p2_predictive_trajectory","permuted",9,"z_delta",4
+"p2_predictive_trajectory","permuted",10,"z_theta",5
+"p2_predictive_trajectory","permuted",11,"z_digit_span",6
+"p2_predictive_trajectory","permuted",12,"z_session_time:z_digit_span",6
+"p2_predictive_trajectory","permuted",13,"z_stroop",7
+"p2_predictive_trajectory","permuted",14,"z_session_time:z_stroop",7
+"p2_predictive_trajectory","permuted",15,"z_session_time:z_asrt",3
+"p2_predictive_trajectory","permuted",16,"z_gamma",8
+"p2_predictive_trajectory","permuted",17,"z_session_time:z_gamma",8
+"p2_predictive_trajectory","permuted",18,"z_iaf",9
+"p2_predictive_trajectory","permuted",19,"z_session_time:z_iaf",9
+"p2_predictive_trajectory","permuted",20,"z_session_time:z_delta",4
+"p2_predictive_trajectory","permuted",21,"z_session_time:z_beta",2
+"p2_predictive_trajectory","permuted",22,"z_session_time:z_alpha",1
+"p2_predictive_trajectory","permuted",23,"z_session_time:z_theta",5

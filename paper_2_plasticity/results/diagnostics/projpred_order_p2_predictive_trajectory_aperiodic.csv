@@ -1,0 +1,58 @@
+"model","order","step","term","supplied_rank"
+"p2_predictive_trajectory_aperiodic","formula",1,"(1 | participant_lab_ID)",NA
+"p2_predictive_trajectory_aperiodic","formula",2,"z_session_time",NA
+"p2_predictive_trajectory_aperiodic","formula",3,"(z_session_time | participant_lab_ID)",NA
+"p2_predictive_trajectory_aperiodic","formula",4,"grammatical_property",NA
+"p2_predictive_trajectory_aperiodic","formula",5,"z_session_time:grammatical_property",NA
+"p2_predictive_trajectory_aperiodic","formula",6,"z_digit_span",1
+"p2_predictive_trajectory_aperiodic","formula",7,"z_aperiodic_exponent",4
+"p2_predictive_trajectory_aperiodic","formula",8,"z_session_time:z_digit_span",1
+"p2_predictive_trajectory_aperiodic","formula",9,"z_session_time:z_aperiodic_exponent",4
+"p2_predictive_trajectory_aperiodic","formula",10,"z_stroop",2
+"p2_predictive_trajectory_aperiodic","formula",11,"z_alpha_adj",6
+"p2_predictive_trajectory_aperiodic","formula",12,"z_session_time:z_stroop",2
+"p2_predictive_trajectory_aperiodic","formula",13,"z_asrt",3
+"p2_predictive_trajectory_aperiodic","formula",14,"z_session_time:z_asrt",3
+"p2_predictive_trajectory_aperiodic","formula",15,"z_session_time:z_alpha_adj",6
+"p2_predictive_trajectory_aperiodic","formula",16,"z_aperiodic_offset",5
+"p2_predictive_trajectory_aperiodic","formula",17,"z_session_time:z_aperiodic_offset",5
+"p2_predictive_trajectory_aperiodic","formula",18,"z_specparam_iaf",7
+"p2_predictive_trajectory_aperiodic","formula",19,"z_session_time:z_specparam_iaf",7
+"p2_predictive_trajectory_aperiodic","reversed",1,"(1 | participant_lab_ID)",NA
+"p2_predictive_trajectory_aperiodic","reversed",2,"z_session_time",NA
+"p2_predictive_trajectory_aperiodic","reversed",3,"(z_session_time | participant_lab_ID)",NA
+"p2_predictive_trajectory_aperiodic","reversed",4,"grammatical_property",NA
+"p2_predictive_trajectory_aperiodic","reversed",5,"z_session_time:grammatical_property",NA
+"p2_predictive_trajectory_aperiodic","reversed",6,"z_specparam_iaf",1
+"p2_predictive_trajectory_aperiodic","reversed",7,"z_session_time:z_specparam_iaf",1
+"p2_predictive_trajectory_aperiodic","reversed",8,"z_aperiodic_exponent",4
+"p2_predictive_trajectory_aperiodic","reversed",9,"z_aperiodic_offset",3
+"p2_predictive_trajectory_aperiodic","reversed",10,"z_alpha_adj",2
+"p2_predictive_trajectory_aperiodic","reversed",11,"z_session_time:z_alpha_adj",2
+"p2_predictive_trajectory_aperiodic","reversed",12,"z_asrt",5
+"p2_predictive_trajectory_aperiodic","reversed",13,"z_stroop",6
+"p2_predictive_trajectory_aperiodic","reversed",14,"z_digit_span",7
+"p2_predictive_trajectory_aperiodic","reversed",15,"z_session_time:z_aperiodic_offset",3
+"p2_predictive_trajectory_aperiodic","reversed",16,"z_session_time:z_aperiodic_exponent",4
+"p2_predictive_trajectory_aperiodic","reversed",17,"z_session_time:z_asrt",5
+"p2_predictive_trajectory_aperiodic","reversed",18,"z_session_time:z_stroop",6
+"p2_predictive_trajectory_aperiodic","reversed",19,"z_session_time:z_digit_span",7
+"p2_predictive_trajectory_aperiodic","permuted",1,"(1 | participant_lab_ID)",NA
+"p2_predictive_trajectory_aperiodic","permuted",2,"z_session_time",NA
+"p2_predictive_trajectory_aperiodic","permuted",3,"(z_session_time | participant_lab_ID)",NA
+"p2_predictive_trajectory_aperiodic","permuted",4,"grammatical_property",NA
+"p2_predictive_trajectory_aperiodic","permuted",5,"z_session_time:grammatical_property",NA
+"p2_predictive_trajectory_aperiodic","permuted",6,"z_alpha_adj",1
+"p2_predictive_trajectory_aperiodic","permuted",7,"z_aperiodic_offset",3
+"p2_predictive_trajectory_aperiodic","permuted",8,"z_stroop",6
+"p2_predictive_trajectory_aperiodic","permuted",9,"z_asrt",5
+"p2_predictive_trajectory_aperiodic","permuted",10,"z_specparam_iaf",4
+"p2_predictive_trajectory_aperiodic","permuted",11,"z_session_time:z_asrt",5
+"p2_predictive_trajectory_aperiodic","permuted",12,"z_aperiodic_exponent",7
+"p2_predictive_trajectory_aperiodic","permuted",13,"z_digit_span",2
+"p2_predictive_trajectory_aperiodic","permuted",14,"z_session_time:z_stroop",6
+"p2_predictive_trajectory_aperiodic","permuted",15,"z_session_time:z_alpha_adj",1
+"p2_predictive_trajectory_aperiodic","permuted",16,"z_session_time:z_aperiodic_offset",3
+"p2_predictive_trajectory_aperiodic","permuted",17,"z_session_time:z_digit_span",2
+"p2_predictive_trajectory_aperiodic","permuted",18,"z_session_time:z_specparam_iaf",4
+"p2_predictive_trajectory_aperiodic","permuted",19,"z_session_time:z_aperiodic_exponent",7

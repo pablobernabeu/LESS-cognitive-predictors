@@ -1,0 +1,4 @@
+"predictor","session","stroop_scoring","n_participants","r_half","reliability_sb","n_splits","seed"
+"digit_span",1,"test_only",63,0.613642201182284,0.760567864093639,500,20260724
+"stroop_interference",1,"test_only",62,0.187008911574354,0.315092683384019,500,20260724
+"asrt_learning",1,"test_only",63,0.903239458771785,0.949160080313458,500,20260724

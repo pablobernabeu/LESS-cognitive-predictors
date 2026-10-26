@@ -1,0 +1,8 @@
+"model","step","candidate","ce","ce_minus_min","rel_diff"
+"p2_predictive_trajectory_aperiodic",6,"z_digit_span",-7.04246061575423,0,0
+"p2_predictive_trajectory_aperiodic",6,"z_stroop",-7.04246061575423,0,0
+"p2_predictive_trajectory_aperiodic",6,"z_asrt",-7.04246061575423,0,0
+"p2_predictive_trajectory_aperiodic",6,"z_aperiodic_exponent",-7.04246061575423,0,0
+"p2_predictive_trajectory_aperiodic",6,"z_aperiodic_offset",-7.04246061575423,0,0
+"p2_predictive_trajectory_aperiodic",6,"z_alpha_adj",-7.04246061575423,0,0
+"p2_predictive_trajectory_aperiodic",6,"z_specparam_iaf",-7.04246061575423,0,0

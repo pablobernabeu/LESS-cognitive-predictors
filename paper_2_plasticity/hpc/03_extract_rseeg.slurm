@@ -8,7 +8,13 @@
 # Pure base-R (data.table read + a self-contained Welch PSD) -- no OSF download, no
 # eegUtils, no network. Provides the BASELINE (S2) neural predictors for Part A (04);
 # there is no Session-6 resting-state, so the rs-EEG pre/post (Part B) does not apply.
-# Submit AFTER nothing (independent), before re-fitting 04.
+# Submit AFTER nothing (independent), and let it finish before 04 runs: 04 stops when
+# resting_state_eeg.rds is absent, and must not read it while this job rewrites it.
+# A recording that cannot be summarised, or that lacks an ROI channel, is reported (a
+# warning in the .Rout) and left out; an unattributed or duplicated recording always stops
+# the job. With
+#   sbatch --export=ALL,LES_STRICT_INPUTS=1 paper_2_plasticity/hpc/03_extract_rseeg.slurm
+# a missing recording tree, an unreadable recording or a missing ROI channel fails the job.
 # =============================================================================
 #SBATCH --job-name=p2_extract_rseeg
 #SBATCH --partition=short

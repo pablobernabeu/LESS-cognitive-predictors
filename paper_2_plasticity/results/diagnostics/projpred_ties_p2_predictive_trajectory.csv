@@ -1,0 +1,10 @@
+"model","step","candidate","ce","ce_minus_min","rel_diff"
+"p2_predictive_trajectory",6,"z_digit_span",-6.48423400528576,0,0
+"p2_predictive_trajectory",6,"z_stroop",-6.48423400528576,0,0
+"p2_predictive_trajectory",6,"z_asrt",-6.48423400528576,0,0
+"p2_predictive_trajectory",6,"z_alpha",-6.48423400528576,0,0
+"p2_predictive_trajectory",6,"z_theta",-6.48423400528576,0,0
+"p2_predictive_trajectory",6,"z_beta",-6.48423400528576,0,0
+"p2_predictive_trajectory",6,"z_delta",-6.48423400528576,0,0
+"p2_predictive_trajectory",6,"z_gamma",-6.48423400528576,0,0
+"p2_predictive_trajectory",6,"z_iaf",-6.48423400528576,0,0

@@ -47,33 +47,56 @@
 #     spectrum is plainly bent on a log-log plot. We fit "fixed" by default and expose
 #     a "knee" mode for a sensitivity pass.
 #     KNOWN LIMITATION OF THIS RANGE. The offline preprocessing low-passed these
-#     recordings at 30 Hz (fourth-order Butterworth, zero phase shift; see
-#     12_extract_gamma_attenuation.R), so the top quarter of the fitted bins sits in
-#     the filter's roll-off, where power is attenuated increasingly with frequency.
-#     The robust fit below trims only points ABOVE the fit, so those bins are always
-#     retained and pull the high-frequency end of the log-log line down: the fitted
-#     exponent is steeper, and the offset correspondingly shifted, relative to a fit
-#     confined to the passband. The effect is not quantified here, and it carries into
-#     12_extract_gamma_attenuation.R, whose retained fraction is a function of this
-#     exponent. Narrowing the range to end at or below the 30 Hz corner would change
-#     every exponent and offset, and with them the Part A aperiodic variant, so the
-#     setting is left as it stands and the limitation is recorded instead. Because the
-#     filter's attenuation in decibels is the same function of frequency for every
-#     recording, and the aperiodic fit is linear in log power, the bias it adds to the
-#     exponent is close to a constant shared across participants, which the z-scoring
-#     applied before modelling removes. The robust trimming step is data-dependent, so
-#     the cancellation is approximate and not exact.
-#     OPT-IN SENSITIVITY. Setting LES_AP_FIT_MAX_HZ (e.g. 30) replaces the upper bound
-#     of the fit range and tags every output file with "_fit<max>hz", so a passband-only
-#     decomposition can be produced beside the reported one without touching it. With
-#     the variable unset the range, the file names and every value are exactly as before.
-#   * max_n_peaks, peak_width_limits, min_peak_height, peak_threshold: the standard
-#     specparam guards, so noise ripples are not fit as oscillations. The values used
-#     here are this project's own settings rather than any published default; see
-#     LES_AP_SETTINGS below.
-#   * Robust aperiodic regression: Donoghue's outlier-trimmed least squares (fit,
-#     drop points far ABOVE the fit -- i.e. peaks -- refit) so peaks do not bias the
-#     1/f estimate.
+#     recordings at 30 Hz (BrainVision Analyzer's zero-phase low-pass, realised as a
+#     second-order Butterworth run forwards and backwards with a 37.15 Hz single-pass cutoff,
+#     so that the combined response is -3 dB at 30 Hz; see 12_extract_gamma_attenuation.R),
+#     so much of the fitted range sits in the filter's roll-off, where power is attenuated
+#     increasingly with frequency. Attenuation starts well below the 30 Hz corner: the
+#     filter passes at least 90% of the power only below about 18 Hz, 80% below about 22 Hz,
+#     and half of it at 30 Hz, 32% at 35 Hz and 18% at 40 Hz. The robust fit below trims
+#     only points ABOVE the fit, so the attenuated bins are always retained and pull the
+#     high-frequency end of the log-log line down: the fitted exponent is steeper, and the
+#     offset correspondingly shifted, relative to a fit to the unfiltered spectrum.
+#     The bias is NOT a constant that the z-scoring before modelling removes. The robust
+#     trimming and the peak search respond to the roll-off differently for each
+#     participant, so between-participant differences change too.
+#     12_extract_gamma_attenuation.R measures this (extract_filter_sensitivity(), written to
+#     results/_aperiodic_filter_sensitivity.csv and reported in supplement S4): run with the
+#     realised response divided out, this decomposition flattens the exponent by 0.52 on
+#     average, the exponents correlate r = .955 with the reported ones, the z-scored
+#     exponent moves by a median 0.12 SD and at most 1.0 SD, alpha_adj correlates r = .90,
+#     and the peak count changes for 1 of 59 participants (October 2026). Figures measured
+#     in September under an earlier, steeper model of the filter (r = .88, peak counts
+#     changed for 29) are superseded. Fitting 2-30 Hz instead gave r = .91 and up to 1.8 SD
+#     (not re-measured). The aperiodic variant of Part A, its projpred ranking, the peak
+#     counts and the IAF-resolved exclusion list all rest on the 2-40 Hz decomposition and
+#     carry this dependence. Script 12's gamma figures do not: it fits its own background to
+#     the filter-corrected spectrum. Changing the range or correcting for the filter would
+#     change every exponent and offset, and with them the Part A aperiodic variant, so the
+#     setting is left as it stands and the limitation recorded.
+#     OPT-IN SENSITIVITY. Setting LES_AP_FIT_MAX_HZ (a number above 2 and at most 45)
+#     replaces the upper bound of the fit range and tags every output file with
+#     "_fit<max>hz", so a decomposition over a narrower range can be produced beside the
+#     reported one without touching it. No bound removes the roll-off: 30 Hz is the
+#     filter's -3 dB (single-pass) or -6 dB (two-pass) point, and a fit with negligible
+#     attenuation has to end near 20 Hz. The tagged output is descriptive only: 04, 12 and
+#     the manuscript read the untagged files, and 12 sources this file, so it must not run
+#     with the variable set. With the variable unset the range, the file names and every
+#     value are exactly as before; a value that is set but not a number in (2, 45] stops
+#     the script rather than falling back to 40 Hz under the reported file names.
+#   * max_n_peaks, peak_width_limits, min_peak_height, peak_threshold: guards in the
+#     spirit of specparam's, so noise ripples are not fit as oscillations. The values and
+#     the way they are applied are this project's own, not specparam's defaults or
+#     algorithm; see LES_AP_SETTINGS and .fit_peaks() below.
+#   * Robust aperiodic regression: this project's adaptation of the approach of
+#     Donoghue et al. (2020), which fits, excludes the points that peaks raise above the
+#     fit, and refits, so peaks do not bias the 1/f estimate. Here the rule is iterative:
+#     drop every point more than one SD (of the current residuals) above the current fit
+#     and refit, at most max_iter times, stopping early when the kept set no longer
+#     changes and never keeping fewer than max(5, 25% of the bins). specparam's own robust
+#     fit instead keeps the points below a percentile threshold of the flattened spectrum
+#     and refits once. The final aperiodic fit, after the peaks are removed, is robust in
+#     the same way. See .fit_aperiodic().
 #
 # GUARDING AGAINST DOUBLE-DIPPING / OPTIMISTIC ESTIMATES
 # ------------------------------------------------------
@@ -83,17 +106,21 @@
 # cannot arise at THIS step. The one relevant hazard is circularity when these
 # features later feed the brms model: the adjusted band power and the exponent are
 # partly redundant (both derive from the same PSD), so 04/06 must not treat them as
-# independent evidence. We therefore (a) emit BOTH raw and adjusted band power plus a
-# fit-quality flag (R^2, error) so the modelling step can pick a non-redundant subset,
-# and (b) never select features by their association with the outcome here.
+# independent evidence. We therefore (a) emit BOTH raw and adjusted band power, and
+# (b) never select features by their association with the outcome here. r_squared and
+# fit_error are written as diagnostics of each decomposition, not as a selection
+# criterion: no recording is excluded on them, here or in 04, and no cut-off was set
+# before the data were seen, so adopting one now would be a post hoc exclusion. The QC
+# plots show the fits with the lowest, median and highest R^2, so that poor fits are
+# looked at too.
 #
 # OUTPUT
 #   paper2_results("07_aperiodic_features.csv"): one row per participant with
 #     aperiodic_exponent, aperiodic_offset, aperiodic_knee (NA in fixed mode),
 #     r_squared, fit_error, adjusted alpha/theta/beta power (peak height above 1/f),
 #     specparam IAF (centre freq of the fitted alpha peak), n_peaks, and the raw
-#     band power for reference. Also a per-participant peak table (long) as .rds and a
-#     couple of example fit plots (observed PSD + aperiodic fit) under paper2_figures().
+#     band power for reference. Also a per-participant peak table (long) as .rds and
+#     three QC fit plots (observed PSD + aperiodic fit) under paper2_figures().
 #
 # USAGE (HPC)
 #   Rscript 07_extract_aperiodic.R                # fixed (knee-free) aperiodic model
@@ -116,12 +143,23 @@ LES_AP_CONDITION <- "eyes_closed"
 
 # --- Aperiodic fit settings (Donoghue 2020; Gerster 2022) --------------------
 # Upper bound of the fit range. The reported decomposition uses 40 Hz (see the header).
-# LES_AP_FIT_MAX_HZ overrides it for the opt-in passband-only sensitivity pass and, when
-# set, tags every output file so the reported artefacts are never overwritten.
+# LES_AP_FIT_MAX_HZ overrides it for the opt-in narrower-range sensitivity pass and, when
+# set, tags every output file so the reported artefacts are never overwritten. A value
+# that is set but is not a number above the 2 Hz lower bound and at most 45 Hz (the top of
+# the highest band, below the 50 Hz line noise) stops here, so a typo such as "30Hz"
+# cannot silently rewrite the reported, untagged files at 40 Hz.
 .les_ap_fit_max_hz <- local({
-  v <- suppressWarnings(as.numeric(Sys.getenv("LES_AP_FIT_MAX_HZ", unset = "")))
-  if (is.finite(v) && v > 2) v else 40
+  raw <- Sys.getenv("LES_AP_FIT_MAX_HZ", unset = "")
+  v <- if (nzchar(raw)) suppressWarnings(as.numeric(raw)) else 40
+  if (!is.finite(v) || v <= 2 || v > 45) {
+    stop("[aperiodic] LES_AP_FIT_MAX_HZ = '", raw, "' is not a number in (2, 45] Hz; ",
+         "unset it for the reported 2-40 Hz decomposition.", call. = FALSE)
+  }
+  v
 })
+# Returns the file-name tag for the fit range, "" at the reported 40 Hz and "_fit<max>hz"
+# otherwise. .les_ap_fit_max_hz is read from LES_AP_FIT_MAX_HZ once, when this file is
+# sourced, so the tag and LES_AP_SETTINGS$fit_range follow the variable as it was then.
 les_ap_range_tag <- function() {
   if (identical(.les_ap_fit_max_hz, 40)) "" else sprintf("_fit%ghz", .les_ap_fit_max_hz)
 }
@@ -131,7 +169,10 @@ LES_AP_SETTINGS <- list(
   fit_range        = c(2, .les_ap_fit_max_hz),
   max_n_peaks      = 6,           # caps the peak model far below the number of ripples in
                                   #   a noisy spectrum, so noise is not fit as oscillation
-  peak_width_limits = c(1, 12),   # Hz; reject implausibly narrow/broad "peaks"
+  peak_width_limits = c(1, 12),   # Hz, as FWHM; clamps the initial width guess and gates
+                                  #   whether a least-squares refinement is accepted. A
+                                  #   peak whose refinement leaves these limits is kept at
+                                  #   its unrefined guess, not rejected (see .fit_peaks())
   min_peak_height  = 0.05,        # log10 power above the flattened spectrum
   peak_threshold   = 2,           # in SD of the flattened spectrum (relative guard)
   aperiodic_mode   = "fixed",     # "fixed" (offset - exp*log10 f) or "knee"
@@ -153,6 +194,11 @@ LES_AP_IAF_RANGE <- LES_P2_IAF_SEARCH_HZ
 #   fit on log10(power). Returned parameters are on the natural (Hz / log10-power)
 #   scale used throughout specparam.
 
+# The aperiodic component in log10 power at frequencies `f`.
+#   params  numeric c(offset, knee, exponent), as .fit_aperiodic() returns
+#   f       numeric frequencies in Hz, positive
+#   mode    "knee", or anything else for the fixed model (the knee is then ignored)
+# Returns a numeric vector the length of `f`.
 .ap_predict <- function(params, f, mode) {
   lf <- log10(f)
   if (mode == "knee") {
@@ -166,7 +212,22 @@ LES_AP_IAF_RANGE <- LES_P2_IAF_SEARCH_HZ
 
 # Robust aperiodic fit: initial OLS on log10 power, then iteratively DROP points that
 # sit ABOVE the fit (oscillatory peaks) and refit, so the 1/f is estimated from the
-# spectral "floor" only (Donoghue 2020). Returns c(offset, knee, exponent).
+# spectral "floor" only. This is this project's adaptation of the approach of Donoghue et
+# al. (2020), not specparam's procedure, which refits once on the points below a
+# percentile threshold: here every point more than one residual SD above the current fit
+# is dropped and the line refitted, at most max_iter times, stopping when the kept set no
+# longer changes and never keeping fewer than max(5, 25% of the bins). The one-SD
+# threshold and the 25% floor are this project's choices and have no published source.
+# Returns c(offset, knee, exponent).
+#   f         numeric frequencies in Hz, positive
+#   logp      numeric log10 power, the same length as f
+#   mode      "fixed" or "knee" (any other value fits the fixed model)
+#   max_iter  maximum number of trim-and-refit iterations
+# The knee element is 0 in fixed mode. The function trims points above the fit but fits
+# and subtracts no Gaussian peaks.
+# The exponent and offset this script reports come from the second call in
+# specparam_decompose(), on the peak-removed spectrum. Script 12 calls this function
+# directly on the observed spectrum.
 .fit_aperiodic <- function(f, logp, mode = "fixed", max_iter = 25) {
   lf <- log10(f)
   # initial guess: simple line through the endpoints
@@ -205,16 +266,38 @@ LES_AP_IAF_RANGE <- LES_P2_IAF_SEARCH_HZ
 # =============================================================================
 # Peak fitting on the flattened (aperiodic-removed) spectrum
 # =============================================================================
-# Donoghue 2020: iteratively find the tallest residual peak, fit a Gaussian, subtract,
-# repeat until the tallest remaining peak falls below threshold or max_n_peaks reached.
-# Guards (peak_width_limits, min_peak_height, peak_threshold) reject noise ripples.
+# After Donoghue 2020: iteratively find the tallest residual peak, fit a Gaussian,
+# subtract, repeat until the tallest remaining peak falls below threshold or max_n_peaks
+# is reached. min_peak_height and peak_threshold stop the search at noise ripples.
+# peak_width_limits does not reject a peak: it clamps the initial width guess, and a
+# least-squares refinement that ends outside it (or below min_peak_height, or with its
+# centre outside the fitted range) is discarded in favour of that unrefined guess, which
+# is the argmax bin's frequency, the residual height there and the clamped half-maximum
+# width. specparam bounds the refinement instead. On the reported spectra 23 of 59
+# recordings keep at least one unrefined peak, and 20 of the 53 specparam IAFs sit on the
+# 0.5 Hz bin grid for that reason. Bounding this per-peak refinement (nls "port", widths
+# held to the limits, centres to +/-2 SD of the guess) is not a neutral repair: on the same
+# spectra it moves many alpha-band peaks above 13 Hz (alpha peaks 51 -> 36, beta 9 -> 22,
+# no specparam IAF for 22 recordings instead of 6), so the choice is left to the author
+# (ISSUES.md G12-05). The count of unrefined peaks is logged.
 
+# A Gaussian of height `hgt` and SD `wid` (Hz) centred on `ctr` (Hz), at frequencies `f`;
+# all numeric, `f` a vector. Returns a numeric vector the length of `f`.
 .gaussian <- function(f, ctr, hgt, wid) hgt * exp(-(f - ctr)^2 / (2 * wid^2))
 
+# Fit up to s$max_n_peaks Gaussian peaks to a flattened spectrum.
+#   f     numeric frequencies in Hz
+#   flat  numeric log10 power above the aperiodic fit, the same length as f
+#   s     a list shaped like LES_AP_SETTINGS
+# Returns NULL when no peak passes the guards, and otherwise a matrix with columns center
+# (Hz), height (log10 power) and width (the Gaussian SD in Hz), one row per peak in the
+# order found, with attribute n_unrefined, the number of rows kept at their unrefined
+# guess.
 .fit_peaks <- function(f, flat, s) {
   peaks <- list()
   resid <- flat
   noise_sd <- stats::sd(flat)
+  n_unrefined <- 0L
   for (k in seq_len(s$max_n_peaks)) {
     i <- which.max(resid)
     hgt <- resid[i]
@@ -235,6 +318,7 @@ LES_AP_IAF_RANGE <- LES_P2_IAF_SEARCH_HZ
       start = list(ctr = ctr, hgt = hgt, wid = wid0),
       control = stats::nls.control(maxiter = 200, warnOnly = TRUE)),
       error = function(e) NULL)
+    refined <- FALSE
     if (!is.null(fit)) {
       co <- as.list(stats::coef(fit))
       if (is.finite(co$hgt) && co$hgt >= s$min_peak_height &&
@@ -242,13 +326,18 @@ LES_AP_IAF_RANGE <- LES_P2_IAF_SEARCH_HZ
           co$wid * 2.355 <= s$peak_width_limits[2] &&
           co$ctr >= min(f) && co$ctr <= max(f)) {
         ctr <- co$ctr; hgt <- co$hgt; wid0 <- abs(co$wid)
+        refined <- TRUE
       }
     }
+    # Kept at the unrefined guess (see the note above .gaussian()).
+    if (!refined) n_unrefined <- n_unrefined + 1L
     peaks[[length(peaks) + 1]] <- c(center = ctr, height = hgt, width = wid0)
     resid <- resid - .gaussian(f, ctr, hgt, wid0)   # subtract before next search
   }
   if (!length(peaks)) return(NULL)
-  do.call(rbind, peaks)
+  out <- do.call(rbind, peaks)
+  attr(out, "n_unrefined") <- n_unrefined
+  out
 }
 
 # =============================================================================
@@ -257,6 +346,15 @@ LES_AP_IAF_RANGE <- LES_P2_IAF_SEARCH_HZ
 # Returns a one-row list of features + the peak table. `power` is linear PSD, `freqs`
 # in Hz. Follows Donoghue 2020: fit aperiodic, flatten, fit peaks, then REFIT the
 # aperiodic on the peak-removed spectrum for the final exponent/offset.
+#   freqs  numeric frequencies in Hz
+#   power  numeric linear PSD, the same length as freqs
+#   s      a list shaped like LES_AP_SETTINGS (fit_range, max_n_peaks, peak_width_limits,
+#          min_peak_height, peak_threshold, aperiodic_mode, max_iter)
+# Returns NULL when fewer than 10 positive, finite bins fall in s$fit_range. Otherwise it
+# returns a list with `features` (a named list of ten scalars), `peaks` (a matrix with
+# columns center, height and width, or NULL when no peak passes the guards) and `fit`
+# (f, logp, model and aperiodic, for the QC plot). It also reads the globals LES_AP_BANDS
+# and LES_AP_IAF_RANGE, and writes nothing.
 
 specparam_decompose <- function(freqs, power, s = LES_AP_SETTINGS) {
   sel <- which(freqs >= s$fit_range[1] & freqs <= s$fit_range[2] & power > 0 & is.finite(power))
@@ -323,6 +421,11 @@ specparam_decompose <- function(freqs, power, s = LES_AP_SETTINGS) {
 # Mirrors 03's `.summarise_recording` up to the posterior-averaged PSD, but RETURNS
 # that PSD (freqs + linear power) instead of collapsing it to band power, so we can
 # parameterise it. LES_RS_POSTERIOR / welch_psd come from the sourced script 03.
+#   vhdr  character scalar, path to one resting-state .vhdr
+# Returns list(freqs in Hz, power in microvolts squared per Hz, raw_band, the
+# les_band_power() of that PSD), or NULL when the recording holds no ROI channel (with a
+# warning) or no ROI channel with a second of finite samples; the driver then records the
+# recording as skipped.
 
 .posterior_psd <- function(vhdr) {
   h   <- .parse_vhdr(vhdr)
@@ -340,10 +443,20 @@ specparam_decompose <- function(freqs, power, s = LES_AP_SETTINGS) {
 # =============================================================================
 # QC: example fit plots (observed PSD + aperiodic fit + full model), log-log
 # =============================================================================
+# Draw one recording's decomposition: the PSD over the fit range with the aperiodic and
+# full-model fits (left), and the flattened spectrum with the fitted peak centres (right).
+#   dec                   a specparam_decompose() result
+#   raw_freqs, raw_power  the recording's full PSD
+#   pid                   the lab ID, for the titles
+#   out_png               the PNG path to write
+# Returns out_png invisibly, or invisible NULL with a message when the cairo device is
+# unavailable.
 .plot_example_fit <- function(dec, raw_freqs, raw_power, pid, out_png) {
   # HPC compute nodes are headless: the default png() device needs X11 and writes a
   # 0-byte file. Use cairo (renders without a display); skip cleanly if unavailable.
-  if (!isTRUE(grDevices::capabilities("cairo"))) {
+  # capabilities() is a base function; grDevices does not export it, and calling it as
+  # grDevices::capabilities() made every plot fail, so no QC plot had been drawn.
+  if (!isTRUE(base::capabilities("cairo"))) {
     message("  [qc] cairo device unavailable; skipping example fit plot for ppt ", pid)
     return(invisible(NULL))
   }
@@ -374,9 +487,21 @@ specparam_decompose <- function(freqs, power, s = LES_AP_SETTINGS) {
 # =============================================================================
 # Driver: every eligible eyes-closed Session-2 recording -> specparam features CSV
 # =============================================================================
+#   mode  character, "fixed" or "knee" (default LES_AP_SETTINGS$aperiodic_mode)
+# Reads every _RS_eyes_*.vhdr under resting_state_eeg_path() and keeps the eyes-closed
+# recordings of the sessions in LES_P2_NEURAL_SESSIONS. With <tag> being "_knee" in knee
+# mode followed by les_ap_range_tag(), it writes
+# paper2_results("07_aperiodic_features<tag>.csv"), paper2_results("07_aperiodic_peaks<tag>.rds")
+# and three QC plots, paper2_figures("07_aperiodic_fit_<pid><tag>.png"), for the recordings
+# with the lowest, median and highest R^2. Returns the features table invisibly, or
+# invisible NULL when no recording is found or none decomposes. Stops when the table would
+# hold an unattributed or duplicated recording. As in 03, LES_STRICT_INPUTS=1 also stops it
+# when no recording is found or when any recording cannot be read or decomposed; by default
+# those are reported and the run continues with what it has.
 extract_aperiodic <- function(mode = LES_AP_SETTINGS$aperiodic_mode) {
+  strict <- identical(Sys.getenv("LES_STRICT_INPUTS"), "1")
   s <- LES_AP_SETTINGS; s$aperiodic_mode <- mode
-  # The knee tag and the fit-range tag compose, so a knee-mode passband-only run is
+  # The knee tag and the fit-range tag compose, so a knee-mode narrower-range run is
   # distinguishable from either sensitivity pass on its own.
   tag <- paste0(if (mode == "knee") "_knee" else "", les_ap_range_tag())
 
@@ -384,11 +509,14 @@ extract_aperiodic <- function(mode = LES_AP_SETTINGS$aperiodic_mode) {
   vhdrs <- list.files(root, pattern = "_RS_eyes_(open|closed)\\.vhdr$",
                       recursive = TRUE, full.names = TRUE, ignore.case = TRUE)
   if (!length(vhdrs)) {
-    message("[aperiodic] no resting-state .vhdr under ", root)
+    msg <- paste0("[aperiodic] no resting-state .vhdr under ", root)
+    if (strict) stop(msg, call. = FALSE)
+    message(msg)
     return(invisible(NULL))
   }
 
-  rows <- list(); peak_rows <- list(); n_plotted <- 0L
+  rows <- list(); peak_rows <- list(); decs <- list(); skipped <- character(0)
+  n_unrefined <- 0L
   for (vhdr in vhdrs) {
     # eyes-CLOSED only, Session-2 (baseline) only.
     if (!grepl(LES_AP_CONDITION, vhdr, ignore.case = TRUE)) next
@@ -399,11 +527,12 @@ extract_aperiodic <- function(mode = LES_AP_SETTINGS$aperiodic_mode) {
     psd <- tryCatch(.posterior_psd(vhdr), error = function(e) {
       message("  skip ", basename(vhdr), ": ", conditionMessage(e)); NULL
     })
-    if (is.null(psd)) next
+    if (is.null(psd)) { skipped <- c(skipped, basename(vhdr)); next }
     dec <- tryCatch(specparam_decompose(psd$freqs, psd$power, s), error = function(e) {
       message("  fit fail ", basename(vhdr), ": ", conditionMessage(e)); NULL
     })
-    if (is.null(dec)) next
+    if (is.null(dec)) { skipped <- c(skipped, basename(vhdr)); next }
+    if (!is.null(dec$peaks)) n_unrefined <- n_unrefined + attr(dec$peaks, "n_unrefined")
 
     ft <- dec$features
     rows[[length(rows) + 1]] <- tibble::tibble(
@@ -426,17 +555,39 @@ extract_aperiodic <- function(mode = LES_AP_SETTINGS$aperiodic_mode) {
       participant_lab_ID = pid,
       center = dec$peaks[, "center"], height = dec$peaks[, "height"], width = dec$peaks[, "width"])
 
-    # QC: emit a couple of example fit plots (first two participants that fit cleanly).
-    if (n_plotted < 2 && is.finite(ft$r_squared) && ft$r_squared > 0.9) {
-      png <- paper2_figures(sprintf("07_aperiodic_fit_%s%s.png", pid, tag))
-      tryCatch(.plot_example_fit(dec, psd$freqs, psd$power, pid, png),
-               error = function(e) message("  plot fail ", pid, ": ", conditionMessage(e)))
-      n_plotted <- n_plotted + 1L
-    }
+    # Kept for the QC plots drawn after the loop, which need the whole set's R^2.
+    decs[[length(decs) + 1]] <- list(pid = pid, dec = dec, freqs = psd$freqs, power = psd$power)
+  }
+  if (length(skipped)) {
+    msg <- sprintf("[aperiodic] %d recording(s) could not be read or decomposed and are left out: %s",
+                   length(skipped), paste(skipped, collapse = ", "))
+    if (strict) stop(msg, call. = FALSE)
+    warning(msg, call. = FALSE)
   }
 
   if (!length(rows)) { message("[aperiodic] no recordings decomposed."); return(invisible(NULL)) }
   out_tbl <- dplyr::bind_rows(rows) |> dplyr::arrange(participant_lab_ID)
+  .les_rs_assert_one_per_recording(out_tbl, "[aperiodic]")
+
+  # QC plots for the lowest, median and highest R^2, so that the worst fit is looked at
+  # alongside a typical and the best one (r_squared is a diagnostic, not a filter).
+  r2 <- vapply(decs, function(x) x$dec$features$r_squared, numeric(1))
+  ok <- which(is.finite(r2))
+  pick <- if (length(ok)) {
+    o <- ok[order(r2[ok])]
+    unique(o[c(1, ceiling(length(o) / 2), length(o))])
+  } else integer(0)
+  n_plotted <- 0L
+  for (i in pick) {
+    x <- decs[[i]]
+    png <- paper2_figures(sprintf("07_aperiodic_fit_%s%s.png", x$pid, tag))
+    tryCatch({
+      .plot_example_fit(x$dec, x$freqs, x$power, x$pid, png)
+      n_plotted <- n_plotted + 1L
+    }, error = function(e) message("  plot fail ", x$pid, ": ", conditionMessage(e)))
+  }
+  message(sprintf("[aperiodic] %d fitted peak(s) kept at their unrefined guess (see .fit_peaks())",
+                  n_unrefined))
 
   out_csv <- paper2_results(sprintf("07_aperiodic_features%s.csv", tag))
   les_assert_readonly_data(out_csv)
@@ -459,13 +610,17 @@ extract_aperiodic <- function(mode = LES_AP_SETTINGS$aperiodic_mode) {
 # =============================================================================
 # Entry point
 # =============================================================================
+# Runs extract_aperiodic() in the mode named by the first argument ("fixed" or "knee"). Any
+# other value, or none, gives the fixed mode; 07_aperiodic.slurm rejects any other value
+# before it gets here.
 .run <- function() {
   args <- commandArgs(trailingOnly = TRUE)
-  mode <- if (length(args) && args[1] %in% c("fixed", "knee")) {
-    args[1]
-  } else {
-    LES_AP_SETTINGS$aperiodic_mode
+  # A mistyped mode used to fall back silently to the default, so a "knee" sensitivity run
+  # submitted as "kneee" rewrote the reported fixed-mode files (ISSUES.md G14-20).
+  if (length(args) && !args[1] %in% c("fixed", "knee")) {
+    stop("[aperiodic] unknown mode '", args[1], "' (expected fixed or knee)", call. = FALSE)
   }
+  mode <- if (length(args)) args[1] else LES_AP_SETTINGS$aperiodic_mode
   message(sprintf("[aperiodic] aperiodic_mode = %s", mode))
   extract_aperiodic(mode)
   message("[aperiodic] done.")

@@ -20,9 +20,10 @@
 #     are set out at fit_cognition_prepost_joint() below. It is fitted alongside the
 #     per-index models whenever the script runs with no argument or with "cognition".
 #
-#   RESTING-STATE EEG  (S2 vs S6; data from 03_extract_resting_state_eeg.R, IF present):
+#   RESTING-STATE EEG  (S2 vs S6, of which only S2 was recorded; data from
+#                       03_extract_resting_state_eeg.R, IF present):
 #     z(band power) ~ session_prepost + (1 | participant_lab_ID)
-#     one model per band (delta/theta/alpha/beta/gamma) and IAF.
+#     one model per band (delta/theta/alpha/beta/gamma) and IAF, eyes-closed as in Part A.
 #     NOT ESTIMATED: resting-state EEG was recorded at Session 2 only, so there is no
 #     Session-6 recording to pair it with (see _config.R's eeg_prepost entry and
 #     03_extract_resting_state_eeg.R). Every model here exits at the two-session guard in
@@ -58,14 +59,30 @@ suppressPackageStartupMessages({
 # Fit one pre/post Gaussian model: z(measure) ~ session_prepost + (1 | participant).
 # les_zscore(all_na = "zero") turns an all-NA measure into zeros, which is what this
 # pipeline has always done; the shared helper makes that choice visible at the call.
-.fit_prepost_one <- function(dat, measure, sessions, model_id) {
+#   dat       data.frame with session, participant_lab_ID and the measure column
+#   measure   character scalar, the name of that column
+#   sessions  numeric, length 2, pre session first
+#   model_id  character scalar, the id the fit and its artefacts are written under
+#   inputs    character scalar, the les_p2_input_digest() the caller took before reading
+#             `dat`, passed through to the fit record
+# Returns the brmsfit invisibly, or invisible NULL with a message when fewer than
+# LES_P2_PREPOST_MIN_PARTICIPANTS participants or fewer than two sessions remain. Writes
+# paper2_results("<model_id>.rds") through les_brm()'s file cache, and
+# <model_id>_convergence.rds, <model_id>_summary.rds and <model_id>_fitmeta.rds beside it;
+# when brms reloads the cached fit unchanged, the record keeps its fit-time date and
+# versions (les_p2_write_fit_meta() in _config.R).
+.fit_prepost_one <- function(dat, measure, sessions, model_id, inputs = NA_character_) {
   d <- dat %>%
     filter(session %in% sessions, !is.na(.data[[measure]])) %>%
     mutate(z_value = les_zscore(.data[[measure]], all_na = "zero"),
            # +/-0.5 contrast: earlier session = -0.5 (pre), later = +0.5 (post)
            session_prepost = ifelse(session == sessions[1], -0.5, 0.5),
            participant_lab_ID = factor(participant_lab_ID))
-  if (dplyr::n_distinct(d$participant_lab_ID) < 5 || dplyr::n_distinct(d$session) < 2) {
+  # Guard against fitting an empty or degenerate frame, with too few participants or a
+  # single session. The rs-EEG branch exits here (see the header). The floor is a guard,
+  # not a power or estimability criterion (LES_P2_PREPOST_MIN_PARTICIPANTS in _config.R).
+  if (dplyr::n_distinct(d$participant_lab_ID) < LES_P2_PREPOST_MIN_PARTICIPANTS ||
+      dplyr::n_distinct(d$session) < 2) {
     message("[p2-prepost] skipping ", model_id, " (insufficient pre/post data)")
     return(invisible(NULL))
   }
@@ -87,31 +104,42 @@ suppressPackageStartupMessages({
     brms::prior(student_t(3, 0, 2.5), class = "sd"),
     brms::prior(student_t(3, 0, 2.5), class = "sigma")
   )
+  cache  <- paper2_results(model_id)
+  before <- les_p2_cache_mtime(cache)
   fit <- les_brm(
     formula = z_value ~ session_prepost + (1 | participant_lab_ID),
     data    = d,
     family  = gaussian(),
     prior   = prepost_prior,
-    file    = paper2_results(model_id)
+    file    = cache
   )
+  sampled <- les_p2_cache_sampled(cache, before)
   conv <- les_check_convergence(fit, label = model_id,
                                 save_to = paper2_results(paste0(model_id, "_convergence.rds")))
   les_posterior_summary(fit, save_to = paper2_results(paste0(model_id, "_summary.rds")))
   # Per-fit record of the analysed sample and the fitting environment (see _config.R).
   # Part B is weakly informative by design, whatever LES_PRIOR_SET says.
   les_p2_write_fit_meta(d, model_id, paper2_results(paste0(model_id, "_fitmeta.rds")),
-                        prior_set = "weak")
+                        prior_set = "weak", inputs = inputs, sampled = sampled, fit = fit,
+                        cache = cache)
   invisible(fit)
 }
 
+# Per-index pre/post models: one .fit_prepost_one() call per index in LES_P2_COG_INDICES,
+# on the S1 and S5 rows of cognitive_indices.rds, under ids p2_cognition_prepost_<index>.
+# Stops if a record has no participant_lab_ID, and while LES_P2_STROOP_KEEP_PRACTICE=1 is
+# set, because the untagged indices and model ids would not match the switch.
 fit_cognition_prepost <- function() {
-  cog <- readRDS(paper2_derived("cognitive_indices.rds"))
+  les_p2_refuse_stroop_variant("p2-prepost")
+  inputs <- les_p2_input_digest(les_p2_fit_inputs(LES_P2_MODELS[["cog_prepost"]]))
+  cog <- les_p2_drop_protocol_deviation(readRDS(paper2_derived("cognitive_indices.rds")))
   # 01_extract drops records with no enrolled-participant mapping; assert that here
   # so an unlinked record can never re-enter the z-scoring silently.
   stopifnot(!any(is.na(cog$participant_lab_ID)))
   for (measure in LES_P2_COG_INDICES) {
     .fit_prepost_one(cog, measure, sessions = LES_P2_COG_SESSIONS,           # c(1, 5)
-                     model_id = les_p2_model_id("cog_prepost", paste0("_", measure)))
+                     model_id = les_p2_model_id("cog_prepost", paste0("_", measure)),
+                     inputs = inputs)
   }
 }
 
@@ -141,11 +169,24 @@ fit_cognition_prepost <- function() {
 # The per-index models are not affected: under a flip their session coefficient would
 # only change sign, which is not a new estimate. With the variable unset every path
 # and value is exactly what it was.
+# TRUE when LES_P2_SIGN_ALIGNED=1, and the model-id tag that goes with it ("_signaligned",
+# or "" when the switch is unset).
 les_p2_sign_aligned <- function() identical(Sys.getenv("LES_P2_SIGN_ALIGNED"), "1")
 les_p2_sign_tag     <- function() if (les_p2_sign_aligned()) "_signaligned" else ""
 
+# Takes no arguments. Reads the S1 and S5 rows of cognitive_indices.rds, stacks the three
+# indices in one long frame (digit span, Stroop, ASRT), z-scores each within measure and
+# fits the joint model above under p2_cognition_prepost_joint, or
+# p2_cognition_prepost_joint_signaligned under LES_P2_SIGN_ALIGNED=1. Returns the brmsfit
+# invisibly, or invisible NULL with a message when fewer than
+# LES_P2_PREPOST_MIN_PARTICIPANTS participants remain. Writes the same four files per fit
+# as .fit_prepost_one(), with the same reload handling of the fit record. Stops if a record
+# has no participant_lab_ID, if the sign-aligned flip finds no Stroop value, and while
+# LES_P2_STROOP_KEEP_PRACTICE=1 is set.
 fit_cognition_prepost_joint <- function() {
-  cog <- readRDS(paper2_derived("cognitive_indices.rds"))
+  les_p2_refuse_stroop_variant("p2-prepost")
+  inputs <- les_p2_input_digest(les_p2_fit_inputs(LES_P2_MODELS[["cog_prepost_joint"]]))
+  cog <- les_p2_drop_protocol_deviation(readRDS(paper2_derived("cognitive_indices.rds")))
   # 01_extract drops records with no enrolled-participant mapping; assert that here
   # so an unlinked record can never re-enter the z-scoring silently.
   stopifnot(!any(is.na(cog$participant_lab_ID)))
@@ -158,9 +199,13 @@ fit_cognition_prepost_joint <- function() {
                measure = m, value = d[[m]], stringsAsFactors = FALSE)
   }))
   if (les_p2_sign_aligned()) {
-    flip <- long$measure == "stroop_interference"
+    # The index name comes from the config, so a renamed Stroop index cannot leave the
+    # flip matching nothing and the "sign-aligned" fit a copy of the reported one.
+    stroop_idx <- LES_P2_COG_INDICES[["stroop"]]
+    flip <- long$measure == stroop_idx
+    stopifnot(any(flip))
     long$value[flip] <- -long$value[flip]
-    message("[p2-prepost] LES_P2_SIGN_ALIGNED=1: stroop_interference sign-flipped before ",
+    message("[p2-prepost] LES_P2_SIGN_ALIGNED=1: ", stroop_idx, " sign-flipped before ",
             "z-scoring (", sum(flip), " values), so higher = better on all three indices")
   }
   long <- long %>%
@@ -168,9 +213,10 @@ fit_cognition_prepost_joint <- function() {
     mutate(z_value = les_zscore(value, all_na = "zero")) %>%
     ungroup() %>%
     mutate(session_prepost = ifelse(session == LES_P2_COG_SESSIONS[1], -0.5, 0.5),
-           measure = stats::relevel(factor(measure), ref = "digit_span"),
+           measure = stats::relevel(factor(measure), ref = LES_P2_COG_INDICES[["digit_span"]]),
            participant_lab_ID = factor(participant_lab_ID))
-  if (dplyr::n_distinct(long$participant_lab_ID) < 5) {
+  # The same participant floor as in .fit_prepost_one().
+  if (dplyr::n_distinct(long$participant_lab_ID) < LES_P2_PREPOST_MIN_PARTICIPANTS) {
     message("[p2-prepost] skipping joint model (insufficient data)"); return(invisible(NULL))
   }
   model_id <- les_p2_model_id("cog_prepost_joint", les_p2_sign_tag())
@@ -178,22 +224,32 @@ fit_cognition_prepost_joint <- function() {
                   model_id, nrow(long), dplyr::n_distinct(long$participant_lab_ID)))
   # A by-participant random slope IS present here, so the shared Gaussian prior's lkj 'cor'
   # term is valid (contrast with the single-measure intercept-only models above).
+  cache  <- paper2_results(model_id)
+  before <- les_p2_cache_mtime(cache)
   fit <- les_brm(
     formula = z_value ~ session_prepost * measure + (1 + session_prepost | participant_lab_ID),
     data    = long,
     family  = gaussian(),
     prior   = les_priors_gaussian_weak(),
-    file    = paper2_results(model_id)
+    file    = cache
   )
+  sampled <- les_p2_cache_sampled(cache, before)
   les_check_convergence(fit, label = model_id,
                         save_to = paper2_results(paste0(model_id, "_convergence.rds")))
   les_posterior_summary(fit, save_to = paper2_results(paste0(model_id, "_summary.rds")))
   # Per-fit record of the analysed sample and the fitting environment (see _config.R).
   les_p2_write_fit_meta(long, model_id, paper2_results(paste0(model_id, "_fitmeta.rds")),
-                        prior_set = "weak")
+                        prior_set = "weak", inputs = inputs, sampled = sampled, fit = fit,
+                        cache = cache)
   invisible(fit)
 }
 
+# Per-measure rs-EEG pre/post models over LES_P2_NEURAL_SESSIONS, on the eyes-closed
+# recordings, the condition Part A uses (04_fit_brms_predictors.R) and the one in which
+# alpha and the IAF are measurable. With Session 2 the only recording, every call exits at
+# the two-session guard and nothing is fitted; the branch is kept, filtered like Part A,
+# so that it cannot average the two conditions if a Session-6 recording is ever added.
+# Returns invisible NULL, with a message when resting_state_eeg.rds is absent.
 fit_rseeg_prepost <- function() {
   rseeg_path <- paper2_derived("resting_state_eeg.rds")
   if (!file.exists(rseeg_path)) {
@@ -201,13 +257,16 @@ fit_rseeg_prepost <- function() {
             "skipping rs-EEG pre/post.")
     return(invisible(NULL))
   }
-  rs <- readRDS(rseeg_path) %>%
-    group_by(participant_lab_ID, session) %>%          # average over eyes-open/closed
+  inputs <- les_p2_input_digest(les_p2_fit_inputs(LES_P2_MODELS[["eeg_prepost"]]))
+  rs <- les_p2_drop_protocol_deviation(readRDS(rseeg_path)) %>%
+    filter(condition == "eyes_closed") %>%
+    group_by(participant_lab_ID, session) %>%
     summarise(across(dplyr::all_of(LES_P2_RS_MEASURES), ~ mean(.x, na.rm = TRUE)),
               .groups = "drop")
   for (measure in LES_P2_RS_MEASURES) {
     .fit_prepost_one(rs, measure, sessions = LES_P2_NEURAL_SESSIONS,         # c(2, 6)
-                     model_id = les_p2_model_id("eeg_prepost", paste0("_", measure)))
+                     model_id = les_p2_model_id("eeg_prepost", paste0("_", measure)),
+                     inputs = inputs)
   }
 }
 
