@@ -85,6 +85,13 @@ format:
           % is deferred to the start of the document so that it follows the class's own
           % caption setup, and it governs both the caption label and every \ref.
           \AtBeginDocument{\renewcommand{\thefigure}{S\arabic{figure}}}
+          % A page that holds only floats sets them from its top, as in the article.
+          % LaTeX centres them vertically by default (\@fptop and \@fpbot both 0pt
+          % plus 1fil), which left each figure partway down its page.
+          \makeatletter
+          \setlength{\@fptop}{0pt}
+          \setlength{\@fpbot}{0pt plus 1fil}
+          \makeatother
     # cairo_pdf embeds the fonts it uses and renders the Unicode minus, micro and
     # multiplication signs the figures contain; R's default pdf() device references
     # Helvetica without embedding it, which submission systems flag.
@@ -554,3 +561,6 @@ les_task_duration_lab_plot(task_duration_lab, base_size = LES_FIG_BASE_SIZE)
 # S9. The judgement trials and the earlier reaction-time screen
 
 `r rt_sens_sentence()`
+
+<!-- APA 7 (Section 2.12) starts the reference list, which apaquarto appends after this point, on a new page. -->
+{{< pagebreak >}}

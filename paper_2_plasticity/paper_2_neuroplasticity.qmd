@@ -261,6 +261,14 @@ format:
           \makeatletter
           \g@addto@macro\@floatboxreset{\centering}
           \makeatother
+          % A page that holds only floats sets them from its top, as a page that
+          % shares a float with text does. LaTeX centres them vertically by default
+          % (\@fptop and \@fpbot both 0pt plus 1fil), which left a figure alone on its
+          % page partway down it.
+          \makeatletter
+          \setlength{\@fptop}{0pt}
+          \setlength{\@fpbot}{0pt plus 1fil}
+          \makeatother
     # cairo_pdf embeds the fonts it uses and renders the Unicode minus, micro and
     # multiplication signs the figures contain; R's default pdf() device references
     # Helvetica without embedding it, which submission systems flag.
@@ -1133,8 +1141,7 @@ if (!is.null(predictor_desc) && requireNamespace("knitr", quietly = TRUE)) {
       header = c("Predictor", "Unit", "*n*", "*M*", "*SD*", "*Mdn*", "Min", "Max"),
       align = .p2_num_align(body, text = 2L),
       widths = c(53, 23, 6, 13, 11, 13, 14, 13) / 146,
-      group = paste0("*", ifelse(is.na(k), "Other", .pdl$group[k]), "*"),
-      decimals = c("M", "SD", "Mdn", "Min", "Max"))
+      group = paste0("*", ifelse(is.na(k), "Other", .pdl$group[k]), "*"))
   } else {
     num <- vapply(pd, is.numeric, logical(1))
     pd[num] <- lapply(pd[num], function(x) les_num(round(x, 2)))
@@ -1319,7 +1326,7 @@ if (!is.null(reliability_tbl) && requireNamespace("knitr", quietly = TRUE)) {
                      SE = les_num(round(rt$mean_posterior_se, 2)),
                      Reliability = les_fmt_bounded(rt$reliability), stringsAsFactors = FALSE)
   les_grid_table(body, header = c("Effect", "*SD*", "Mean *SE*", "Reliability"),
-                 align = .p2_num_align(body), decimals = c("SD", "SE"),
+                 align = .p2_num_align(body),
                  group = paste0("*", .lab(rt$model, .mdl), "*"))
 } else knitr::asis_output("*Reliability table pending.*")
 ```

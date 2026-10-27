@@ -105,14 +105,9 @@ p2_conv_note <- function() {
 }
 
 # Column alignment for the tables written by les_grid_table(): the first `text` columns
-# flush left, and each numeric column centred when all its cells have the same width
-# (then centring is decimal alignment and puts the numbers under their centred head) and
-# right-aligned otherwise. A right-aligned column much wider than its numbers, because its
-# head is longer than they are, would leave them off to the right of the head.
-.p2_num_align <- function(body, text = 1L) {
-  c(rep("l", text), unname(vapply(body[-seq_len(text)], function(x)
-    if (length(unique(nchar(x, type = "width"))) == 1L) "c" else "r", "")))
-}
+# flush left and the rest numeric, which _shared/lua/apa-table-heads.lua centres and
+# aligns on the decimal point under their centred heads.
+.p2_num_align <- function(body, text = 1L) c(rep("l", text), rep("r", ncol(body) - text))
 
 # --- Raw-data descriptives shared with Paper 1 (participant flow + demographics,
 # written by paper_1_transfer/scripts/00_extract_participants.R to both papers'
