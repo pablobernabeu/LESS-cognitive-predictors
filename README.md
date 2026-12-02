@@ -21,6 +21,7 @@ separate, much heavier job that needs a cluster; see *Re-fitting the models* bel
 |---|---|
 | `paper_2_plasticity/` | The paper. `scripts/` (numbered, run in order), `hpc/` (SLURM jobs), `results/` (the tables the manuscript reads), `figures/`, the `.qmd` and its `references.bib`. Each subfolder has its own readme. |
 | `_shared/` | Code shared with the companion paper: path resolution, brms settings and priors, convergence diagnostics, the read-only contract over the data, the provenance record, the participant-flow figure. |
+| `paper_1_transfer/` | Read-only copies of the companion compendium's files that this paper reads: its configuration (the participant excluded for a protocol deviation), the extractor of the grammaticality judgements, and five of its results tables. The folder's readme lists them. |
 | `HPC_RUNBOOK.md` | Cluster layout, job submission, pulling results back, and the failure modes worth knowing about. |
 | `renv.lock` | The R packages of the **fitting** environment, pinned at the versions the cluster library held. |
 
@@ -110,7 +111,10 @@ directory, and an internal handover note, `AUTHOR_TASKS.txt`.
 A second paper draws on the same cohort, asking how three morphosyntactic properties are
 processed across training and how the first language shapes that. It has its own compendium
 at <https://github.com/pablobernabeu/LESS-morphosyntactic-transfer> and shares the
-`_shared/` code and the cohort definition, but no result. Each paper is self-contained.
+`_shared/` code and the cohort definition. This paper cites three of the companion's
+results, the by-item comparison, the reaction-time screen and the unreadable Session 4
+logs, and reads them from copies of its tables in `paper_1_transfer/`, so this repository
+renders on its own.
 
 ## Licence
 
