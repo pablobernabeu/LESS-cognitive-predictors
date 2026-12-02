@@ -30,9 +30,6 @@ R2-66, listed under "The review of 2 December 2026".
   10 and 11 September, in a manuscript source, or in the four files coupled to the decoding
   tensor fingerprint while the gender decoding job runs on HTC.
 
-
-
-
 ## The review of 2 December 2026
 
 On 2 December 2026, both manuscripts, Paper 2's supplement and the code that prints their
@@ -45,16 +42,16 @@ abstract. Citations were added only after a first verification and an adversaria
 check. Language, length and the placement of material between the main text and the
 appendices or the supplement were revised in the same pass.
 
-The review left 151 entries, 85 for Paper 1 and 66 for Paper 2: three BLOCKING, 44 MAJOR
-and 104 MINOR. Of these, 115 were resolved in this revision and 24 in part. Twelve are
-open, six of them awaiting an author decision, and the rest need a run on the cluster or a
-change to code that a queued job reads. No model was refitted. The values that changed in
-print are listed in `CHANGELOG.md` under 2026-12-02. Entries carry the identifiers R1-nn
-(Paper 1) and R2-nn (Paper 2), in the order of the review's own identifiers, which are
-given in brackets. The titles keep the review's table and appendix labels. Paper 1's
-appendices were relettered in this revision, so its Tables B1, B3 and D1 are now Tables
-C1, C3 and F1, the content of its Appendix A is now in Appendices B and D, and its
-Appendix D is now Appendix F.
+The review left 154 entries, 88 for Paper 1 and 66 for Paper 2: three BLOCKING, 44 MAJOR
+and 107 MINOR. Of these, 117 were resolved in this revision and 24 in part. Thirteen are
+open, six of them awaiting an author decision. One concerns the layout of a table in the
+Word output (R1-87), and the rest need a run on the cluster or a change to code that a
+queued job reads. No model was refitted. The values that changed in print are listed in
+`CHANGELOG.md` under 2026-12-02. Entries carry the identifiers R1-nn (Paper 1) and R2-nn
+(Paper 2), in the order of the review's own identifiers, which are given in brackets. The
+titles keep the review's table and appendix labels. Paper 1's appendices were relettered
+in this revision, so its Tables B1, B3 and D1 are now Tables C1, C3 and F1, the content of
+its Appendix A is now in Appendices B and D, and its Appendix D is now Appendix F.
 
 ### Paper 1
 
@@ -401,6 +398,26 @@ Appendix D is now Appendix F.
 - **R1-85 (p1-S-22). Cross-language decoding is introduced as a question but answers none
   the paper asks, and is then set aside (MINOR, resolved in this revision. Fix could
   change a reported number: no).**
+- **R1-86 (p1-F-01). Three generated sentences in the Results and the Strength of evidence
+  section list six signal-detection contrasts each, with their estimates, in 134 to 170
+  words (MINOR, resolved in this revision. Fix could change a reported number: no).** The
+  by-item sentence counts the contrasts whose credibility the by-item term changes, by
+  property. The Results name the six that the reaction-time screen changes, without
+  estimates, and Strength of evidence names the six it grades by the fit that supports
+  them. The new Table C4 lists all twelve with both fits' estimates. The verb--object
+  criterion sentence says that the change is not credible in the refit that also adds the
+  by-item term, and the Discussion's opening grades the Session 6 sensitivity difference
+  as suggestive, as Strength of evidence does.
+- **R1-87 (p1-F-02). In the Word output, the four-decimal values of Table C3 wrap within
+  their cells (MINOR, open. Fix could change a reported number: no).** The PDF is
+  unaffected. The table prints one precision throughout, and the upper bounds of the two
+  gender-agreement group differences in the change in sensitivity (within 0.0002 of zero)
+  set it at four decimals, which the number columns cannot hold at Word's 12 pt. Options
+  are a smaller table font in Word, shorter row labels with wider number columns, or
+  separate tables for sensitivity and criterion.
+- **R1-88 (p1-F-03). In the PDF, the note of Figure 4 ends 3 pt from the bottom edge of
+  the page (MINOR, resolved in this revision. Fix could change a reported number: no).**
+  The figure is drawn 5.3 in tall, not 6.3 in, and the note ends within the text block.
 
 ### Paper 2
 

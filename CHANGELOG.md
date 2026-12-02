@@ -75,6 +75,18 @@ Nothing beyond the entries of 2026-12-02 below.
   (`paper_1_transfer/`: the configuration with the protocol-deviation exclusion, the
   accuracy extractor and five results tables), so the manuscript and the supplement render,
   and the Part A pipeline runs, without the companion repository.
+- Paper 1 counts the signal-detection contrasts whose credibility the by-item term changes
+  and names, without estimates, the six that the reaction-time screen changes, where three
+  sentences of up to 170 words listed them with their estimates. Strength of evidence names
+  the six it grades, and a new appendix table gives both fits' estimates for all twelve
+  (Table C4), in an appendix now titled 'Retention and signal-detection contrasts in full'.
+  The verb--object criterion sentence adds that the change is not credible in the refit
+  that also adds the by-item term, and the Discussion's opening grades the Session 6
+  sensitivity difference as suggestive, as Strength of evidence does. No value changes.
+- Paper 1's Figure 4 is drawn 5.3 in tall, not 6.3 in, so that its note ends within the
+  text block of the PDF.
+- The committed PDF and Word files of both papers, and Paper 2's supplement, are rendered
+  from this revision.
 
 ## 2026-10-27
 
