@@ -584,16 +584,10 @@ frequency (IAF) was the frequency of maximum power in the 7--13 Hz range [@klime
 an argmax for which @corcoran2018 recommend a smoothed alternative, so the specparam IAF
 recovered in the aperiodic decomposition serves as the cross-check.
 
-Because the one suggestive neural result rests on this measure, one way in which the
-argmax can mislead matters here. For a spectrum that merely decays across the search
-range, the argmax falls at the lower bound, so a value at 7 Hz is not necessarily a peak. The argmax lies strictly
-inside the range for `r rseeg_peak("resolvable")` of the
-`r rseeg_peak("recorded")` eyes-closed recordings, and the aperiodic decomposition
-described below fits a peak within that window in `r specparam_peak_n()` of the
-`r specparam_rec_n()`. For the recordings in
-which the decomposition fits no such peak, the individual alpha frequency should be read
-as unresolved. Two of them are pinned at the 7 Hz floor with no fitted peak, and the
-others carry interior argmax values. `r iafres_sentence()`
+For a spectrum that only decays across the search range, the argmax falls at the 7 Hz
+lower bound, where it marks no peak. The argmax lies strictly inside the range for
+`r rseeg_peak("resolvable")` of the `r rseeg_peak("recorded")` eyes-closed recordings, and
+Section S2 sets out which recordings the aperiodic decomposition described below resolves.
 
 The gamma band (30--45 Hz) lies entirely above the 30 Hz corner of the offline low-pass,
 so `r gamma_att_clause()`. The power observed there is no more than the filter would pass of
@@ -1182,7 +1176,9 @@ gamma
 nearly uncorrelated with the rest, so their estimates stand on their own. The one
 suggestive signal was the individual alpha frequency, whose association with
 gender-agreement accuracy was
-`r report_effect(LES_P2_MODELS[["predictive_gender"]], "z_iaf")`.`r p2_iaf_top_guard()` The cross-check the
+`r report_effect(LES_P2_MODELS[["predictive_gender"]], "z_iaf")`.`r p2_iaf_top_guard()` Two
+eyes-closed recordings place the individual alpha frequency at the 7 Hz lower bound with no
+fitted peak (Section S2). `r iafres_sentence()` The cross-check the
 Method promised points the same way without settling it. In the aperiodic
 re-parameterisation of the same stratum, fitted to a smaller sample, the
 specparam-estimated individual alpha frequency was
@@ -1226,6 +1222,8 @@ interval `r sens_zero(LES_P2_MODELS[["predictive"]], "z_digit_span", shift = TRU
 predictor-by-session interactions remained non-credible under weakly informative priors
 (largest `r sens_max_rate_pd()`), so the level-not-rate asymmetry does not depend on the
 prior specification.`r sens_asym_guard()`
+
+Accuracy combines sensitivity to grammaticality with response bias. `r p2_sdt_sentence()`
 
 ```{r p2-aperiodic-comparison}
 #| results: asis
@@ -1505,7 +1503,10 @@ gender-agreement model, the one property sampled at every judgement session, the
 association was credible, and in the primary pooled model its interval narrowly included
 zero.`r p2_wm_guard()` This fits
 the literature placing working memory as the best-evidenced domain-general cognitive
-correlate of second-language outcomes [@linck2014]. Inhibitory control and statistical
+correlate of second-language outcomes [@linck2014]. In the signal-detection refits, the
+association lay in how well learners discriminated grammatical from ungrammatical
+sentences, with no credible association with their readiness to accept them (see
+Results).`r p2_sdt_disc_guard()` Inhibitory control and statistical
 learning, whose evidence base is weak or contested [@huensch2024; @linckweiss2015;
 @chen2022; @zhou2024], showed no credible association with
 accuracy.`r p2_null_guard(terms = c("z_stroop", "z_asrt"))` Digit span taps storage,
@@ -1525,7 +1526,7 @@ gender-agreement model. `r sens_relax_sentence(LES_P2_MODELS[["predictive_gender
 The association stands as a lead for confirmatory work, and one to be held lightly, the
 more so as a larger test of that literature found the frequency unrelated to working memory
 and general ability [@ociepka2022]. In a small number of recordings, the frequency is also a
-boundary value with no resolved peak behind it (see *Cognitive and neural indices*). The
+boundary value with no resolved peak behind it (Section S2). The
 null for the band powers contrasts with reports that resting beta and low-gamma power
 predict L2 learning *rate* [@prat2016; @prat2019]. None of the band-by-session interactions
 was credible, but under weakly informative priors their intervals do not exclude effects of
@@ -1589,20 +1590,15 @@ with trial-level joint modelling, the most favourable case, then slope-indexed a
 correlations will be attenuated and unstable, and disagreement among them is to be
 expected [@hedge2018; @humberg2024].
 
-One feature of the outcome qualifies the words *learning* and *rate* throughout. Mean
-accuracy was highest at each property's first session and lower at its last, and the
-session term was credibly negative for the reference property in the pooled model and
-within gender agreement (see *Descriptive overview*). In the companion paper's
-signal-detection analysis of the same judgements, falling accuracy mixed a decline in
-sensitivity from each property's first session with a shifting response criterion.
-Properties accumulate across
-sessions, so a later judgement is made against a grammar with more manipulated properties,
-and the final session follows about four months without exposure. The predictors' main
-effects therefore concern the level at which a learner sustains accuracy, and the rate terms
-are slopes of that trajectory, whichever way it runs. Separating acquisition from decline
-would need a retention test scored apart from the training sessions.
-
-Our accuracy models do not separate sensitivity from response bias. `r p2_sdt_sentence()`
+The decline in accuracy across sessions (see *Descriptive overview*) qualifies the words
+*learning* and *rate* throughout. In the companion paper's signal-detection analysis of
+the same judgements, falling accuracy combined a decline in sensitivity from each
+property's first session with a shifting response criterion [@lesstransfer2026].
+Properties accumulate across sessions, so a later judgement is made against a grammar with
+more manipulated properties, and the final session follows about four months without
+exposure. The predictors' main effects therefore concern the level at which a learner
+sustains accuracy. Separating acquisition from decline would need a retention test scored
+apart from the training sessions.
 
 ## Change in executive function over training
 

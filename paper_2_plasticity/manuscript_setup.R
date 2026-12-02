@@ -1771,6 +1771,16 @@ p2_sdt_sentence <- function() {
 # at least one of them credibly, and both bias intervals include zero. The bias intervals
 # are wide, so the sentence does not claim that working memory is unrelated to response
 # bias. It gives way to a marker when the estimates no longer fit it, as after a refit.
+# Guard for the Discussion's one-sentence reading of the signal-detection refits, which
+# restates the reading .p2_sdt_wm_reading() prints in the Results: positive working-memory
+# sensitivity terms in both refits, credible in at least one, and bias intervals that both
+# include zero. Prints nothing while that holds, and a visible marker otherwise.
+p2_sdt_disc_guard <- function() {
+  if (is.null(post_tbl) || !all(.p2_sdt_ids %in% post_tbl$model)) return("")
+  if (!startsWith(.p2_sdt_wm_reading(), " **[Check:")) return("")
+  " **[Check: the Discussion's reading of the signal-detection refits no longer matches their estimates. Revise it.]**"
+}
+
 .p2_sdt_wm_reading <- function() {
   ids <- .p2_sdt_ids
   wm <- "z_digit_span"; bias <- "recoded_grammaticality:z_digit_span"

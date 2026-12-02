@@ -224,6 +224,16 @@ to, but excluding, its upper edge, so each integral stops 0.5 Hz below that edge
 delta (1--4 Hz), theta (4--8 Hz), alpha (8--13 Hz), beta (13--30 Hz) and gamma (30--45 Hz). The individual alpha frequency was the
 frequency of maximum power in the 7--13 Hz range.
 
+For a spectrum that only decays across the search range, that argmax falls at the 7 Hz
+lower bound, so a value of 7 Hz is not necessarily a peak. The argmax lies strictly inside
+the range for `r rseeg_peak("resolvable")` of the `r rseeg_peak("recorded")` eyes-closed
+recordings, and the aperiodic decomposition (Section S4) fits a peak within that window in
+`r specparam_peak_n()` of the `r specparam_rec_n()`. For the recordings in which the
+decomposition fits no such peak, the individual alpha frequency should be read as
+unresolved. Two of them lie at the 7 Hz lower bound with no fitted peak, and the others
+carry interior argmax values. The main article reports the gender-agreement model refitted
+without those two recordings.
+
 # S3. The gamma band
 
 With the low-pass at 30 Hz, the whole 30--45 Hz band sits at or beyond the filter's
