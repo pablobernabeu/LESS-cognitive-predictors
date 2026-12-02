@@ -66,6 +66,13 @@ vif_widen <- function(ps) {
          formatC(max(v), format = "f", digits = 1), " times")
 }
 
+# A count as a word from zero to nine and as digits above, for counts in running prose.
+.p2_word <- function(n) {
+  if (length(n) != 1L || !is.finite(n)) return("NN")
+  if (n >= 0 && n <= 9) c("zero", "one", "two", "three", "four", "five", "six", "seven",
+                          "eight", "nine")[n + 1] else as.character(n)
+}
+
 post_tbl       <- .read_csv_if(paper2_results("_pooled_posterior_summaries.csv"))
 conv_tbl       <- .read_csv_if(paper2_results("_pooled_convergence.csv"))
 attainment_tbl <- .read_csv_if(paper2_results("_attainment.csv"))
@@ -97,8 +104,9 @@ p2_conv_note <- function() {
     " Primary = the reported model, under the informative priors; weakly informative ",
     "priors = the prior-sensitivity refit (see Priors); aperiodic parameterisation = the ",
     "specparam refit of the resting-state predictors; floor-pinned IAF excluded = the refit ",
-    "without the two recordings whose individual alpha frequency (IAF) lies at the 7",
-    intToUtf8(0xA0), "Hz search floor; signal-detection refit = the refit that crosses every ",
+    "without the ", iaf_unresolved_n(), " recordings whose individual alpha frequency (IAF) ",
+    "lies at the ", LES_P2_IAF_SEARCH_HZ[1], intToUtf8(0xA0), "Hz search floor with no fitted ",
+    "alpha peak; signal-detection refit = the refit that crosses every ",
     "term with each trial's grammaticality to separate sensitivity from response bias (see ",
     "Method). ASRT = alternating serial reaction time.",
     if (failed) sprintf(" ^a^ Did not meet the convergence criteria (%s).", crit) else "")
@@ -154,6 +162,23 @@ n_peak_band <- function(col) {
   if (is.null(aper_feat) || !col %in% names(aper_feat)) return("NN")
   as.character(sum(aper_feat[[col]] > 0, na.rm = TRUE))
 }
+# Eyes-closed recordings whose argmax individual alpha frequency sits at the lower bound of
+# the search range and in which the specparam decomposition fitted no alpha peak, so that
+# the value is the bound and not a measured peak (ISSUES.md G15-12). The refit that drops
+# them is iafres_sentence(), below. Spelled as a word for the prose.
+iaf_unresolved_ids <- function() {
+  f <- paper2_results("_predictor_values.csv")
+  if (is.null(aper_feat) || !"specparam_iaf" %in% names(aper_feat) || !file.exists(f)) return(NULL)
+  pv <- utils::read.csv(f, stringsAsFactors = FALSE)
+  pv <- pv[pv$predictor == "iaf", , drop = FALSE]
+  at_floor <- pv$participant_lab_ID[abs(pv$value - LES_P2_IAF_SEARCH_HZ[1]) < 1e-9]
+  sort(intersect(at_floor, aper_feat$participant_lab_ID[is.na(aper_feat$specparam_iaf)]))
+}
+iaf_unresolved_n <- function() {
+  ids <- iaf_unresolved_ids()
+  if (is.null(ids)) "NN" else .p2_word(length(ids))
+}
+
 # Guard on "the one adjusted band with a fitted peak in most recordings", which the Results
 # and the Discussion say of the adjusted alpha power to explain why the aperiodic test bears
 # on it alone. It returns "" while more than half of the decomposed recordings carry an alpha
@@ -282,18 +307,33 @@ gamma_att_obs_clause <- function() {
 # counts them: split exports and semicolon-delimited logs, not the unread duplicate of a run
 # that is read.
 .s4_gap_tbl <- .read_csv_if(paper1_results("_accuracy_input_gaps.csv"))
+# Only the participants in the fitted Part A models are counted: the trajectory sample less
+# those the pooled model's listwise deletion removed, as its fit record lists them.
 s4_gap_sentence <- function() {
   if (is.null(.s4_gap_tbl)) return("*[Session 4 input gaps pending the accuracy extraction]*")
-  n <- length(unique(.s4_gap_tbl$participant_lab_ID[
-    .s4_gap_tbl$reason %in% c("split_export", "semicolon_delimited")]))
+  ids <- unique(.s4_gap_tbl$participant_lab_ID[
+    .s4_gap_tbl$reason %in% c("split_export", "semicolon_delimited")])
+  fm <- .p2_fitmeta
+  if (!is.null(fm) && "listwise_dropped" %in% names(fm)) {
+    dropped <- fm$listwise_dropped[fm$model_tag == LES_P2_MODELS[["predictive"]]]
+    dropped <- if (length(dropped) == 1L && !is.na(dropped))
+      as.integer(sub(" .*", "", trimws(strsplit(dropped, ";")[[1]]))) else integer()
+    ids <- setdiff(ids, c(dropped, as.integer(LES_P1_PROTOCOL_DEVIATION$participant_lab_ID)))
+  }
+  n <- length(ids)
   if (!n) return("")
-  word <- if (n <= 9) c("One participant contributes", "Two participants contribute",
-                        "Three participants contribute", "Four participants contribute",
-                        "Five participants contribute", "Six participants contribute",
-                        "Seven participants contribute", "Eight participants contribute",
-                        "Nine participants contribute")[n] else paste(n, "participants contribute")
-  paste0(word, " no Session 4 judgements, because their Session 4 logs were exported in ",
-         "formats the extraction does not read [@lesstransfer2026]. They enter the model ",
+  word <- if (n <= 9) c("One participant in these models contributes",
+                        "Two participants in these models contribute",
+                        "Three participants in these models contribute",
+                        "Four participants in these models contribute",
+                        "Five participants in these models contribute",
+                        "Six participants in these models contribute",
+                        "Seven participants in these models contribute",
+                        "Eight participants in these models contribute",
+                        "Nine participants in these models contribute")[n] else
+    paste(n, "participants in these models contribute")
+  paste0(word, " no Session 4 judgements, because their Session 4 logs were exported in a ",
+         "form the extraction does not read [@lesstransfer2026]. They enter the models ",
          "through their other sessions.")
 }
 
@@ -375,9 +415,10 @@ stroop_screen_sentence <- function() {
   sprintf(paste0(
     " The Stroop index averages correct trials only, each response being scored against the ",
     "ink colour, and a session in which fewer than %d%% of the incongruent trials were ",
-    "answered with the ink colour received no Stroop score. This removed %s Session-1 ",
-    "batteries, %s from participants who answered with the word and %s with low accuracy on ",
-    "both trial types, and %s at Session 5 (Section S1)."),
+    "answered with the ink colour received no Stroop score. The screen withheld the Stroop ",
+    "score, but not the other two indices, of %s Session-1 batteries, %s from participants ",
+    "who answered with the word and %s with low accuracy on both trial types, and of %s at ",
+    "Session 5 (Section S1)."),
     as.integer(round(100 * v[["thr"]])), .odiag_word(v[["w1"]] + v[["l1"]]),
     .odiag_word(v[["w1"]]), .odiag_word(v[["l1"]]), .odiag_word(v[["w5"]] + v[["l5"]]))
 }
@@ -407,6 +448,13 @@ stroop_screen_sentence <- function() {
   n <- .p2_rtscreen_meta$n_participants[.p2_rtscreen_meta$model_tag == model_id]
   if (length(n) != 1L || !is.finite(n)) "NN" else as.character(n)
 }
+# TRUE for the individual-difference terms of a Part A model, the predictors' main effects
+# and their interactions with session, and FALSE for the design terms. The session slope
+# itself (z_session_time) matches the z_ prefix but is a design term.
+.p2_is_predictor_term <- function(parameter) {
+  grepl("^(z_session_time:)?z_", parameter) & parameter != "z_session_time" &
+    !grepl("grammatical_property", parameter)
+}
 # Per term of the four Part A models: the median under both indices and whether the 95%
 # interval excludes zero under each. predictor is TRUE for the individual-difference terms
 # (main effects and their interactions with session) and FALSE for the design terms. NULL
@@ -421,8 +469,7 @@ stroop_screen_sentence <- function() {
   if (!nrow(j)) return(NULL)
   j$cred.u <- j$ci_low.u > 0 | j$ci_high.u < 0
   j$cred.s <- j$ci_low.s > 0 | j$ci_high.s < 0
-  j$predictor <- grepl("^(z_session_time:)?z_", j$parameter) &
-    !grepl("grammatical_property", j$parameter)
+  j$predictor <- .p2_is_predictor_term(j$parameter)
   j
 }
 # The sentence naming the design terms whose 95% interval excludes zero in only one of the
@@ -437,10 +484,11 @@ stroop_screen_sentence <- function() {
     return(" **[Check: design terms changed their relation to zero in both directions. Name them.]**")
   }
   rp <- LES_P2_MODELS[["predictive"]]; rg <- LES_P2_MODELS[["predictive_gender"]]
-  lab <- ifelse(grepl("verb_object_number_agreement", design$parameter),
-                "the session-by-property term of verb--object number agreement",
-                ifelse(grepl("gender_agreement", design$parameter),
-                       "the session-by-property term of gender agreement", "a design term"))
+  lab <- ifelse(design$parameter == "z_session_time", "the session slope",
+           ifelse(grepl("verb_object_number_agreement", design$parameter),
+                  "the session-by-property term of verb--object number agreement",
+                  ifelse(grepl("gender_agreement", design$parameter),
+                         "the session-by-property term of gender agreement", "a design term")))
   where <- ifelse(design$model == rp, "the pooled raw-band model",
                   ifelse(design$model == rg, "the gender-agreement model", "an aperiodic model"))
   paste0(" Among the design terms, ", paste(unique(paste0(lab, " in ", where)), collapse = " and "),
@@ -499,8 +547,7 @@ p2_rt_switch_pending <- function() {
   # .u = the screened trials, .s = every judgement, matching .p2_stroop_sens()'s columns.
   j$cred.u <- j$ci_low.u > 0 | j$ci_high.u < 0
   j$cred.s <- j$ci_low.s > 0 | j$ci_high.s < 0
-  j$predictor <- grepl("^(z_session_time:)?z_", j$parameter) &
-    !grepl("grammatical_property", j$parameter)
+  j$predictor <- .p2_is_predictor_term(j$parameter)
   j
 }
 # The article's one pointer to both Part A sensitivity analyses, the Stroop index without its
@@ -738,10 +785,11 @@ predrel_splits <- function() {
 # JSON-encoded, which doubles any backslash and escapes any double quote, so neither may
 # appear here.
 p2_predrel_note <- function() {
-  c(paste0("*n* = enrolled participants with usable Session 1 trials on the task, a wider ",
-           "frame than the descriptive sample. Split-half *r* = correlation of the two ",
+  c(paste0("*n* = enrolled participants with usable Session 1 trials on the task, including ",
+           "the participant excluded from the other analyses (see Participants), a wider frame ",
+           "than the descriptive sample. Split-half *r* = correlation of the two ",
            "half-test indices across participants, averaged over ", predrel_splits(),
-           " random splits of each participant's trials (permutation split-half); ",
+           " random splits of each participant's trials (permutation split-half). ",
            "Spearman–Brown *r* = that correlation corrected to full test length. ",
            "ASRT = alternating serial reaction time."),
     paste0("^a^ Difference score: incongruent minus congruent mean reaction time (Stroop) ",
@@ -1538,6 +1586,15 @@ report_effect <- function(model_id, term, tbl = post_tbl) {
           apa_num(row$ci_high, digits = d), .pd_math(row$pd))
 }
 
+# The posterior median alone, with report_effect()'s digits, for prose that sets an estimate
+# beside an external benchmark.
+est_of <- function(model_id, term, tbl = post_tbl) {
+  if (is.null(tbl)) return("*[pending model fit]*")
+  row <- tbl[tbl$model == model_id & tbl$parameter == term, , drop = FALSE]
+  if (nrow(row) != 1) return("*[term not found]*")
+  apa_num(row$median, digits = .les_digits(row$median, row$ci_low, row$ci_high))
+}
+
 # Whether one term's 95% interval excludes zero in one model, as TRUE or FALSE, or NA when
 # the summaries lack the row. The guards and the conditional readings below are built on it.
 .p2_credible <- function(model_id, term) {
@@ -1596,12 +1653,14 @@ p2_wm_only_guard <- function() {
   " **[Check: working memory is no longer the one predictor credibly associated with accuracy in the gender-agreement model. Revise this sentence.]**"
 }
 
-# Guard on the Results' "The one suggestive signal was the individual alpha frequency" and
-# the Method's "the one suggestive neural result". It returns "" while the gender-agreement
-# model's z_iaf has the highest probability of direction among the resting-state main
-# effects of the two raw-band models (pd .89 on every judgement, against .76 for the next,
-# pooled delta) and its interval still includes zero, and a marker once a refit changes
-# either. The rate interactions are left out: the Results set them apart and interpret none.
+# Guard on the Results' "The strongest resting-state main effect was that of the individual
+# alpha frequency" and the pooled-model clause that follows it. It returns "" while the
+# gender-agreement model's z_iaf has the highest probability of direction among the
+# resting-state main effects of the two raw-band models (pd .89 on every judgement, against
+# .76 for the next, pooled delta) and its interval still includes zero, and while the pooled
+# model's z_iaf, which the Results call near zero, has an interval that includes zero and a
+# probability of direction of at most .80. It prints a marker once a refit changes any of
+# these. The rate interactions are left out: the Results set them apart and interpret none.
 p2_iaf_top_guard <- function() {
   if (is.null(post_tbl)) return("")
   ids <- unname(LES_P2_MODELS[c("predictive", "predictive_gender")])
@@ -1609,10 +1668,13 @@ p2_iaf_top_guard <- function() {
   r   <- post_tbl[post_tbl$model %in% ids & post_tbl$parameter %in% rs & is.finite(post_tbl$pd), ,
                   drop = FALSE]
   top <- r[which.max(r$pd), , drop = FALSE]
+  pooled <- r[r$model == LES_P2_MODELS[["predictive"]] & r$parameter == "z_iaf", , drop = FALSE]
+  pooled_near_zero <- nrow(pooled) == 1L && !(pooled$ci_low > 0 | pooled$ci_high < 0) &&
+    pooled$pd <= .80
   if (nrow(top) == 1L && top$parameter == "z_iaf" &&
       top$model == LES_P2_MODELS[["predictive_gender"]] &&
-      !(top$ci_low > 0 | top$ci_high < 0)) return("")
-  " **[Check: the individual alpha frequency is no longer the strongest resting-state main effect, or its interval now excludes zero. Revise this sentence and the Method's \"one suggestive neural result\".]**"
+      !(top$ci_low > 0 | top$ci_high < 0) && pooled_near_zero) return("")
+  " **[Check: the individual alpha frequency is no longer the strongest resting-state main effect, its interval now excludes zero, or the pooled estimate is no longer near zero. Revise this sentence and the pooled-model clause after it.]**"
 }
 
 # Guard on the sentences in the Results and the Discussion that name the two
@@ -1825,18 +1887,18 @@ minor_age <- function() {
 }
 
 # The IAF-resolved sensitivity refit (04_fit_brms_predictors.R under LES_P2_IAF_RESOLVED=1)
-# drops the two recordings whose argmax sits at the 7 Hz floor with no fitted peak. Its
+# drops the recordings iaf_unresolved_ids() lists, at the 7 Hz floor with no fitted peak. Its
 # estimate is reported once the pooled summaries carry the tagged model; until then the
 # sentence prints a visible pending marker.
 iafres_sentence <- function() {
   id <- paste0(LES_P2_MODELS[["predictive_gender"]], "_iafres")
   if (is.null(post_tbl) || !any(post_tbl$model == id & post_tbl$parameter == "z_iaf")) {
-    return(paste0("A refit of the gender-agreement model that excludes the two floor-pinned ",
-                  "recordings *[is pending, and its individual-alpha-frequency estimate will ",
-                  "appear here once it is fitted]*."))
+    return(paste0("A refit of the gender-agreement model that excludes the ", iaf_unresolved_n(),
+                  " floor-pinned recordings *[is pending, and its individual-alpha-frequency ",
+                  "estimate will appear here once it is fitted]*."))
   }
-  paste0("In a refit of the gender-agreement model that excludes the two floor-pinned ",
-         "recordings, the individual-alpha-frequency association was ",
+  paste0("In a refit of the gender-agreement model that excludes the ", iaf_unresolved_n(),
+         " floor-pinned recordings, the individual-alpha-frequency association was ",
          report_effect(id, "z_iaf"), ".")
 }
 
@@ -1881,8 +1943,8 @@ signaligned_sentence <- function() {
     "Refitting the joint model with the Stroop index reversed before standardisation, so ",
     "that a positive change means improvement on all three indices, gives a digit-span ",
     "change of %s, a Stroop contrast of %s and a statistical-learning contrast of %s%s. ",
-    "The statistical-learning contrast is unaffected by the alignment, since a higher ",
-    "ASRT score already means better performance."),
+    "The statistical-learning contrast barely changes, since a higher ASRT score already ",
+    "means better performance and the alignment leaves those scores as they were."),
     report_effect(.signaligned_id, "session_prepost"),
     report_effect(.signaligned_id, term),
     report_effect(.signaligned_id, "session_prepost:measureasrt_learning"), clause)
@@ -1921,4 +1983,195 @@ signaligned_disc_sentence <- function() {
                  "index's low reliability weakens it as a comparator, although aligning its ",
                  "polarity %s the contrast's probability of direction (from %s to %s; see Results)."),
           if (gap < -0.02) "raised" else "barely moved", a, b)
+}
+
+# --- Values the prose used to type -----------------------------------------------
+# Each helper below prints a count, a setting or a derived quantity that the article or the
+# supplement once typed, from the stored record that holds it, and prints a marker where
+# the record is missing or disagrees with what the prose assumes.
+
+# The numbers typed in the abstract, which YAML cannot compute: the enrolled sample and
+# the participants the pooled raw-band model was fitted to. Appended to the Participants
+# paragraph, where both counts are printed from the same records.
+P2_ABSTRACT_COUNTS <- c(enrolled = "65", fitted = "50")
+abstract_guard <- function() {
+  now <- c(enrolled = flow_n("enrolled"), fitted = fit_n(LES_P2_MODELS[["predictive"]]))
+  if (any(now == "NN") || identical(now, P2_ABSTRACT_COUNTS)) return("")
+  sprintf(paste0(" **[Check: the abstract says %s enrolled and %s in the predictor model; ",
+                 "the stored records now give %s and %s.]**"),
+          P2_ABSTRACT_COUNTS[["enrolled"]], P2_ABSTRACT_COUNTS[["fitted"]],
+          now[["enrolled"]], now[["fitted"]])
+}
+
+# The sampler configuration of the Part A fits, from the provenance record the sampling run
+# wrote (results/_provenance.csv). That record is replaced at each Part A sampling run and
+# does not cover the Part B fits, which the Method says used the same configuration.
+.prov_int <- function(component) {
+  v <- suppressWarnings(as.numeric(prov(component, fallback = NA_character_)))
+  if (length(v) != 1L || !is.finite(v)) NA_real_ else v
+}
+sampler_phrase <- function() {
+  ch <- .prov_int("chains"); wu <- .prov_int("iter_warmup"); sa <- .prov_int("iter_sampling")
+  ad <- prov("adapt_delta", fallback = NA_character_)
+  td <- prov("max_treedepth", fallback = NA_character_)
+  if (anyNA(c(ch, wu, sa, ad, td))) return("*[sampler settings pending the provenance record]*")
+  big <- function(x) formatC(x, format = "d", big.mark = ",")
+  sprintf(paste0("%s chains of %s iterations each, the first %s discarded as warm-up, giving ",
+                 "%s post-warm-up draws, with `adapt_delta` = %s and `max_treedepth` = %s"),
+          .p2_word(ch), big(wu + sa), big(wu), big(ch * sa), ad, td)
+}
+threads_word <- function() {
+  k <- .prov_int("threads_per_chain")
+  if (is.na(k)) "*[thread count pending the provenance record]*" else .p2_word(k)
+}
+gcc_version <- function() {
+  m <- regmatches(prov("modules", fallback = ""), regexpr("(^|:)GCC/[0-9.]+", prov("modules", fallback = "")))
+  if (!length(m)) "*[compiler version pending the provenance record]*" else sub("^:?GCC/", "", m)
+}
+
+# Participants who attended a session after missing an earlier one, from the participant
+# matrix the flow figure is drawn from. The flow-figure note explains with it why the
+# absences it lists are not cumulative, and drops the sentence when there is none.
+.p2_part_matrix <- .read_csv_if(paper2_results("_participant_matrix.csv"))
+p2_returning <- function() {
+  if (is.null(.p2_part_matrix)) return(NULL)
+  cols <- paste0("attended_S", 1:6)
+  if (!all(cols %in% names(.p2_part_matrix))) return(NULL)
+  a <- as.matrix(.p2_part_matrix[, cols])
+  out <- lapply(seq_len(nrow(a)), function(i) {
+    w <- which(a[i, ] %in% TRUE)
+    if (!length(w)) return(NULL)
+    miss <- setdiff(seq_len(max(w)), w)
+    if (!length(miss)) return(NULL)
+    list(id = .p2_part_matrix$participant_lab_ID[i], missed = miss,
+         returned = min(w[w > max(miss)]))
+  })
+  Filter(Negate(is.null), out)
+}
+p2_returning_sentence <- function() {
+  r <- p2_returning()
+  if (is.null(r)) return(" *[attendance pattern pending the participant matrix]*")
+  if (!length(r)) return("")
+  if (length(r) == 1L && length(r[[1]]$missed) == 1L) {
+    return(sprintf(paste0(" Absences are not cumulative, because one participant missed ",
+                          "Session %s and returned for Session %s."),
+                   r[[1]]$missed, r[[1]]$returned))
+  }
+  sprintf(" Absences are not cumulative, because %s missed a session and returned for a later one.",
+          if (length(r) == 1L) "one participant" else paste(.p2_word(length(r)), "participants"))
+}
+
+# Between-participant coefficients of the Part A models: the predictors' main effects and
+# their interactions with session, counted in the pooled raw-band model and checked against
+# the aperiodic variant, which the Limitations describe in the same sentence.
+.p2_coef_n <- function(model_key) {
+  if (is.null(post_tbl)) return(NULL)
+  p <- post_tbl$parameter[post_tbl$model == LES_P2_MODELS[[model_key]]]
+  if (!length(p)) return(NULL)
+  c(main = sum(grepl("^z_", p) & !grepl(":", p) & p != "z_session_time"),
+    time = sum(grepl("^z_session_time:z_", p)))
+}
+p2_coef_count <- function(what = c("total", "main", "time")) {
+  what <- match.arg(what)
+  a <- .p2_coef_n("predictive"); b <- .p2_coef_n("predictive_aperiodic")
+  if (is.null(a)) return("NN")
+  if (!is.null(b) && !identical(a, b)) {
+    return("**[Check: the raw-band and aperiodic models carry different numbers of coefficients.]**")
+  }
+  n <- switch(what, total = sum(a), main = a[["main"]], time = a[["time"]])
+  if (what == "total") as.character(n) else .p2_word(n)
+}
+
+# Models the projection-predictive selection was run on, from the pooled path artefact.
+projpred_models_n <- function() {
+  t <- .read_csv_if(paper2_results("_projpred_path.csv"))
+  if (is.null(t) || !"model" %in% names(t)) return("*[number of selections pending the selection artefacts]*")
+  .p2_word(length(unique(t$model)))
+}
+# The participants in the fits the cross-validated selection was run on, in the order
+# pooled raw-band, gender-agreement raw-band, pooled aperiodic. The selection ran in
+# September 2026 on fits that preceded the Stroop screen and the refits on every judgement
+# (ISSUES.md G13-01), and S5 discloses this with these counts. A marker asks for the
+# disclosure to be removed once the counts equal those of the reported fits, which a rerun
+# of 08 on the reported fits would produce.
+projpred_n_list <- function() {
+  ps <- list(projpath_raw, projpath_gender, projpath_aper)
+  if (any(vapply(ps, function(p) is.null(p) || !"n_participants" %in% names(p), logical(1))))
+    return("*[selection samples pending the selection artefacts]*")
+  n <- vapply(ps, function(p) { u <- unique(p$n_participants); if (length(u) == 1L) u else NA_real_ },
+              numeric(1))
+  if (anyNA(n)) return("**[Check: a selection path records more than one sample size.]**")
+  fitted <- c(fit_n(LES_P2_MODELS[["predictive"]]), fit_n(LES_P2_MODELS[["predictive_gender"]]),
+              fit_n(LES_P2_MODELS[["predictive_aperiodic"]]))
+  if (identical(as.character(n), fitted)) {
+    return("**[Check: the selection was run on the reported fits. Remove this disclosure.]**")
+  }
+  paste0(n[1], ", ", n[2], " and ", n[3])
+}
+
+# The earlier gamma-attenuation analysis modelled the low-pass as a fourth-order design in
+# each direction, [1 + (f/30)^8]^-2. This is the median, across the recorded spectra, of the
+# ratio of the fraction of the background's 30-45 Hz power that the filter as applied
+# passes to the fraction that the earlier model passed, both on the background exponents in
+# _gamma_attenuation.csv (script 12). The current transfer function is restated from script
+# 12 and checked against the stored retained fractions, so the two cannot drift apart.
+gamma_old_ratio <- function() {
+  if (is.null(gamma_att_tbl) ||
+      !all(c("background_exponent", "retained_fraction") %in% names(gamma_att_tbl)))
+    return("*[ratio pending the gamma-attenuation artefact]*")
+  fs <- 500; fc <- 30; n <- 2      # script 12: 500 Hz sampling, -3 dB at 30 Hz, order 2 per pass
+  fp <- atan(tan(pi * fc / fs) / (sqrt(2) - 1)^(1 / (2 * n))) * fs / pi
+  t_now <- function(f) (1 + (tan(pi * f / fs) / tan(pi * fp / fs))^(2 * n))^-2
+  t_old <- function(f) (1 + (f / fc)^8)^-2
+  kept <- function(e, tf) { f <- seq(30, 45, by = 0.01); p <- f^(-e); sum(tf(f) * p) / sum(p) }
+  e <- gamma_att_tbl$background_exponent
+  now <- vapply(e, kept, numeric(1), tf = t_now)
+  if (max(abs(now - gamma_att_tbl$retained_fraction), na.rm = TRUE) > 1e-6) {
+    return("**[Check: the restated filter response no longer reproduces script 12's retained fractions.]**")
+  }
+  old <- vapply(e, kept, numeric(1), tf = t_old)
+  formatC(stats::median(now / old), format = "f", digits = 1)
+}
+
+# The working-memory association of the gender-agreement model on the probability scale:
+# predicted accuracy for a learner with the population-level (zero) random effects at the
+# average session, with the other predictors at their means, at the mean digit span and one
+# standard deviation above it, from the posterior medians. A plug-in of the medians, not a
+# posterior summary of the difference. The standard deviation is that of the Session 1
+# batteries, the frame the predictor was standardised over (02_extract_learning_trajectory.R).
+p2_wm_prob <- function(what = c("p0", "p1", "diff", "sd")) {
+  what <- match.arg(what)
+  if (what == "sd") {
+    r <- if (is.null(cog_desc)) NULL else
+      cog_desc[cog_desc$index == "digit_span" & cog_desc$session == 1, , drop = FALSE]
+    if (is.null(r) || nrow(r) != 1L || is.na(r$sd)) return("NN")
+    return(formatC(r$sd, format = "f", digits = 1))
+  }
+  if (is.null(post_tbl)) return("NN")
+  m <- post_tbl[post_tbl$model == LES_P2_MODELS[["predictive_gender"]], , drop = FALSE]
+  b0 <- m$median[m$parameter == "Intercept"]; b1 <- m$median[m$parameter == "z_digit_span"]
+  if (length(b0) != 1L || length(b1) != 1L) return("NN")
+  p0 <- stats::plogis(b0); p1 <- stats::plogis(b0 + b1)
+  switch(what,
+         p0 = apa_num(p0, digits = 2, gt1 = FALSE),
+         p1 = apa_num(p1, digits = 2, gt1 = FALSE),
+         diff = formatC(100 * (p1 - p0), format = "f", digits = 1))
+}
+
+# The note of the participant-flow figure (fig-flow), built here so that its sentence on
+# the participants who returned after missing a session follows the participant matrix
+# (p2_returning_sentence(), above). A single string, as Quarto passes a vector option to
+# apaquarto JSON-encoded.
+p2_flow_note <- function() {
+  paste0(
+    "Counts are participants. Each attendance line gives the number who attended that ",
+    "session and, in parentheses when any were absent, the number of the group's enrolled ",
+    "participants who did not.", p2_returning_sentence(),
+    " The analysis section follows the Part A predictor model, which pools the two groups. ",
+    "Each box is a subset of the one above it, and the box beside each arrow counts the ",
+    "participants removed at that step. The final box is the sample the raw-band model is ",
+    "fitted to after listwise deletion on the full predictor set, and the italic line ",
+    "beneath it gives the sample of the aperiodic-variant model. Because the analysis ",
+    "samples pool data across sessions, they are not subsets of any single session's ",
+    "attendance. EEG = electroencephalography.")
 }

@@ -1,18 +1,21 @@
-# Cognitive Predictors and Neuroplasticity in Intensive Multilingual Learning
+# Cognitive and Resting-State EEG Predictors of Multilingual Learning, and Change in Cognitive Measures across Training
 
 Research compendium for a Bayesian study of what predicts artificial-language learning.
-Baseline cognitive ability and resting-state EEG were measured before training, and the
-question is which of them forecast the learning trajectory over an intensive multi-session
-regime (Part A), and what changed in cognition and resting-state activity across that
-period (Part B).
+Baseline cognitive measures and resting-state EEG were recorded before training, and the
+questions are which of them forecast the learning trajectory over six sessions (Part A),
+and whether the cognitive measures changed between the first and fifth sessions (Part B).
+Resting-state EEG was recorded at baseline only.
 
 The rendered manuscript is [`paper_2_plasticity/paper_2_neuroplasticity.pdf`](paper_2_plasticity/paper_2_neuroplasticity.pdf).
 The study was preregistered at <https://osf.io/tjr54>.
 
-**You can reproduce every number, table and figure in the paper from this repository
+**You can reproduce every number, table and figure in the Results from this repository
 alone.** The machine-written summary tables the manuscript reads are committed under
-`paper_2_plasticity/results/`, and no statistic is transcribed by hand: the manuscript
-computes each one at render time from those files. Re-fitting the models from raw data is a
+`paper_2_plasticity/results/`, and every statistic in the Results is computed at render time
+from those files. Some processing settings in the Method and the supplement (trimming
+limits, frequency bands, spectral-estimation and specparam settings) are typed, because the
+extraction scripts that apply them write no record of them. They match the constants in
+those scripts. Re-fitting the models from raw data is a
 separate, much heavier job that needs a cluster; see *Re-fitting the models* below.
 
 ## Layout

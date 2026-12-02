@@ -1,7 +1,7 @@
 # Paper 2 — HPC / SLURM submission scripts (Oxford ARC / HTC)
 
 Bayesian model fitting for Paper 2 (*Cognitive and Resting-State EEG Predictors of
-Intensive Multilingual Learning*) runs on Oxford's SLURM clusters, under environment
+Multilingual Learning*) runs on Oxford's SLURM clusters, under environment
 modules, with no container involved. The first Part A predictor fits, Part B pre/post fits
 and projpred selections ran on ARC. Everything since September 2026 has run on HTC under
 the same modules and the same CmdStan tree: the sign-aligned Part B refit
@@ -27,8 +27,9 @@ versions of every package in `LES_PROVENANCE_PKGS` (`_shared/R/04_provenance.R`)
 CmdStan version and the seeds. Two stages write it: stage 2a (`04_fit_predictors.slurm`)
 and stage 6 (`09_aperiodic_model.slurm`, whose first step re-runs the same script). `05`,
 `06`, `07`, `08`, `09b` and `09c` do not, so a run confined to those leaves the file as the
-last Part A run left it. The file now in `results/` was written at fit time by the
-16 September 2026 refit of the reported Part A models. A `04` run rewrites it only when a
+last Part A run left it. The file now in `results/` was written at fit time by the run
+that sampled the reported Part A models (its `recorded_utc` and `models_sampled` rows say
+when and which). A `04` run rewrites it only when a
 model samples, so a run whose fits all reload from cache leaves it alone. Where the file is absent the
 manuscript prints `*[version pending a pipeline run]*` in place of each version and
 explains it in Data and code availability. Every fit also carries its own record: the
@@ -71,7 +72,7 @@ sbatch paper_2_plasticity/hpc/00_install_dependencies.slurm
 | 4  | `07_aperiodic.slurm` | short | specparam/aperiodic decomposition of the resting-state PSD (exponent/offset + 1/f-adjusted band power) |
 | 5  | `08_projpred.slurm` | long | projection-predictive selection over the raw-band Part A reference model (participant-grouped, search-validated K-fold CV). Neither document reports a ranking from it (see `08c_order_diagnostic.slurm` below) |
 | 6  | `09_aperiodic_model.slurm` | long | fits the de-confounded (aperiodic) Part A reference model, then runs projpred over it |
-| 7  | `09b_compare_commonsample.slurm` | short | refits the raw-band Part A model on the aperiodic model's smaller common sample (49 participants since the exclusion of participant 14), then compares the two by PSIS-LOO on identical observations, within each of the pooled/gender-only strata |
+| 7  | `09b_compare_commonsample.slurm` | short | refits the raw-band Part A model on the aperiodic model's smaller common sample (its size is recorded in `results/_pooled_fit_metadata.csv`), then compares the two by PSIS-LOO on identical observations, within each of the pooled/gender-only strata |
 | 8  | `09c_compare_grouped.slurm` | long | compares the same two models by participant-grouped K-fold CV, the criterion the Discussion rests on. Submit after 09b, whose cached common-sample refits it requires. HTC 8976040 ran all 40 refits in 15 h 48 min (sacct elapsed). Each sampled for 5.5 to 45.5 minutes, the gender-agreement refits at the short end, and the job's three-day request on `long` leaves ample headroom |
 | 9  | `10_descriptives.slurm` | short | the descriptive tables the manuscript and the supplement inject: cognitive and predictor descriptives, the raw predictor values, the predictor correlations, the resting-state descriptives and spectra, the accuracy trajectory and the task specifications, then the gamma transmission fractions. Needs stages 1a to 1c only, not the fits |
 | 10 | `11_predictor_reliability.slurm` | short | permutation split-half reliability of the three baseline cognitive indices → `_predictor_reliability.csv`. Needs stage 1a only, against whose indices the script self-validates |
@@ -108,8 +109,8 @@ Four utility scripts sit outside the pipeline:
   `pull_results.sh` cannot reach (see *Then render* below).
 - `06b_recover_provenance.slurm` — rebuilds `results/_provenance.csv` from the version
   stamps inside the cached Part A fits, for fits that predate the provenance mechanism.
-  The reported fits no longer do (they were refitted on 16 September 2026, which wrote the
-  record at fit time), so the script stops unless `LES_FORCE_RECOVER=1` is exported.
+  The reported fits no longer do (the run that refitted them wrote the record at fit
+  time), so the script stops unless `LES_FORCE_RECOVER=1` is exported.
   Post-processing only, minutes, no sampling.
 - `install_eegutils.slurm` — a standalone fallback for installing eegUtils, which the
   shared `00` installer already handles. Nothing in either pipeline loads eegUtils (see
@@ -182,9 +183,9 @@ run in which a model samples, whatever switches are set, so a sensitivity run le
 describing that run, and `recorded_utc` says which run wrote it. **Export
 `LES_PROVENANCE_SKIP=1` with every stage-04 variant**, which the recipes below do. If a
 variant does overwrite the store's copy, restore it from the copy committed in
-`results/`, which the 16 September 2026 refit of the reported models wrote at fit time; do
-not rebuild it with `06b`, which would make the manuscript say the reported fits predate
-the mechanism. The cost of missing this is not cosmetic: with a variant's record in place,
+`results/`, which the run that sampled the reported models wrote at fit time. Do not
+rebuild it with `06b`, which would make the manuscript say the reported fits predate the
+mechanism. The cost of missing this is not cosmetic: with a variant's record in place,
 the manuscript would state that the reported models were fitted on the day the variant ran.
 
 | Variable | Value | Stage | Artefact tag | What it selects |

@@ -198,8 +198,8 @@ les_band_power <- function(freqs, power, bands = LES_P2_EEG_BANDS) {
 # count a different quantity, the recordings whose argmax lies strictly inside 7-13 Hz,
 # which leaves out 23 along with 12 and 41 although 23's low peak is genuine.
 # specparam_iaf is retained as the independent cross-check; it is deliberately NOT
-# substituted here, because the raw-band and aperiodic parameterisations are pre-specified
-# as separate arms (04_fit_brms_predictors.R).
+# substituted here, because the raw-band and aperiodic parameterisations are kept as
+# separate arms (04_fit_brms_predictors.R).
 #   freqs, power  as returned by welch_psd()
 #   rng           c(lo, hi) search window in Hz, inclusive (default LES_P2_IAF_SEARCH_HZ)
 # Returns the frequency in Hz of the largest power in the window, the lowest such bin on

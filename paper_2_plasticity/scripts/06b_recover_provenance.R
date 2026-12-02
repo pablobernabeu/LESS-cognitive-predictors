@@ -11,9 +11,9 @@
 # fitted objects themselves carry, so that the manuscript could report the environment
 # that produced them. It was run once for that purpose, on 6 September 2026.
 #
-# THAT PREMISE NO LONGER HOLDS. The Part A models were refitted on 16 September 2026, after
-# the mechanism existed, and that run of script 04 wrote results/_provenance.csv at fit time
-# (it has no record_source row). Running this script now would replace an authentic
+# THAT PREMISE NO LONGER HOLDS. The reported Part A models were refitted after the mechanism
+# existed, and the run that sampled them wrote results/_provenance.csv at fit time (its
+# recorded_utc and models_sampled rows say when and which, and it has no record_source row). Running this script now would replace an authentic
 # fit-time record with a recovered one, and the manuscript, which reads record_source,
 # would then state that the reported models were fitted before the mechanism existed,
 # which is false. The script therefore stops unless LES_FORCE_RECOVER=1 is set, and even
@@ -110,9 +110,9 @@ suppressPackageStartupMessages({
 les_recover_provenance <- function(models = .les_prov_models,
                                    force = identical(Sys.getenv("LES_FORCE_RECOVER"), "1")) {
   if (!isTRUE(force)) {
-    stop("[provenance] not run: the reported Part A fits were refitted on 2026-09-16, after ",
-         "the provenance mechanism existed, and results/_provenance.csv is their fit-time ",
-         "record. A recovered record would make the manuscript say they predate the ",
+    stop("[provenance] not run: the reported Part A fits were refitted after the provenance ",
+         "mechanism existed (see the recorded_utc row of results/_provenance.csv), and ",
+         "results/_provenance.csv is their fit-time record. A recovered record would make the manuscript say they predate the ",
          "mechanism. To restore an overwritten record, check out the committed file; set ",
          "LES_FORCE_RECOVER=1 only for fits that genuinely predate the mechanism.",
          call. = FALSE)

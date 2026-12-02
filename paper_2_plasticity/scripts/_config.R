@@ -1,7 +1,7 @@
 # =============================================================================
 # paper_2_plasticity/scripts/_config.R
 # Analysis grid & constants for Paper 2
-#   "Cognitive and Resting-State EEG Predictors of Intensive Multilingual Learning"
+#   "Cognitive and Resting-State EEG Predictors of Multilingual Learning"
 # =============================================================================
 #
 # Paper 2 relates baseline executive-function, statistical-learning and resting-state
@@ -134,8 +134,10 @@ les_p2_refuse_stroop_variant <- function(stage) {
 
 # --- Model identifiers the manuscript references -----------------------------
 # Part A is a JOINT multilevel model of the judgement-accuracy trajectory (NOT a derived
-# slope; see README.md, Part A). It is fit on the pooled 3-property data and, as a sensitivity
-# analysis, restricted to gender agreement (full S2/3/4/6 coverage, near-stable trajectory).
+# slope; see README.md, Part A). It is fit on the pooled 3-property data and, as a companion
+# model, restricted to gender agreement, the property sampled at every judgement session, so
+# that the predictor pattern can be read on an outcome free of the cumulative design. Its
+# trajectory declines across sessions and is not monotone.
 LES_P2_MODELS <- c(
   # Part A: correct ~ time * (cognition + rs-EEG bands) + REs
   predictive        = "p2_predictive_trajectory",
@@ -261,8 +263,8 @@ LES_P2_IAF_SEARCH_HZ <- c(7, 13)
 #              n_participants is recorded as 0.
 #   model_id   character scalar, the tagged id the fit was cached under
 #   path       destination .rds path
-#   prior_set  character scalar recorded as given, defaulting to the LES_PRIOR_SET
-#              environment variable ("informative" when unset)
+#   prior_set  character scalar recorded as given, defaulting to LES_PRIOR_SET(), the
+#              normalised value that also chooses the cache tag
 #   inputs     character scalar from les_p2_input_digest(), taken by the fitting script
 #              immediately before it read its inputs. NA (the default) records that no
 #              digest was taken, which is how every record written before 16 September
@@ -295,8 +297,7 @@ LES_P2_IAF_SEARCH_HZ <- c(7, 13)
 # reads an existing record at `path`, overwrites `path` with saveRDS(), and calls
 # cmdstanr::cmdstan_version(), recording NA when that call fails.
 les_p2_write_fit_meta <- function(dat, model_id, path,
-                                  prior_set = Sys.getenv("LES_PRIOR_SET",
-                                                         unset = "informative"),
+                                  prior_set = LES_PRIOR_SET(),
                                   inputs = NA_character_, sampled = TRUE, fit = NULL,
                                   cache = NULL, dropped = NA_character_) {
   .ver <- function(p) tryCatch(as.character(utils::packageVersion(p)),

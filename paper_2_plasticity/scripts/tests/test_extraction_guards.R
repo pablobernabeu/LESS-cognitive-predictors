@@ -40,9 +40,17 @@ rscript <- file.path(R.home("bin"), "Rscript")
 # A committed copy of a script, written to tempdir(): HEAD's by default.
 head_copy <- function(rel, rev = "HEAD") {
   out <- file.path(tmp, paste0(rev, "_", basename(rel)))
-  txt <- system2("git", c("-C", shQuote(root_dir), "show", paste0(rev, ":", rel)), stdout = TRUE)
+  txt <- suppressWarnings(system2("git", c("-C", shQuote(root_dir), "show", paste0(rev, ":", rel)),
+                                  stdout = TRUE, stderr = FALSE))
+  if (!is.null(attr(txt, "status"))) stop("git show ", rev, ":", rel, " failed", call. = FALSE)
   writeLines(txt, out)
   out
+}
+# TRUE when a commit is in this clone's history. The standalone repository's history is
+# shorter than the project's, so a check that needs an older commit is skipped there.
+has_commit <- function(rev) {
+  system2("git", c("-C", shQuote(root_dir), "cat-file", "-e", paste0(rev, "^{commit}")),
+          stdout = FALSE, stderr = FALSE) == 0
 }
 # The last commit whose 01 scores the Stroop without the task-performance screen (ISSUES.md
 # G10-01). Its index is what LES_P2_STROOP_NO_SCREEN=1 must reproduce.
@@ -139,16 +147,20 @@ ef_ok <- make_ef_tree(file.path(tmp, "ef_ok"), ids)
 rel01 <- "paper_2_plasticity/scripts/01_extract_cognitive_indices.R"
 st_pre <- file.path(tmp, "store_01_prescreen"); st_noscr <- file.path(tmp, "store_01_noscreen")
 st_head <- file.path(tmp, "store_01_head"); st_new <- file.path(tmp, "store_01_new")
-s0 <- run_script(head_copy(rel01, PRESCREEN_COMMIT), ef_ok, st_pre, file.path(tmp, "01_pre.log"))
 s1 <- run_script(here::here(rel01), ef_ok, st_noscr, file.path(tmp, "01_noscreen.log"),
                  env = c(LES_P2_STROOP_NO_SCREEN = "1"))
 s2 <- run_script(here::here(rel01), ef_ok, st_new, file.path(tmp, "01_new.log"))
-ok(s0 == 0 && s1 == 0 && s2 == 0,
-   "01 runs, pre-screen commit and current (both paths), on clean synthetic exports")
-ok(same_file(file.path(st_pre, "paper_2_plasticity", "data_derived", "cognitive_indices.rds"),
-             file.path(st_noscr, "paper_2_plasticity", "data_derived",
-                       "cognitive_indices_stroop_noscreen.rds")),
-   "01's unscreened index (LES_P2_STROOP_NO_SCREEN=1) is byte-identical to the pre-screen commit's")
+ok(s1 == 0 && s2 == 0, "01 runs on clean synthetic exports, with and without the Stroop screen")
+if (has_commit(PRESCREEN_COMMIT)) {
+  s0 <- run_script(head_copy(rel01, PRESCREEN_COMMIT), ef_ok, st_pre, file.path(tmp, "01_pre.log"))
+  ok(s0 == 0, "the pre-screen commit's 01 runs on the same exports")
+  ok(same_file(file.path(st_pre, "paper_2_plasticity", "data_derived", "cognitive_indices.rds"),
+               file.path(st_noscr, "paper_2_plasticity", "data_derived",
+                         "cognitive_indices_stroop_noscreen.rds")),
+     "01's unscreened index (LES_P2_STROOP_NO_SCREEN=1) is byte-identical to the pre-screen commit's")
+} else {
+  cat("SKIP: the pre-screen commit", PRESCREEN_COMMIT, "is not in this repository's history\n")
+}
 head01 <- system2("git", c("-C", shQuote(root_dir), "show", paste0("HEAD:", rel01)), stdout = TRUE)
 if (any(grepl("les_p2_stroop_trials", head01, fixed = TRUE))) {
   sh <- run_script(head_copy(rel01), ef_ok, st_head, file.path(tmp, "01_head.log"))

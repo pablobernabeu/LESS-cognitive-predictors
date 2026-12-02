@@ -1,6 +1,6 @@
 ---
-title: "Cognitive and Resting-State EEG Predictors of Intensive Multilingual Learning, and Change in Executive Function across Training: A Bayesian Multilevel Study"
-shorttitle: "Predictors and Plasticity in Multilingual Learning"
+title: "Cognitive and Resting-State EEG Predictors of Multilingual Learning, and Change in Cognitive Measures across Training: A Bayesian Multilevel Study"
+shorttitle: "Predictors and Change in Multilingual Learning"
 author:
   - name: Pablo Bernabeu
     corresponding: true
@@ -142,13 +142,13 @@ author-note:
       time task; Björn Lundquist for assistance with implementation in OpenSesame; and
       Antonio Fábregas, Natalia Mitrofanova, Yulia Rodina, Marit Westergaard, Merete
       Anderssen and Fatih Bayram for advice and assistance with the design and translation of
-      materials and participant recruitment. Models were fitted on High-Performance Computing
+      materials and with participant recruitment. Models were fitted on High-Performance Computing
       (HPC) clusters at Sigma2 (Norway) and the Advanced Research Computing facility of the
       University of Oxford.
       Generative AI statement: the authors used Claude Code (version 2.1, Anthropic),
       running primarily the Claude Opus and Claude Fable models and accessed through
-      Anthropic's Claude service (https://claude.com/claude-code) between July 2026 and
-      September 2026, to support the research, the analyses and the writing. It drafted
+      Anthropic's Claude service (https://claude.com/claude-code) between July and
+      December 2026, to support the research, the analyses and the writing. It drafted
       and revised text and code and checked the manuscript against its analysis artefacts.
       The authors reviewed all of its output and take responsibility for the content.
     credit-introduction: "Author roles were classified using the Contributor Role Taxonomy (CRediT; https://credit.niso.org/) as follows:"
@@ -174,20 +174,19 @@ author-note:
       - name: Jorge González Alonso
         roles: "Conceptualization, Methodology, Funding acquisition, Project administration, Supervision, Writing – review & editing."
 abstract: >-
-  Adults vary widely in how well they learn a new language. We examined individual
-  differences during intensive training by testing whether baseline working
-  memory, inhibitory control, statistical learning and resting-state electroencephalography
-  (EEG) predicted grammaticality-judgement accuracy as 65 Norwegian--English bilinguals learned
-  one of two artificial languages. We also tested change in executive function between the
-  first and fifth sessions. Working memory was positively associated with accuracy,
-  most clearly for gender agreement, the property sampled throughout training. Evidence for
-  a pooled association was weaker. Inhibitory control, statistical learning and the
-  resting-state EEG measures showed no credible association with accuracy, and no baseline
-  measure showed one with accuracy's rate of change. Working-memory span increased, whereas
-  inhibitory control and statistical learning did not. Together, these findings point to
-  working memory as a correlate of language-learning performance and a capacity that
-  changed during training, while the absence of a no-training control prevents a causal
-  interpretation.
+  Adults vary widely in how well they learn a new language. During laboratory training, 65
+  enrolled Norwegian--English bilinguals each learned one of two artificial languages. In
+  50 of them, we tested whether baseline working memory, inhibitory control, statistical
+  learning and resting-state electroencephalography (EEG) predicted
+  grammaticality-judgement accuracy. We also tested change in the three cognitive measures
+  between Sessions 1 and 5. Working memory was positively associated with overall
+  accuracy, most clearly for gender agreement, the property sampled throughout training,
+  and less clearly for all three properties pooled. The other baseline measures showed no
+  credible association with accuracy, and no baseline measure showed one with accuracy's
+  rate of change. Working-memory span increased, whereas inhibitory control and
+  statistical learning showed no credible change. These findings point to working memory
+  as a correlate of language-learning performance and a capacity that changed during
+  training, but the absence of a no-training control prevents a causal interpretation.
 keywords: [second language acquisition, working memory, statistical learning, resting-state EEG, individual alpha frequency, Bayesian multilevel models, individual differences]
 bibliography: references.bib
 floatsintext: true
@@ -338,141 +337,150 @@ suppressPackageStartupMessages({
 source(here::here("paper_2_plasticity", "manuscript_setup.R"))
 ```
 
-Adults differ markedly in the speed and the ultimate success with which they learn a
-new language, and explaining that variation is a central goal of the cognitive
-neuroscience of language.
-Three families of predictor recur in the literature. Working memory is the
-best-evidenced domain-general cognitive correlate of second-language outcomes,
-language-specific aptitude aside [@li2015], with a small-to-moderate positive
-meta-analytic association [@linck2014] that is stronger for executive and complex-span
-measures than for simple storage span and, for vocabulary learning, stronger for nonword
-repetition than for digit span [@kurokawa2026]. Statistical or implicit learning, the
+Adults differ markedly in how quickly and how well they learn a new language. Three
+families of predictor recur in the literature. Aside from language-specific aptitude,
+which shows a moderate association with second-language grammar learning [@li2015],
+working memory is the best-evidenced domain-general cognitive correlate of second-language
+outcomes. Its positive meta-analytic association with these outcomes is small to
+moderate [@linck2014], stronger for executive and complex-span measures than for simple
+storage span and, for vocabulary learning, stronger for nonword repetition than for digit
+span [@kurokawa2026]. Statistical or implicit learning, the
 ability to extract distributional regularities, relates positively but only weakly to
-language ability across 97 studies, with the size of the correlation depending on the
-task and the stimulus modality [@zhou2024], and nonadjacent statistical learning has
-predicted comprehension of particular native-language sentence types [@misyak2012]. Two
-artificial-language training studies that tracked their predictors across five sessions
-found the contribution of statistical learning concentrated in the earliest exposure,
-after which explicit learning aptitude [@kenanidis2026] or cognitive control [@chen2022]
-carried more of the variance. Inhibitory control is the least settled. The
-bilingual-advantage literature finds no reliable executive-function benefit of
-bilingualism [@paap2013; @dick2019], and direct tests of inhibition against
-second-language outcomes have returned null associations, for phonological processing
-[@huensch2024], for classroom learning gains [@linckweiss2015] and for
-artificial-grammar learning, where a flanker index of inhibition predicted at no stage
-[@chen2022].
+language ability across 97 studies, and the correlation varies with the task and the
+stimulus modality [@zhou2024]. For second-language outcomes, the association is likewise
+positive but weak [*r* = .13\; @jacksonmaie2023]. Nonadjacent statistical learning has
+also predicted comprehension of particular natural-language sentence types [@misyak2012].
+For serial reaction-time learning, the paradigm used here, the association with language
+and literacy is very small and was not detected within typically developing groups
+[Oliveira, Henderson, & Hayiou-Thomas, -@oliveira2023srtt]. Two five-session
+artificial-language training studies found the effect of statistical learning largest
+during the earliest exposure, after which the effect of explicit learning aptitude grew
+[@kenanidis2026] or the updating component of cognitive control, measured with an n-back
+task, became the stronger predictor [@chen2022].
+
+Evidence on inhibitory control is the least settled. Studies testing the bilingual
+advantage have found no consistent executive-function benefit of bilingualism
+[@paap2013; @dick2019].
+Direct tests of inhibition against second-language outcomes are mixed. Higher inhibitory
+control went with more accurate second-language segmental perception in one study
+[@darcy2016], but a preregistered close replication found no clear relationship
+[@huensch2024]. Other tests have returned null associations for classroom learning gains
+[@linckweiss2015] and for artificial-grammar learning, where a flanker index of
+inhibition predicted at no stage [@chen2022].
 
 Alpha and theta dynamics in the resting electroencephalogram (EEG) index memory and
-cognitive performance
-[@klimesch1999]. The individual alpha frequency is a stable, trait-like measure
-[@grandy2013trait] that has correlated positively with general cognitive ability
-[@grandy2013], so a positive association with learning is the direction the
-cross-sectional literature would suggest. That association did not hold in a larger
-sample, where the frequency shared variance with processing speed alone [@ociepka2022],
-and the prior placed on it here is not directional (see *Priors*). Baseline
-oscillatory power has
-also predicted the rate of adult second-language learning directly, with faster learners
-distinguished mainly by higher-frequency (beta and low-gamma) rhythms [@prat2016;
-@prat2019]. In the later study, only the coherence measures survived correction for
-multiple comparisons, so the band-power precedent rests chiefly on the earlier one and on
-a 10-participant pilot in older adults [@kliesch2021]. We therefore enter five canonical bands (delta, theta, alpha, beta,
-gamma) and the individual alpha frequency as baseline predictors. That precedent
-implicates higher-frequency bands over right temporoparietal cortex, whereas our
-reduction is over posterior electrodes, so the bands enter without a directional prior
-(see *Priors*). Although intensive language learning can reshape the underlying neural
-architecture [@li2014; @martensson2012], the EEG here is measured only at baseline and
-used to predict subsequent learning.
+cognitive performance [@klimesch1999]. The individual alpha frequency is a stable,
+trait-like measure [@grandy2013trait]. It has correlated positively with general
+cognitive ability in cross-sectional data [@grandy2013], which would suggest a positive
+association with learning. That correlation did not hold in a later sample of 153
+participants, where the frequency shared variance only with processing speed
+[@ociepka2022], and the frequency
+receives no directional prior here. Baseline oscillatory power
+has also predicted the rate of adult second-language learning directly. Faster learners
+were distinguished mainly by higher-frequency rhythms, beta and low-gamma in the earlier
+study [@prat2016] and beta over right-hemisphere sites in the later one [@prat2019].
+Because only the coherence measures of the later study survived correction for multiple
+comparisons, the band-power precedent comes chiefly from the earlier study and from a
+10-participant pilot in older adults [@kliesch2021]. The pilot's beta1 effect appeared
+only in an exploratory model pooled across electrodes. The earlier study implicates
+higher-frequency bands over right temporoparietal cortex, whereas our reduction is over
+posterior electrodes. The five canonical bands (delta, theta, alpha,
+beta, gamma) therefore enter as baseline predictors without a directional prior, as the
+individual alpha frequency does (see *Priors*). Although intensive language learning can change brain
+structure [@li2014; @martensson2012], the EEG here is recorded only at baseline.
 
-Raw band power is, moreover, an ambiguous quantity. It conflates genuine oscillatory
-activity with the broadband aperiodic ($1/f$) background on which the peaks sit, and the
+Raw band power is an ambiguous quantity. It conflates oscillatory activity with the
+broadband aperiodic ($1/f$) background on which the peaks sit, and the
 two components carry different information [@donoghue2020]. The aperiodic exponent has
-been proposed as a non-invasive proxy for cortical excitation--inhibition balance
+been proposed as a proxy for cortical excitation--inhibition balance
 [@gao2017], varies systematically across individuals and with age [@voytek2015], and can
-drive associations that appear on the surface to belong to band power [@ouyang2020].
-Separating the two components therefore gives a test that can fail in either direction.
-An apparent band-power association should survive it, and an association carried by the
-aperiodic background should appear only once it is made. We examine the resting
-spectrum under both characterisations.
+drive associations that appear to belong to band power [@ouyang2020]. We examine the
+resting spectrum under both characterisations. An apparent band-power association should
+survive the separation of the two components, and one carried by the aperiodic background
+should appear only once they are separated.
 
-A question cuts across all three families: whether an aptitude expresses itself in how
-fast learners improve or in the level they reach. Most individual-difference studies
+A question that cuts across all three families is whether an aptitude is expressed in the
+level of accuracy a learner sustains across the judgement sessions or in how that
+accuracy changes from session to session. Most individual-difference studies
 index learning by a per-learner slope estimated in a first stage, a design that treats an
 error-laden slope as an error-free quantity (see *Learning outcome and model structure*).
-We therefore model rate and level jointly at trial level and ask which of the two the
-predictors act on.
+Here, we model rate and level jointly at trial level. Each session's judgements followed
+training and a criterion test, and accuracy was highest at each property's first judgement
+session and lower at its last (see *Descriptive overview*). For both reasons, the rate is
+not a direct measure of how quickly the grammar was first acquired.
 
-This study brings these strands together in a controlled, longitudinal
-artificial-language paradigm. Norwegian--English bilinguals learn one of two miniature
-languages across a series of laboratory sessions. At baseline, we measure working
-memory, inhibitory control, statistical learning and resting-state EEG, and across the
-training sessions we track the developing accuracy of grammaticality judgements. Designs
-that predict a controlled training outcome from a baseline neural recording remain
-uncommon, and the longitudinal precedents [@prat2016; @prat2019; @prat2020; @kliesch2021;
-@kliesch2022] indexed learning by a derived rate or gain score, whereas the present study
-models the full trial-level trajectory.
+This study uses a controlled, longitudinal artificial-language paradigm, in which
+Norwegian--English bilinguals learn one of two miniature languages across a series of
+laboratory sessions. We measure working memory, inhibitory control, statistical learning
+and resting-state EEG at baseline and track the accuracy of grammaticality judgements
+across the training sessions. Few designs
+predict a controlled training outcome from a baseline neural recording, and the
+longitudinal precedents [@prat2016; @prat2019; @prat2020; @kliesch2021; @kliesch2022]
+indexed learning by a derived rate or gain score.
 
-Two questions follow. Part A asks whether the baseline cognitive and neural
-measures predict the rate and attainment of learning. Part B asks whether executive
-function changes between the first and fifth sessions, and whether any change is confined
-to one index or broad across the battery. Part A bears on a question that recurs in the
-individual-differences literature [@linck2014; @li2015]: whether success in adult
-grammar learning reflects a broad cognitive advantage or a single capacity. Because no
+Part A asks whether the baseline cognitive and neural measures predict overall
+accuracy during training or the learning rate. Part B asks whether the three cognitive
+measures change between the first and fifth sessions, and whether any change is confined
+to one index or broad across the battery. Part A also builds on individual-differences
+research on working memory and language aptitude [@linck2014; @li2015] and asks whether
+success in adult grammar learning reflects a broad cognitive advantage or a single capacity. Because no
 language-specific aptitude test was administered, the contrast drawn here is between one
 domain-general capacity and several (see *Limitations and future directions*). A broad
-advantage should be evident across a battery of cognitive and neural measures assessed
-and modelled identically. A single capacity would leave one predictor associated with
-overall accuracy and its co-measured companions unrelated to it. Which ability predicts
-grammar learning can depend on the stage of learning [@morganshort2014] and on the
-learning condition and rule difficulty [@rivera2023], so the two accounts are separable here to
-the extent that every predictor, assessed once at baseline, enters the same joint model
-under priors of comparable scale, subject to the reliability of each measure.
+advantage should be evident across the cognitive and neural measures. A single capacity
+would leave one predictor associated with overall accuracy and its co-measured companions
+unrelated to it. Which ability predicts
+grammar learning can depend on the stage of learning [@morganshort2014], and whether a
+given ability predicts it, and in which direction, can depend on the learning condition
+and rule difficulty [@rivera2023]. The two accounts are therefore
+separable here to the extent that every predictor, assessed once at baseline, enters the
+same joint model under priors of comparable scale, subject to the reliability of each
+measure.
 
-Part B has a stake of its own. Whether cognitive capacities improve with demanding
-training is contested. Apparent
-gains often turn out to reflect retest artefacts and expectancy [@boot2013; @simons2016],
-and for language learning specifically an 11-week randomised trial in older adults
-found no gain in working memory, memory or intelligence over a relaxation control
-[@berggren2020]. The three indices, administered together at both sessions, are used as
-internal controls on one another, because generic retest and expectancy effects act
-broadly across a battery.
+Part B's question, whether cognitive capacities improve with demanding training, is
+contested. Many training studies cannot rule out retest artefacts and expectancy as the
+source of apparent gains [@boot2013; @simons2016]. For language learning, an 11-week randomised trial in older
+adults found no gain in working memory, memory or intelligence over a relaxation control
+[@berggren2020]. The three cognitive indices, administered together at both sessions,
+serve as partial controls on one another. A retest or expectancy effect common to the
+battery would change all three, although practice effects differ between tasks
+[Scharfen, Peters, & Holling, -@scharfen2018].
 
 # Method
 
 ## Participants
 
-The participants are those of the companion study [@lesstransfer2026], who are the
-Norwegian-site sample of the longitudinal artificial-language project reported by
-@gonzalezalonso2025 (its Spanish site is not included):
-Norwegian--English bilinguals (first language Norwegian, second language English) who
-learned one of two miniature languages. At the Norwegian site, odd-numbered participant
-identifiers were assigned to Mini-English and even-numbered identifiers to
-Mini-Norwegian, so the allocation was deterministic, not randomised.
-The six-session protocol comprised an approximately 1.5-hour home baseline (Session 1),
-laboratory sessions of approximately 2.5 hours (Session 2), 2.5 hours (Session 3), and
-3 hours (Session 4), a 1-hour home retest (Session 5), and a 2.5-hour laboratory
-retention session (Session 6). `r if (nzchar(minor_age())) paste0("One participant was aged ", minor_age(), " at enrolment according to the language-history questionnaire, and all others were adults.") else ""`
-One Mini-Norwegian participant, trained and tested in Mini-English at Session 2 because
-the laboratory computer was running the other site's experiment file, is excluded from
-every analysis, since their learning trajectory belongs to neither language
-[@lesstransfer2026], and is counted among the enrolled and attending participants only.
+The participants were the Norwegian-site sample of the longitudinal artificial-language
+project reported by @gonzalezalonso2025, the same sample as in the companion study
+[@lesstransfer2026]. They were Norwegian--English bilinguals whose first language was
+Norwegian. Participants with odd-numbered identifiers were assigned to Mini-English and
+those with even-numbered identifiers to Mini-Norwegian, and the allocation was not
+randomised.
+Sessions 1 and 5 took place at home and the other four in the laboratory, with scheduled
+durations of about 1.5, 2.5, 2.5, 3, 1 and 2.5 hours for Sessions 1 to 6. Section S8 of the
+online supplementary material gives the observed durations. `r if (nzchar(minor_age())) paste0("One participant was aged ", minor_age(), " at enrolment according to the language-history questionnaire, and all others were adults.") else ""`
+
+One Mini-Norwegian participant was trained and tested in Mini-English at Session 2, because
+the laboratory computer was running the other site's experiment file. Their learning
+trajectory belongs to neither language [@lesstransfer2026]. Because the baseline battery
+preceded the deviation, they enter the split-half reliabilities of
+@tbl-predictor-reliability, but they are excluded from every other analysis and counted
+only among the enrolled and attending participants.
 Of the `r flow_n("enrolled")` enrolled, `r flow_n("usable_accuracy")`
 contributed grammaticality-judgement trajectories
 (`r flow_n("usable_accuracy", "n_mini_english")` Mini-English,
 `r flow_n("usable_accuracy", "n_mini_norwegian")` Mini-Norwegian)`r traj_guard()` and
 `r flow_n("battery_baseline")` a baseline cognitive battery. Of these,
-`r flow_n("joint_predictor")` had both measures and were therefore candidates for the
+`r flow_n("joint_predictor")` had both measures and were candidates for the
 joint predictor model, and `r flow_n("usable_rseeg")` also had usable baseline
 resting-state EEG. Because the
 joint model requires complete data on every predictor, the fitted raw-band model
-comprises `r fit_n(LES_P2_MODELS[["predictive"]])` of those participants.`r p2_rseeg_gap_sentence()` The aperiodic variant described below comprises
-`r fit_n(LES_P2_MODELS[["predictive_aperiodic"]])` participants, those whose spectrum has
-a fitted alpha peak, so this loss is not independent of the alpha measures themselves. The
-Session-1-versus-5 pre/post models of
-executive function use all participants contributing data at either session
-(`r prepost_ns_phrase()`), with the session effect estimated within participants through
-the by-participant intercept. Participants tested only once inform the intercept but
-contribute no within-participant change. @fig-flow traces
-attendance and the resulting analysis samples across the six sessions.
+comprises `r fit_n(LES_P2_MODELS[["predictive"]])` of those participants.`r abstract_guard()``r p2_rseeg_gap_sentence()` The aperiodic variant described below comprises the
+`r fit_n(LES_P2_MODELS[["predictive_aperiodic"]])` participants whose spectrum has a fitted
+alpha peak. This loss of participants is not independent of the alpha measures. The pre/post
+models of the cognitive indices use all participants with data at Session 1 or Session 5
+(`r prepost_ns_phrase()`). Through the by-participant intercept, the session effect is
+estimated mainly within participants. Participants tested only once contribute no
+within-participant change and inform the estimate only slightly, through partial pooling. @fig-flow traces attendance and the analysis samples.
 
 Of the
 `r pstat("n_lhq3", "value", 0)` participants with a Language History Questionnaire (LHQ3)
@@ -485,16 +493,17 @@ did not disclose their gender. Most were right-handed
 (`r pstat("hand_right", "value", 0)` of `r pstat("hand_reported_n", "value", 0)` who
 reported handedness). English had been acquired early (age of first exposure
 $M = `r pstat("eng_aoa_listen")`$ years) and used for many years, with high self-rated
- proficiency ($M = `r pstat("eng_l2_proficiency", "value", 2)`$ on a 0--1 scale). The project
- was registered with the Norwegian Agency for Shared Services in Education and Research
- (Sikt; project 2559611). *[The approving ethics committee, approval date and reference number are to be supplied.]* All participants gave written informed consent. The 16-year-old
- participant was covered by the study's self-consent procedure. Participants were
- compensated with shopping vouchers worth NOK 250 per hour of participation, pro rata,
- and received an additional NOK 400 completion bonus after the sixth and final session.
- The authors assert that all
-procedures contributing to this work comply with the ethical standards of the relevant
-national and institutional committees on human experimentation and with the Helsinki
-Declaration of 1975, as revised in 2008.
+proficiency ($M = `r pstat("eng_l2_proficiency", "value", 2)`$ on a 0--1 scale).
+
+The project was registered with the Norwegian Agency for Shared Services in Education and
+Research (Sikt; project 2559611). *[The approving ethics committee, approval date and
+reference number are to be supplied.]* All participants gave written informed consent, and
+the 16-year-old participant was covered by the study's self-consent procedure.
+Participants received shopping vouchers worth NOK 250 per hour, pro rata, and a further
+NOK 400 on completing the sixth session. The authors assert that all procedures
+contributing to this work comply with the ethical standards of the relevant national and
+institutional committees on human experimentation and with the Helsinki Declaration of
+1975, as revised in 2008.
 
 ```{r}
 #| include: false
@@ -533,7 +542,7 @@ Declaration of 1975, as revised in 2008.
 ```{r}
 #| label: fig-flow
 #| fig-cap: "Participant Flow"
-#| apa-note: "Counts are participants. Each attendance line gives the number who attended that session and, in parentheses when any were absent, the number of the group's enrolled participants who did not. Absences are not cumulative, because one participant missed Session 5 and returned for Session 6. The analysis section follows the Part A predictor model, which pools the two groups. Each box is a subset of the one above it, the box beside each arrow counts the participants removed at that step, and the final box is the sample the raw-band model is fitted to after listwise deletion on the full predictor set. The italic line beneath it gives the sample of the aperiodic-variant model. The analysis samples pool data across sessions, so they are not subsets of any single session's attendance. EEG = electroencephalography."
+#| apa-note: !expr p2_flow_note()
 #| fig-width: 6.5
 #| fig-height: !expr if (is.null(flow_tbl)) 1 else attr(.p2_flow(), "les_flow_height")
 if (!is.null(flow_tbl)) {
@@ -545,77 +554,65 @@ if (!is.null(flow_tbl)) {
 
 ## Cognitive and neural indices
 
-The cognitive battery was administered at Sessions 1 (baseline) and 5 (post) as
-browser-based tasks on the Gorilla experiment platform [@anwylirvine2020], the three
-tasks running in a counterbalanced order across participants. Records
-from individuals who completed the battery without enrolling were excluded at extraction,
-having no consent linkage to the participant key. Working memory was measured by digit
-span (forward and backward, list lengths 3--8 with four items each,
-`r task_spec("digit_span", "scored_trials")` scored trials, the index being the number
-correct). Inhibitory control was measured by a four-colour Stroop task [@stroop1935]
-(`r task_spec("stroop", "test_trials")` test trials,
-`r task_spec("stroop", "congruent_trials")` of them congruent, the index being the
-incongruent-minus-congruent mean reaction time, so that higher scores index poorer
-inhibitory control). Statistical learning was
-measured by an alternating serial reaction-time (ASRT) task [@howard1997], the
-alternating-sequence variant of the serial reaction-time paradigm [@nissen1987], of
-`r task_spec("asrt", "n_blocks")` blocks of `r task_spec("asrt", "trials_per_block")`
-trials in which pattern and random trials alternate. The index is the
-low-minus-high-probability-triplet mean reaction-time difference, with higher scores
-indexing stronger learning. Reaction times were trimmed to 50--5000 ms and within-cell
-outliers beyond three standard deviations were removed, the ASRT index averaging correct
-and incorrect responses alike.`r stroop_screen_sentence()` The Stroop index is scored on the test block alone, the export
-recording the practice block in the same response zone as the test trials, so that all
-three indices rest on test trials only. The trimming cells and the minimum trial counts
-are given in the online supplementary material (Section S1).
+The cognitive battery was administered at Sessions 1 (baseline) and 5 (post) on the
+Gorilla experiment platform [@anwylirvine2020]. Records from people who completed the
+battery without enrolling were excluded. The working-memory index was the number of
+trials recalled correctly in forward and backward digit span. The inhibitory-control index
+was the incongruent minus the congruent mean reaction time in a four-colour Stroop task
+[@stroop1935], and higher scores indicate poorer inhibitory control. The
+statistical-learning index was the mean reaction time on low-probability minus
+high-probability triplets in an alternating serial reaction-time (ASRT) task
+[@howard1997], a variant of the serial reaction-time paradigm [@nissen1987]. Higher
+scores on this index indicate stronger learning.
 
-Resting-state EEG (rs-EEG) was recorded once, at Session 2, with a 32-channel Brain
-Products LiveAmp (500 Hz) in separate eyes-closed and eyes-open recordings of about five
-minutes each, whose order was counterbalanced between participants. Preprocessing in
-BrainVision Analyzer comprised visual inspection,
-re-referencing to the average of the two mastoids and the online reference (FCz), zero-phase Butterworth filtering (0.1--30
-Hz, no notch) and ocular correction by independent component analysis. The full five
-minutes was retained for every participant in both conditions, and the acquisition and
-preprocessing details are given in the online supplementary material (Section S2). Power
-spectral density was estimated over eight occipito-parietal electrodes (O1, Oz, O2, P3,
-Pz, P4, P7, P8) by Welch's method [@welch1967] and integrated over delta (1--4 Hz), theta
-(4--8 Hz), alpha (8--13 Hz), beta (13--30 Hz) and gamma (30--45 Hz). The individual alpha
-frequency (IAF) was the frequency of maximum power in the 7--13 Hz range [@klimesch1999],
-an argmax for which @corcoran2018 recommend a smoothed alternative, so the specparam IAF
-recovered in the aperiodic decomposition serves as the cross-check.
+Reaction times were trimmed to 50--5000 ms, and within-cell outliers beyond three
+standard deviations were removed. The ASRT index averages correct and incorrect responses
+alike.`r stroop_screen_sentence()` Section S1 gives the task order, each task's trial
+structure, the trimming cells and the minimum trial counts. At Session 5, every task
+reused the Session 1 materials, including the ASRT pattern sequence. *[To be
+confirmed by the authors.]*
 
+Resting-state EEG (rs-EEG) was recorded once, at Session 2, in separate eyes-closed and
+eyes-open recordings of about five minutes each. After preprocessing that included
+band-pass filtering at 0.1--30 Hz (Section S2), power spectral density was estimated over
+eight occipito-parietal electrodes by Welch's method [@welch1967] and integrated over
+delta (1--4 Hz), theta (4--8 Hz), alpha (8--13 Hz), beta (13--30 Hz) and gamma
+(30--45 Hz).
+
+The individual alpha frequency (IAF), suggested by @klimesch1999 as an anchor for each
+person's alpha and theta bands, was the frequency of maximum power in the 7--13 Hz range.
+Because @corcoran2018 recommend a smoothed alternative to this
+argmax, the specparam IAF recovered in the aperiodic decomposition serves as a cross-check.
 For a spectrum that only decays across the search range, the argmax falls at the 7 Hz
 lower bound, where it marks no peak. The argmax lies strictly inside the range for
-`r rseeg_peak("resolvable")` of the `r rseeg_peak("recorded")` eyes-closed recordings, and
-Section S2 sets out which recordings the aperiodic decomposition described below resolves.
+`r rseeg_peak("resolvable")` of the `r rseeg_peak("recorded")` eyes-closed recordings
+(Section S2).
 
-The gamma band (30--45 Hz) lies entirely above the 30 Hz corner of the offline low-pass,
-so `r gamma_att_clause()`. The power observed there is no more than the filter would pass of
-that background (Section S3), so the gamma predictor is not a valid index of gamma-band
-activity. It is retained only so that the predictor set is not altered after the fact, and
-we do not interpret it.
+Because the gamma band lies entirely above the 30 Hz corner of the offline
+low-pass, `r gamma_att_clause()`. The power observed there is no more than the filter would
+pass of that background (Section S3), which means that the gamma predictor is not a valid
+index of gamma-band activity. It is retained, without interpretation, only so that the
+predictor set is not altered after the fact.
 
-The eyes-closed values serve as the neural predictors, since the alpha rhythm is most
-reliably estimated with the eyes closed, and the recordings show the expected posterior
-alpha-blocking on eye opening. All continuous predictors were $z$-scored, so each
-coefficient is expressed per standard deviation of its predictor [@brauer2018;
-@schielzeth2010], the cognitive predictors over every participant with a Session 1 battery
-and the resting-state predictors over every eyes-closed recording. The observed durations
-of the home tasks and laboratory phases are given in the online supplementary material
-(Section S8).
+The eyes-closed values serve as the neural predictors, because the alpha rhythm is
+estimated most reliably with the eyes closed. The absolute band powers entered on their raw scale (µV²),
+with no logarithmic transform. Their distributions are strongly right-skewed (Figure S1),
+and a few participants lie far from the rest of the sample on these predictors. All
+continuous predictors were $z$-scored, which centres them, as @brauer2018 advise, and
+expresses each coefficient per standard deviation of its predictor [@schielzeth2010].
+Sections S1 and S2 give the standardisation samples.
 
 ## Learning outcome and model structure (Part A)
 
-The learning outcome is the longitudinal trajectory of grammaticality-judgement accuracy,
-modelled jointly at trial level. The two-stage alternative most aptitude studies take, a
-slope fitted per learner and then regressed on the predictors, treats a slope estimated
-from few noisy trials as if it were measured without error [@gelman2005; @humberg2024],
-and attenuates any standardised association in proportion to the slopes' unreliability
-[@hedge2018]. We therefore fit a single Bayesian multilevel Bernoulli model of trial-level
-accuracy. The learning *rate* is a by-participant random slope for session and the
-predictors enter as interactions with session [@barr2013], so that under partial pooling a
-learner whose slope is poorly determined contributes proportionately less to the predictor
-estimate [@gelmanhill2007]:
+We analyse the trajectory of grammaticality-judgement accuracy with a single Bayesian
+multilevel Bernoulli model of trial-level accuracy. Most aptitude studies instead regress a
+per-learner slope on the predictors, which treats a slope estimated from few noisy trials as
+if it were measured without error [@gelman2005; @humberg2024] and attenuates any
+standardised association, the more so the less reliable the slopes are [@hedge2018]. In our
+model, the learning *rate* is a by-participant random slope for session [@barr2013], and the
+predictors enter as interactions with session. Under partial pooling, the slope of a
+learner with few informative trials is shrunk towards the slope that the group-level model
+predicts [@gelmanhill2007, chs. 12--13]:
 $$
 \begin{aligned}
 \text{correct} \sim\; & \text{Session} \times \text{Property} \\
@@ -624,100 +621,110 @@ $$
 \end{aligned}
 $$
 
-The model carries no by-item term, so item variance is absorbed into the residual. The
-trials do share an item factor: in the companion paper's analyses each sentence frame
-recurs across sessions and participants under both grammaticality levels, and adding a
-crossed by-item term to its accuracy models `r p1_byitem_clause()` [@lesstransfer2026].
-Part A was not refitted with that term.
+The model carries no by-item term, and item variance is absorbed into the residual,
+although the trials share an item factor. In the companion paper's analyses, where each
+sentence frame recurs across sessions, participants and grammaticality levels, adding a
+crossed by-item term to the accuracy models `r p1_byitem_clause()` [@lesstransfer2026].
+The model also carries no term for mini-language, although gender-agreement accuracy was
+higher in the Mini-English group from Session 3 onwards (@fig-accuracy-trajectory). The
+by-participant intercepts and session slopes absorb that group difference, which widens
+the intervals of the predictor terms and can bias a predictor term only to the extent that
+the predictor differs between the groups. Part A was not refitted with either term.
 
-Session was coded as a continuous standardised variable so that the rate is a single
-slope. The four judgement sessions enter at equal steps, although Sessions 2 to 4 were
-one week apart and Session 6 was an unrehearsed retention test about four months after
-Session 4 (see the companion paper), so the slope is per session step, whatever the
-elapsed time between sessions. Session was standardised over the pooled trial frame
-before any listwise deletion, so one unit is close to one step and zero falls at the
-trial-weighted mean session, between Sessions 3 and 4. The gender-agreement model inherits
-that scaling. No nonlinear form was fitted, because averaging across learners can distort
-the apparent form of a learning curve [@heathcote2000]. The session term is therefore a
-linear approximation to the trajectories in @fig-accuracy-trajectory, where the
-gender-agreement trajectories in particular are not monotone. Grammatical
-property entered as a three-level factor under treatment coding with differential object
-marking, the first level alphabetically, as the reference, so the population-level
-session term is that property's slope and the two session-by-property terms are the
-other properties' departures from it. The predictor terms do not interact with property,
-so their estimates do not depend on this choice.
+Session entered as a continuous variable with the four judgement sessions at equal steps,
+which makes the rate a single slope, a change per session step regardless of the time
+elapsed. Sessions 2 to 4 were one week apart, and Session 6, an unrehearsed retention test,
+came about four months after Session 4 (see the companion paper). Session was standardised
+over the pooled trials before any listwise deletion, and the gender-agreement model uses the
+same scaling. One unit is close to one
+session step, and zero falls at the trial-weighted mean session, between Sessions 3 and 4.
+No nonlinear form was fitted, because averaging across learners can distort the apparent
+form of a learning curve [@heathcote2000]. The session term is a linear approximation to
+the trajectories in @fig-accuracy-trajectory, which are not monotone for gender agreement
+in particular.
 
-We report both the learning rate (the predictor-by-session
-interactions) and the attainment (the model-implied end-of-training accuracy), and assess
-the reliability of the by-participant rate and of the by-participant level of accuracy,
-the random intercept, before interpreting either as an individual difference
-[@hedge2018; @hedge2021]. Attainment is the population-level predicted accuracy at
-Session 6 for a learner at the mean of every predictor and at zero on both random
-effects, averaged with equal weight over the three properties in the pooled model. The
+Grammatical property entered as a three-level factor under treatment coding, with
+differential object marking as the reference. The population-level session term is that
+property's slope, and the two session-by-property
+terms are the other properties' departures from it. Because the predictor terms do not
+interact with property, their estimates do not depend on the choice of reference.
+
+We report each predictor's association with overall accuracy (its main effect, evaluated
+at the trial-weighted mean session because session is standardised) and with the learning
+rate (its interaction with session). We also report *attainment*, the population-level
+predicted accuracy at Session 6 for a learner at the mean of every predictor and at zero on
+both random effects, averaged with equal weight over the three properties in the pooled
+model. We assess the reliability of the by-participant rate and of the by-participant level
+of accuracy, the random intercept, before
+interpreting either as an individual difference [@hedge2018; @hedge2021]. The
 reliabilities are single-occasion, model-based separation reliabilities,
 $\mathrm{Var}(\hat{u}_i)/\tau^2$, the variance of the shrunken by-participant posterior
-means over the squared posterior mean of the between-participant standard deviation, and
-not test-retest reliabilities [@rouderhaaf2019].
-Because session is standardised, a predictor's main effect is its association with
-accuracy at the pooled-frame mean session. We label the main effects as overall accuracy
-and reserve *attainment* for the model-implied end-of-training quantity. Pooled
-accuracy is shaped by properties of differing difficulty entering cumulatively across
-sessions: gender agreement from Session 2, differential object marking from Session 3 and
-verb--object number agreement from Session 4 [see @lesstransfer2026, for the design].
-`r s4_gap_sentence()` Part A is therefore additionally fitted restricted to gender agreement, the property with
-full session coverage, so that the predictor pattern can be read on an outcome free of the
-cumulative design. The pooled model is the primary analysis and the gender-agreement
-model its companion.
+means over the squared posterior mean of the between-participant standard deviation.
+They are not test-retest reliabilities, which a hierarchical model estimates as the
+correlation of participants' true effects across two sessions [@rouderhaaf2019].
+
+Pooled accuracy is shaped by properties of differing difficulty entering cumulatively
+across sessions: gender agreement from Session 2, differential object marking from
+Session 3 and verb--object number agreement from Session 4 [see @lesstransfer2026, for
+the design].
+`r s4_gap_sentence()` The pooled model is the primary analysis. The gender-agreement
+model fits Part A to gender agreement alone, the property sampled at
+every judgement session, so that the predictor pattern can be read on an outcome free of
+the cumulative design.
 
 To separate sensitivity from response bias, both Part A models were also refitted in
 signal-detection form [@decarlo1998]. Each trial's grammaticality, coded $+0.5$ if
-grammatical and $-0.5$ if not, was crossed with every term.`r p2_sdt_re_sentence()` The
-refits' priors are given in the online supplementary material (Section S6). A predictor's
+grammatical and $-0.5$ if not, was crossed with every term.`r p2_sdt_re_sentence()` A predictor's
 term without grammaticality is then its association with sensitivity, on the scale of half
 the difference between the logits of the hit and false-alarm rates. Its interaction with
 grammaticality is its association with response bias, the sum of those logits, which is
 positive for a readiness to answer "grammatical".
 
-## Pre/post models of executive function (Part B)
+## Pre/post models of the cognitive indices (Part B)
 
-Part B fits a Gaussian pre/post
-model of each cognitive index (Session 1 versus Session 5) with a by-participant intercept and a
-$\pm0.5$ pre/post contrast. Because the study has no no-training control group, a pre/post change is confounded with the generic threats that attend any uncontrolled retest [@shadish2002]. We add a joint model across the three $z$-scored indices in which each acts as an internal control for the others. With digit span as the reference level, the
-session effect is its pre/post change and each measure-by-session term is how much less that
-measure changed. The model can therefore identify a change concentrated in one index and set it
-against the broad shift that practice, regression to the mean or expectancy would produce.
-The three indices are standardised within measure and enter on their recorded polarity,
-which is not aligned across them: higher digit span is better performance, higher Stroop
-interference worse. A generic improvement therefore moves the two in opposite signed
-directions, so the digit-span-versus-Stroop contrast confounds specificity with that
-opposition. A sign-aligned refit,
-in which the Stroop index is reversed before standardisation so that a positive change
-means improvement on all three indices, is reported alongside it. Because resting-state
-EEG was recorded only at baseline, no neural pre/post is estimated.
+Part B fits a Gaussian pre/post model of each cognitive index (Session 1 versus Session 5),
+with a by-participant intercept and a $\pm0.5$ pre/post contrast. Because the study has no
+no-training control group, a pre/post change is confounded with the generic threats to
+validity of any uncontrolled retest [@shadish2002]. As a partial control, we add a joint
+model of the three $z$-scored indices, in which a change concentrated in one index can be
+set against the shift common to all three that a general practice or expectancy effect
+would produce. With digit span as the reference level, the session effect is the
+digit-span pre/post change. Each measure-by-session term is that measure's change minus the
+digit-span change, and a negative term means the measure changed less.
+
+The three indices are standardised within measure and enter on their recorded polarity.
+Because a higher digit span means better performance and higher Stroop interference means
+worse performance, a generic improvement moves these two indices in opposite directions,
+which confounds specificity with polarity in their contrast. We also report a sign-aligned
+refit of the joint model, in which the Stroop index is reversed before standardisation so
+that a positive change means improvement on all three indices.
 
 ## Priors
 
-Priors are informative and standardised on the logit scale, established from the
-literature reviewed in the Introduction and following a selective, evidence-tiered scheme. The cited behavioural associations are *attainment* correlations, so each small informative prior is placed on a predictor's main effect and shrunk towards zero on its interaction with session. Working memory and statistical learning receive small
-positive priors [@linck2014; @kurokawa2026; @zhou2024; @misyak2012]. Inhibitory control
-receives a near-zero regularising prior, reflecting its weak-to-null evidence base
-[@huensch2024; @linckweiss2015; @chen2022], and the resting-state EEG predictors receive
-near-zero regularising priors. The band-power precedent [@prat2016; @prat2019] was
-obtained over a different scalp region and for a different outcome, learning rate, so no
-directional prior is encoded for the bands, and a null obtained under regularising priors
-at this sample size cannot count against that precedent. Variance components receive
-generous
-half--Student-$t(3,0,2.5)$ priors and correlations an $\mathrm{LKJ}(2)$ prior
-[@gelman2006; @lewandowski2009]. In a prior-sensitivity analysis, the Part A models were
-refitted under weakly informative priors, $\mathcal{N}(0, 1.5)$ on the intercept and on
-every population-level coefficient, with the variance and correlation priors unchanged
-(see Results). The Part B pre/post models use weakly informative priors throughout
-[@schad2021; @depaoli2017]. In brief, the Part A intercept has a $\mathcal{N}(1, 1)$
-prior on the logit scale, any population-level coefficient without a term-specific prior
-has $\mathcal{N}(0, 1)$ [@gelman2008], and the term-specific priors are small positive
-normals for working memory and statistical learning and near-zero normals for inhibitory
-control and every resting-state predictor. The full specification is given in the online
-supplementary material (Section S6).
+Priors are informative, standardised on the logit scale and derived from the literature
+reviewed in the Introduction under a selective, evidence-tiered scheme.
+Because the cited behavioural associations concern a level of attained proficiency and
+none concerns a rate of change, each small informative prior is placed on a predictor's
+main effect, and the prior on its interaction with session is shrunk towards zero.
+Working memory and statistical learning receive small
+positive priors [@linck2014; @kurokawa2026; @zhou2024; @jacksonmaie2023], and the
+statistical-learning prior also draws on a positive association with natural-language
+sentence comprehension [@misyak2012]. Inhibitory control
+receives a near-zero regularising prior because its evidence base is weak to null
+[@huensch2024; @linckweiss2015; @chen2022]. The resting-state EEG predictors also receive
+near-zero regularising priors. No directional prior is encoded for the bands, because the
+band-power precedent [@prat2016; @prat2019] was obtained over right-hemisphere sites and
+for a different outcome, learning rate. A null obtained under regularising priors at this
+sample size cannot count against that precedent.
+
+Variance components receive weakly informative half--Student-$t$ priors [@gelman2006] and
+correlations an $\mathrm{LKJ}$ prior [@lewandowski2009]. Population-level coefficients
+without a term-specific prior receive a zero-centred weakly informative prior
+[cf. @gelman2008]. In a prior-sensitivity analysis [@depaoli2017], the Part A models were
+refitted under weakly informative $\mathcal{N}(0, 1.5)$ priors on the intercept and every
+population-level coefficient, with the variance and correlation priors unchanged. The
+Part B pre/post models use weakly informative priors throughout [@schad2021]. Section S6
+gives the full specification.
 
 ```{r prior-spec-check}
 #| results: asis
@@ -787,90 +794,81 @@ if (!is.null(prior_spec_tbl) &&
 
 ## Sampler, diagnostics and inference
 
-Models were fitted with `brms` [@burkner2017; @burkner2018] as a front end to Stan
-[@carpenter2017], using the same sampler configuration as the companion paper
-[@lesstransfer2026]: four chains
-of 10,000 iterations each, the first 2,000 discarded as warm-up, giving 32,000 post-warm-up
-draws, with `adapt_delta` = 0.95 and `max_treedepth` = 12. Convergence was judged by
+Models were fitted in R `r prov("R")` [@rcoreteam] with `brms` `r prov("brms")`
+[@burkner2017; @burkner2018], which samples with Stan [@carpenter2017] through CmdStan
+`r prov("CmdStan")`. The sampler configuration was that of the companion paper
+[@lesstransfer2026], and model comparisons used `loo` `r prov("loo")`. Section S7 gives
+the sampler settings, the random seeds and the computing platform, and describes the
+posterior predictive checks, which are not part of the deposit. Convergence was judged by
 rank-normalised $\widehat{R} < 1.01$, bulk- and tail-ESS above 400 and zero divergent
-transitions [@vehtari2021]. Posterior predictive checks for the Part A models were
-carried out as each model was fitted and are available with the analysis code
-[@gabry2019]. Inference was by posterior
-medians, 95% credible intervals and
-the probability of direction ($p_d$) [@makowski2019; @kruschke2018], every credible
-interval being equal-tailed (2.5th to 97.5th percentiles of the draws). An ESS of 400
-guarantees trustworthy diagnostics without guaranteeing the stability of an interval
-limit [@kruschke2021; @vehtari2021]. As in the companion paper,
-we describe an effect as credible when its 95% credible interval excludes zero, and
-otherwise read the probability of direction as a continuous index of directional
-certainty, never as a dichotomous test. A blanket multiplicity correction across the
-predictors would inflate Type II error without an inferential gain, so none is applied
-[@rubin2021]. Binary accuracy is modelled with a Bernoulli (logit) likelihood
-throughout. Analyses were carried out in R
-`r prov("R")`
-[@rcoreteam] with `brms` `r prov("brms")`, CmdStan `r prov("CmdStan")` and `loo`
-`r prov("loo")`, the last for the Pareto-smoothed importance-sampling leave-one-out
-(PSIS-LOO) comparison. The analyses ran under the fixed seed `r prov("seed:LES_SEED", "*[seed pending a pipeline run]*")` in a
-reproducible `here()`-anchored compendium [@marwick2018], and the versions given are those
-of the fitting run (platform details in Section S7). The analysis and reporting code was
+transitions [@vehtari2021].
+Inference used posterior medians, equal-tailed 95% credible intervals [@kruschke2018] and
+the probability of direction ($p_d$) [@makowski2019]. An ESS of 400 is typically enough for
+reliable diagnostics but does not ensure stable interval limits [@kruschke2021;
+@vehtari2021]. We describe an effect as
+credible when its 95% credible interval excludes zero and otherwise
+read the probability of direction as a continuous index of directional certainty. No
+multiplicity correction is applied across the predictors, because each predictor is
+evaluated as its own hypothesis [@rubin2021].
+
+The analysis and reporting code was
 written with the assistance of Claude Code (version 2.1, Anthropic; Claude Opus and Claude
 Fable models; <https://claude.com/claude-code>), which drafted and revised scripts under the
-authors' direction between July and October 2026. The authors reviewed and ran
+authors' direction between July and December 2026. The authors reviewed and ran
 every script, and the deposited code reproduces the analyses without the tool.
 
 ## Aperiodic re-parameterisation
 
-Raw resting-state band power conflates oscillatory activity with the aperiodic $1/f$
-background, itself a substantive individual difference [@donoghue2020; @ouyang2020]. We
-therefore re-parameterised each participant's baseline spectrum with a specparam
-decomposition [@donoghue2020] into an aperiodic component (exponent and offset),
-$1/f$-adjusted theta, alpha and beta power and the specparam individual alpha frequency,
-the centre of the tallest fitted peak between 7 and 13 Hz inclusive. Part A was then
-refitted with these quantities in place of the raw bands. Our R implementation fits 2--40 Hz
-in fixed (knee-free) mode with a two-standard-deviation peak threshold, and Section S4 gives
-its other settings and the consequences of the 30 Hz low-pass for the fit [cf.
-@gerster2022]. Only tall peaks pass that threshold, so a theta peak was fitted in
+To separate oscillatory activity from the aperiodic $1/f$ background, itself a
+substantive individual difference [@donoghue2020; @ouyang2020], we re-parameterised each
+participant's baseline spectrum with a specparam decomposition into an aperiodic component
+(exponent and offset), $1/f$-adjusted theta, alpha and beta power and the specparam
+individual alpha frequency, the centre of the
+tallest fitted peak between 7 and 13 Hz inclusive. Part A was then refitted with these
+quantities in place of the raw bands, as a robustness check of the raw-band model.
+Section S4 gives the settings of our R implementation and the consequences of the 30 Hz
+low-pass for the fit [cf. @gerster2022]. Only tall peaks pass the implementation's peak
+threshold of two standard deviations. A theta peak was fitted in
 `r n_peak_band("theta_adj")`, a peak within the individual-alpha window in
 `r specparam_peak_n()` and a beta peak in `r n_peak_band("beta_adj")` of the
 `r specparam_rec_n()` eyes-closed recordings. A band with no fitted peak carries no
-evidence of periodic activity at that frequency, so its adjusted power is zero rather
-than missing [@donoghue2020]. The adjusted theta and beta predictors are therefore close
-to constant, and we do not interpret their coefficients. They remain in the model so that
-the comparison with the raw-band model below is like for like. This aperiodic variant is a
-robustness check of the raw-band model.
+evidence of periodic activity at that frequency [@donoghue2020], and its adjusted power is
+set to zero. The adjusted theta and beta predictors are close to constant and are not
+interpreted. They remain in the model to keep the comparison with the raw-band model like
+for like.
 
-The raw-band and aperiodic models are compared by leave-one-out cross-validation
-[@vehtari2017] and, because they differ only in participant-level predictors, which a
-held-out trial's own participant intercept already absorbs, by $K$-fold cross-validation
-with folds blocked on participants ($K$ = `r aper_kf("pooled", "k")`, the same folds for
-both models) [@roberts2017]. We report the difference in expected log predictive density
-(elpd) with a standard error clustered on participants, and read a difference as decisive
-only when it exceeds twice that standard error. Section S5 explains why the trial-level
-criterion cannot settle the comparison, describes the projection-predictive selection run
-on three of the Part A models [@piironen2017; @piironen2020], and explains why no ranking of
-the individual-difference predictors is reported.`r odiag_flag()`
+The raw-band and aperiodic models are compared by Pareto-smoothed importance-sampling
+leave-one-out (PSIS-LOO) cross-validation [@vehtari2017]. Because they differ only in
+participant-level predictors, which a held-out trial's own participant intercept already
+absorbs, they are also compared by $K$-fold cross-validation with folds blocked on
+participants ($K$ = `r aper_kf("pooled", "k")`) [@roberts2017].
+We report each difference in expected log predictive density (elpd) with its standard
+error, clustered on participants for the $K$-fold comparison, and read a difference as
+decisive only when it exceeds twice that standard error.
+Section S5 gives the full argument for blocking the folds, explains why no ranking of the
+individual-difference predictors is reported and describes the projection-predictive
+selection run on earlier fits of `r projpred_models_n()` of the Part A
+models [@piironen2017; @piironen2020].`r odiag_flag()`
 
 ## Transparency and preregistration
 
 The study design, materials and session protocol were preregistered before data
 collection (<https://osf.io/tjr54>), with no statistical analysis plan. The Bayesian
 multilevel models, the informative priors, the aperiodic re-parameterisation, the
-signal-detection refits and the projection-predictive selection described in Section S5
-were therefore specified after the data were collected and are exploratory
-[@nosek2018; @wagenmakers2012]. The preregistration
-motivated the Session-1 battery as an index of attention relevant to the selection of a
-source of transfer, and reframing the same three tasks as working-memory,
-inhibitory-control and statistical-learning measures departs from that rationale. Data
-collection was preregistered for two sites, Norway and Spain, and only the Norwegian
-cohort (first-language Norwegian, second-language English) is analysed here, so the
-findings generalise only to first-language-Norwegian learners. Finally, the preregistered
-protocol required participants to score above 80% on a post-training test in each grammar
-session before they could proceed. Finding this too strict after a few participants, we
-modified the procedure. A first score below 80% led to a repetition of pretraining,
-training and the test, after which participants proceeded whatever their score, having
-seen their percentage correct after each attempt. The criterion shapes which
-participant-sessions contribute learning data and is part of the attrition described
-above.
+signal-detection refits and the projection-predictive selection (Section S5) were
+specified after the data were collected and are exploratory [@nosek2018;
+@wagenmakers2012]. The preregistration motivated the Session-1 battery as an index of
+attention relevant to the selection of a source of transfer. Treating the same three tasks
+as working-memory, inhibitory-control and statistical-learning measures departs from that
+rationale. Data collection was preregistered for two sites, Norway and Spain. Only the
+Norwegian cohort is analysed here, which limits the findings to first-language-Norwegian
+learners. The preregistered protocol required participants to score above 80% on a
+post-training test in each grammar session before they could proceed. After a few
+participants, we judged this criterion too strict and modified the procedure. A first
+score below 80% led to a repetition of pretraining, training and the test, after which
+participants proceeded regardless of their score. They saw their percentage correct after
+each attempt. The criterion shapes which participant-sessions contribute learning data and
+is part of the attrition described under *Participants*.
 
 # Results
 
@@ -950,37 +948,29 @@ if (!is.null(conv_tbl)) {
 
 ## Descriptive overview
 
-Before the models, @fig-accuracy-trajectory plots the raw learning trajectory, the direct
-check on the linear-in-session assumption the models make, @fig-predictor-corr shows the
-baseline predictors' intercorrelations and @tbl-predictor-desc gives the same predictors
-numerically. The per-measure distributions (Figure S1) and the resting-state spectra
-behind the band-power and individual-alpha-frequency measures (Figure S2) are given in
-the online supplementary material (Section S8). The frames of these displays are wider
-than the `r fit_n(LES_P2_MODELS[["predictive"]])` participants of the fitted raw-band
-model and are stated in their notes.
+@fig-accuracy-trajectory plots the raw learning trajectory, the direct check on the
+models' linear-in-session assumption. @fig-predictor-corr and @tbl-predictor-desc describe
+the baseline predictors, and Section S8 shows their distributions, the resting-state
+spectra and each participant's gender-agreement accuracy against each predictor. Each display draws on a wider sample than the
+`r fit_n(LES_P2_MODELS[["predictive"]])` participants of the fitted raw-band model, and its
+note states that sample.
 
-One feature of the learning trajectory bears on how *rate* and *attainment* should be read,
-since both terms would otherwise suggest improvement. Mean accuracy is highest
-at each property's first session and lower at its last, in every property and both
-mini-languages. The session term is credibly negative in both models. In the pooled
-model the slope for the reference property, differential object marking, is
-`r report_effect(LES_P2_MODELS[["predictive"]], "z_session_time")`, and the
-gender-agreement and verb--object number-agreement slopes differ from it by
-`r report_effect(LES_P2_MODELS[["predictive"]], "z_session_time:grammatical_propertygender_agreement")`
-and
-`r report_effect(LES_P2_MODELS[["predictive"]], "z_session_time:grammatical_propertyverb_object_number_agreement")`.
-Within gender agreement fitted alone the slope is
+Mean accuracy was highest at each property's first session and lower at its last, in both
+mini-languages, and the session term was credibly negative in both models. In the pooled
+model, the slope for the reference property, differential object marking, was
+`r report_effect(LES_P2_MODELS[["predictive"]], "z_session_time")` (Section S10 gives the
+other properties' departures from it). In the gender-agreement model, the slope was
 `r report_effect(LES_P2_MODELS[["predictive_gender"]], "z_session_time")`. The pooled
 decline partly reflects the cumulative design, in which later sessions sample harder
-material (see *Learning outcome and model structure*). Within gender agreement, which is
-sampled throughout, it is an unexplained feature of these data. Throughout, *rate* is the
-slope of this trajectory and *attainment* its model-implied end point, whichever way the
-trajectory runs.
+material (see *Learning outcome and model structure*). The decline within gender
+agreement, which was sampled throughout, is an unexplained feature of these data. The
+rate, the slope of this trajectory, is therefore not a direct measure of how quickly the
+grammar was first acquired.
 
 ```{r}
 #| label: fig-accuracy-trajectory
 #| fig-cap: "Observed Grammaticality-Judgement Accuracy Across Sessions, by Grammatical Property and Mini-Language"
-#| apa-note: "Grey lines are individual participants' proportions correct. Points are the means of those participant proportions in each mini-language group, and vertical lines are 95% normal-approximation confidence intervals (±1.96 standard errors of the participant means), so the sampling unit is the participant and not the trial. The horizontal line marks chance (.50). Each property is plotted from the session at which it entered the design. This is the raw trajectory the joint model summarises, and the direct check on the linear-in-session assumption: sessions are equally spaced, as they enter the model. No judgements were collected at Session 5. Session 6 followed Session 4 after an unrehearsed retention interval of about four months, whereas Sessions 2 to 4 were one week apart, so the axis is not proportional to elapsed time."
+#| apa-note: !expr paste0("Grey lines are individual participants' proportions correct. Points are the means of those proportions in each mini-language group, and vertical lines are 95% normal-approximation confidence intervals (±1.96 standard errors of the participant means). The horizontal line marks chance (.50). Each property is plotted from the session at which it entered the design. Sessions are equally spaced, as they enter the model. No judgements were collected at Session 5. Because Session 6 followed Session 4 after an unrehearsed retention interval of about four months, whereas Sessions 2 to 4 were one week apart, the axis is not proportional to elapsed time. The trajectories are those of the ", flow_n("usable_accuracy"), " participants with usable judgement data (", flow_n("usable_accuracy", "n_mini_english"), " Mini-English, ", flow_n("usable_accuracy", "n_mini_norwegian"), " Mini-Norwegian), a wider sample than that of any Part A model.")
 #| fig-width: 6.5
 #| fig-height: !expr if (!is.null(acc_traj_tbl)) 3.6 else 1
 if (!is.null(acc_traj_tbl)) {
@@ -1024,7 +1014,7 @@ if (!is.null(acc_traj_tbl)) {
 ```{r}
 #| label: fig-predictor-corr
 #| fig-cap: "Pearson Correlations Among the Baseline Predictors"
-#| apa-note: "Correlations are computed on the z-scored predictors, over the participants who have both a baseline cognitive battery and an eyes-closed resting-state spectrum, pairwise-complete, so the *n* behind each cell varies slightly. Only the lower triangle is shown, the redundant mirror and the unit diagonal being omitted. Each cell prints its *r*, and its colour runs from blue (negative) through white to red (positive). The rule separates the three cognitive indices from the six resting-state measures, so the lower-left block holds the correlations between the two domains. Stroop = Stroop interference, for which higher scores mean poorer inhibition; ASRT = alternating serial reaction time (learning score); Delta to Gamma = absolute band powers; IAF = individual alpha frequency. The resting-state band powers are expected to be positively intercorrelated through the shared aperiodic 1/f background, which motivates the aperiodic re-parameterisation (see Method)."
+#| apa-note: "Correlations use pairwise-complete data from the participants who have both a baseline cognitive battery and an eyes-closed resting-state spectrum, and the *n* behind each cell varies slightly. Only the lower triangle is shown, without the unit diagonal. Each cell gives its *r* and is coloured from blue (negative) through white to red (positive). The rule separates the three cognitive indices from the six resting-state measures, and the lower-left block holds the correlations between the two domains. Stroop = Stroop interference, for which higher scores mean poorer inhibition; ASRT = alternating serial reaction time (learning score); Delta to Gamma = absolute band powers; IAF = individual alpha frequency. The resting-state band powers are expected to correlate positively through their shared aperiodic 1/f background, which motivates the aperiodic re-parameterisation (see Method)."
 #| fig-width: 5.5
 #| fig-height: 5.2
 if (!is.null(predictor_corr)) {
@@ -1096,8 +1086,8 @@ if (!is.null(predictor_corr)) {
 #| label: tbl-predictor-desc
 #| tbl-cap: "Descriptive Statistics for the Baseline Predictors"
 #| apa-note:
-#|   - "The sample comprises the participants with both a baseline cognitive battery and an eyes-closed resting-state recording, a wider frame than the sample of any Part A model, and *n* varies by predictor. The cognitive indices were measured at Session 1 and resting-state EEG at Session 2, over eight occipito-parietal electrodes. Band power is spectral density integrated over the band, hence µV² without a per-hertz denominator. ASRT = alternating serial reaction time; EEG = electroencephalography; *Mdn* = median; Min and Max = minimum and maximum."
-#|   - "^a^ Difference score: incongruent minus congruent mean reaction time (Stroop; higher values indicate poorer inhibition) and low- minus high-probability triplet mean reaction time (ASRT; higher values indicate stronger learning). ^b^ Not interpreted: the band lies above the 30 Hz low-pass corner (see Method). ^c^ The minimum is the 7 Hz lower bound of the search range, not necessarily a measured peak (see Method)."
+#|   - "The sample comprises the participants with both a baseline cognitive battery and an eyes-closed resting-state recording, a wider sample than that of any Part A model, and *n* varies by predictor. The cognitive indices were measured at Session 1 and resting-state EEG at Session 2, over eight occipito-parietal electrodes. Band power is spectral density integrated over the band, hence µV² without a per-hertz denominator. ASRT = alternating serial reaction time; EEG = electroencephalography; *Mdn* = median; Min and Max = minimum and maximum."
+#|   - "^a^ Difference score: incongruent minus congruent mean reaction time (Stroop; higher values indicate poorer inhibition) and low- minus high-probability triplet mean reaction time (ASRT; higher values indicate stronger learning). ^b^ Not interpreted, because the band lies above the 30 Hz low-pass corner (see Method). ^c^ The minimum is the 7 Hz lower bound of the search range, not necessarily a measured peak (see Method)."
 #| apa-longtable: true
 # The note ties "30 Hz" and "7 Hz" with a no-break space (U+00A0), so that no line of it
 # ends on a bare number; a list-form note cannot carry the Markdown escape for one.
@@ -1146,52 +1136,51 @@ if (!is.null(predictor_desc) && requireNamespace("knitr", quietly = TRUE)) {
 
 ## Part A: Predictors of the learning trajectory
 
-Each predictor enters twice: as a main effect, indexing the overall level of accuracy, and
-in interaction with session, indexing the learning *rate*. Because session is standardised,
-the main effect is the association at the pooled-frame mean session (see Method). Working
-memory was
-the clearest predictor. Higher baseline digit span went with higher overall accuracy,
-credibly so for the fully sampled gender-agreement property
-(`r report_effect(LES_P2_MODELS[["predictive_gender"]], "z_digit_span")`) and positively,
-though with an interval that narrowly included zero, in the pooled model
-(`r report_effect(LES_P2_MODELS[["predictive"]], "z_digit_span")`).`r p2_wm_guard()`
-Inhibitory control
-(`r report_effect(LES_P2_MODELS[["predictive"]], "z_stroop")`) and statistical learning
-(`r report_effect(LES_P2_MODELS[["predictive"]], "z_asrt")`) were not credibly related to
-accuracy, in line with their weak-to-null evidence base.`r partA_sens_pointer()`
+Working memory was the clearest predictor. Higher baseline digit span went with higher
+overall accuracy. The association was credible for gender agreement
+(`r report_effect(LES_P2_MODELS[["predictive_gender"]], "z_digit_span")`). In the pooled
+model, it was positive, with an interval that narrowly included zero
+(`r report_effect(LES_P2_MODELS[["predictive"]], "z_digit_span")`).`r p2_wm_guard()` On
+the probability scale, at the posterior medians and for a learner at the average session
+with the other predictors at their means, one standard deviation of digit span, about
+`r p2_wm_prob("sd")` items correct, corresponded to a rise in predicted gender-agreement
+accuracy from `r p2_wm_prob("p0")` to `r p2_wm_prob("p1")`, about
+`r p2_wm_prob("diff")` percentage points. Accuracy was not credibly related to inhibitory
+control (`r report_effect(LES_P2_MODELS[["predictive"]], "z_stroop")`) or to statistical
+learning (`r report_effect(LES_P2_MODELS[["predictive"]], "z_asrt")`).`r partA_sens_pointer()`
 
-Of the baseline resting-state measures, the band powers yielded no credible coefficient
-(@fig-predictor-forest), but that null must be read against how strongly they are
-intercorrelated. Entering the bands simultaneously means each coefficient is the unique
-contribution of that band with the others held constant, and the four low-frequency bands
-share a great deal of variance (@fig-predictor-corr). Their variance inflation factors,
-computed over the `r vif_n()` participants with complete predictor data in the
-descriptive frame, are
-`r vif_range(c("delta","theta","alpha","beta"))`, which widens their posterior intervals by
+No baseline resting-state band power had a credible coefficient (@fig-predictor-forest),
+but each coefficient is the unique contribution of one band with the others held constant,
+and the four low-frequency bands share much of their variance (@fig-predictor-corr). Their
+variance inflation factors, computed over the `r vif_n()` participants with complete
+predictor data in the descriptive frame, are
+`r vif_range(c("delta","theta","alpha","beta"))`, which widen their posterior intervals by
 roughly `r vif_widen(c("delta","theta","alpha","beta"))` relative to an orthogonal
-predictor. Their null coefficients are therefore weakly identified and uninformative
-about whether those rhythms relate to learning. Two of the neural predictors escape this:
-gamma
-(VIF `r vif_of("gamma")`) and the individual alpha frequency (VIF `r vif_of("iaf")`) are
-nearly uncorrelated with the rest, so their estimates stand on their own. The one
-suggestive signal was the individual alpha frequency, whose association with
-gender-agreement accuracy was
-`r report_effect(LES_P2_MODELS[["predictive_gender"]], "z_iaf")`.`r p2_iaf_top_guard()` Two
-eyes-closed recordings place the individual alpha frequency at the 7 Hz lower bound with no
-fitted peak (Section S2). `r iafres_sentence()` The cross-check the
-Method promised points the same way without settling it. In the aperiodic
-re-parameterisation of the same stratum, fitted to a smaller sample, the
-specparam-estimated individual alpha frequency was
-`r report_effect(LES_P2_MODELS[["predictive_aperiodic_gender"]], "z_specparam_iaf")`. The
+predictor. Their null coefficients are weakly identified and uninformative about whether
+these rhythms relate to learning. Gamma power (VIF `r vif_of("gamma")`) and the individual
+alpha frequency (VIF `r vif_of("iaf")`) are nearly uncorrelated with the other predictors.
+
+The strongest resting-state main effect was that of the individual alpha frequency on
+gender-agreement accuracy,
+`r report_effect(LES_P2_MODELS[["predictive_gender"]], "z_iaf")`.`r p2_iaf_top_guard()` It
+was near zero in the pooled model
+(`r report_effect(LES_P2_MODELS[["predictive"]], "z_iaf")`) and weaker without the
+`r iaf_unresolved_n()` recordings at the 7 Hz lower bound with no fitted peak (Section S2).
+`r iafres_sentence()` In the aperiodic re-parameterisation of the gender-agreement model,
+fitted to a smaller sample, the individual alpha frequency estimated by specparam agreed in
+direction without settling the question
+(`r report_effect(LES_P2_MODELS[["predictive_aperiodic_gender"]], "z_specparam_iaf")`). The
 aperiodic exponent, the quantity the decomposition adds, was
 `r report_effect(LES_P2_MODELS[["predictive_aperiodic_gender"]], "z_aperiodic_exponent")`.
 No adjusted band power was credibly associated with accuracy in either aperiodic model.
-The adjusted alpha power, the one adjusted band with a fitted peak in most
+The adjusted alpha power, the only adjusted band with a fitted peak in most
 recordings, was
 `r report_effect(LES_P2_MODELS[["predictive_aperiodic_gender"]], "z_alpha_adj")` for gender
 agreement and `r report_effect(LES_P2_MODELS[["predictive_aperiodic"]], "z_alpha_adj")`
-pooled.`r p2_null_guard(c("predictive_aperiodic", "predictive_aperiodic_gender"), c("z_theta_adj", "z_alpha_adj", "z_beta_adj", "z_session_time:z_theta_adj", "z_session_time:z_alpha_adj", "z_session_time:z_beta_adj"))``r p2_alpha_peak_guard()` The learning-*rate*
-interactions were uniformly weak (for working memory,
+pooled.`r p2_null_guard(c("predictive_aperiodic", "predictive_aperiodic_gender"), c("z_theta_adj", "z_alpha_adj", "z_beta_adj", "z_session_time:z_theta_adj", "z_session_time:z_alpha_adj", "z_session_time:z_beta_adj"))``r p2_alpha_peak_guard()`
+
+The predictor-by-session interactions, which index the learning *rate*, were uniformly
+weak (for working memory,
 `r report_effect(LES_P2_MODELS[["predictive"]], "z_session_time:z_digit_span")`),
 consistent with priors that placed their small informative mass on the main effects and
 shrank the rate terms towards zero. The interactions nearest credibility were the
@@ -1199,29 +1188,23 @@ gender-agreement model's delta-by-session term
 (`r report_effect(LES_P2_MODELS[["predictive_gender"]], "z_session_time:z_delta")`) and its
 aperiodic refit's adjusted-alpha-by-session term
 (`r report_effect(LES_P2_MODELS[["predictive_aperiodic_gender"]], "z_session_time:z_alpha_adj")`).`r p2_rate_top_guard()`
-Neither is interpreted, for the reason given below.
+Neither is interpreted, because the by-participant learning rate in the gender-agreement
+model was the least reliably estimated quantity in @tbl-reliability.
 
-Compared with weakly informative priors, the regularising priors on the resting-state
-bands tightened their intervals (across all coefficients, the weakly informative intervals
-were about `r prior_ci_widening()` wider at the median).`r sens_tighten_guard()` No resting-state
-predictor was credible under either prior.`r sens_rs_guard()` The gender-agreement estimate
-of the individual alpha frequency was
-`r sens_cmp(LES_P2_MODELS[["predictive_gender"]], "z_iaf")` under the weakly informative
-prior (`r sens_effect(LES_P2_MODELS[["predictive_gender"]], "z_iaf", "weak")`, against the
-regularised estimate reported above), and the weakly informative interval
+In the prior-sensitivity analysis (Section S10), no resting-state predictor was credible
+under either prior.`r sens_rs_guard()` Under the weakly informative
+prior, the gender-agreement estimate of the working-memory main effect was
+`r sens_cmp(LES_P2_MODELS[["predictive_gender"]], "z_digit_span")`, and its interval
+`r sens_zero(LES_P2_MODELS[["predictive_gender"]], "z_digit_span", shift = TRUE)`. The
+gender-agreement estimate of the individual alpha frequency was
+`r sens_cmp(LES_P2_MODELS[["predictive_gender"]], "z_iaf")`, and its interval
 `r sens_zero(LES_P2_MODELS[["predictive_gender"]], "z_iaf", shift = TRUE)`. The regularised
 estimate is treated as primary, and we read the association as suggestive. The
-working-memory main effect was
-`r sens_cmp(LES_P2_MODELS[["predictive_gender"]], "z_digit_span")` under the weakly
-informative prior in the gender-agreement model, where its interval
-`r sens_zero(LES_P2_MODELS[["predictive_gender"]], "z_digit_span", shift = TRUE)`
-(`r sens_effect(LES_P2_MODELS[["predictive_gender"]], "z_digit_span", "weak")`), and
-`r sens_cmp(LES_P2_MODELS[["predictive"]], "z_digit_span")` in the pooled model, where its
-interval `r sens_zero(LES_P2_MODELS[["predictive"]], "z_digit_span", shift = TRUE)`
-(`r sens_effect(LES_P2_MODELS[["predictive"]], "z_digit_span", "weak")`). The
-predictor-by-session interactions remained non-credible under weakly informative priors
-(largest `r sens_max_rate_pd()`), so the level-not-rate asymmetry does not depend on the
-prior specification.`r sens_asym_guard()`
+predictor-by-session interactions remained non-credible under the weakly informative
+priors, although their estimates lay further from zero and the largest reached
+`r sens_max_rate_pd()`. The pattern of a credible association with the level of accuracy
+and none with its rate held under both priors, but under the weakly informative priors the
+margin between the two kinds of term was narrow.`r sens_asym_guard()`
 
 Accuracy combines sensitivity to grammaticality with response bias. `r p2_sdt_sentence()`
 
@@ -1251,11 +1234,11 @@ if (!is.null(aper_loo_tbl)) {
     "the differences are not read as evidence about those predictors"
   }
   cat(sprintf(paste0(
-    "The raw-band and aperiodic parameterisations were compared by PSIS-LOO. Because the ",
+    "The raw-band and aperiodic parameterisations were compared by PSIS-LOO [@vehtari2017]. Because the ",
     "specparam re-parameterisation is defined for %s of the %s participants, the raw-band ",
     "model was refitted on that common subsample so that the two are compared on identical ",
     "observations. The aperiodic-minus-raw difference in elpd was $%s$ (*SE* = %s) in the ",
-    "pooled stratum and $%s$ (*SE* = %s) for gender agreement, %s [@vehtari2017]. As noted in ",
+    "pooled stratum and $%s$ (*SE* = %s) for gender agreement, %s. As noted in ",
     "the Method, this leave-one-trial-out criterion is insensitive to participant-level ",
     "predictors, so %s.%s"),
     fit_n(LES_P2_MODELS[["predictive_aperiodic"]]), fit_n(LES_P2_MODELS[["predictive"]]),
@@ -1294,10 +1277,8 @@ if (results_ready && !is.null(attainment_tbl) && !is.null(reliability_tbl)) {
 
 @tbl-reliability gives these outcome reliabilities in full, and
 @tbl-predictor-reliability the internal consistency of the three baseline cognitive
-indices. Both matter, because the association between a predictor and an outcome is
-bounded by the reliability of each. Two of the three cognitive indices are moreover
-difference scores, a form whose reliability is typically lower than that of its
-components [@draheim2019; @hedge2018].
+indices. Two of these indices are reaction-time difference scores, a kind of measure that
+often has low reliability [@draheim2019; @hedge2018].
 
 ```{=latex}
 \Needspace{12\baselineskip}
@@ -1332,7 +1313,7 @@ if (!is.null(reliability_tbl) && requireNamespace("knitr", quietly = TRUE)) {
 ```{r}
 #| label: fig-predictor-forest
 #| fig-cap: "Part A Predictor Effects on Overall Accuracy and Learning Rate"
-#| apa-note: "Points are posterior medians and horizontal lines 95% equal-tailed credible intervals for each baseline predictor's association with overall accuracy (left column: the main effect, the association at the average session) and with learning rate (right column: the predictor-by-session interaction), in the pooled model (black circles) and the gender-agreement model (grey triangles). Filled symbols mark intervals that exclude zero, whose direction is well determined. Open symbols mark intervals that include zero. The vertical grey line marks zero. Estimates are on the logit scale: main effects are the change in log-odds of a correct response per SD of the predictor, interaction terms the change in the per-session slope per SD. The two columns share a common x axis so the families are directly comparable, and the rate-interaction terms carry deliberately tighter priors than the main effects. The upper block holds the three cognitive predictors, the task that measured each given in parentheses (for the Stroop-based inhibitory-control predictor, higher scores mean poorer inhibition), and the lower block the resting-state measures. The gamma-band predictor lies above the 30 Hz low-pass and is not interpreted (see Method). ASRT = alternating serial reaction time; IAF = individual alpha frequency."
+#| apa-note: "Points are posterior medians and horizontal lines 95% equal-tailed credible intervals for each baseline predictor's association with overall accuracy (left column: the main effect, the association at the mean session) and with learning rate (right column: the predictor-by-session interaction), in the pooled model (black circles) and the gender-agreement model (grey triangles). Filled symbols mark intervals that exclude zero, whose direction is well determined. Open symbols mark intervals that include zero. The vertical grey line marks zero. Estimates are on the logit scale. Main effects are the change in log-odds of a correct response per SD of the predictor, and interaction terms the change in the per-session slope per SD. The two columns share a common x axis so the families are directly comparable, and the rate-interaction terms carry deliberately tighter priors than the main effects. The upper block holds the three cognitive predictors, the task that measured each given in parentheses (for the Stroop-based inhibitory-control predictor, higher scores mean poorer inhibition), and the lower block the resting-state measures. The gamma-band predictor lies above the 30 Hz low-pass and is not interpreted (see Method). ASRT = alternating serial reaction time; IAF = individual alpha frequency."
 #| fig-width: 6.5
 #| fig-height: 5
 if (results_ready) {
@@ -1391,48 +1372,50 @@ if (results_ready) {
 }
 ```
 
-## Part B: Change in executive function over training
+## Part B: Change in the cognitive measures over training
 
-Comparing the first and fifth sessions, working-memory span increased over training,
+Working-memory span increased between the first and fifth sessions,
 `r report_effect(.prepost_id("digit_span"), "session_prepost")`. The Stroop
 interference effect
 (`r report_effect(.prepost_id("stroop_interference"), "session_prepost")`) and the
 statistical-learning effect
 (`r report_effect(.prepost_id("asrt_learning"), "session_prepost")`) showed no
-credible change. In the joint model that lets each index control the others, the pattern
-pointed the same way. The joint-model digit-span change was
-`r report_effect(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost")`, an interval that,
-unlike the single-index model's, includes zero. The estimate is less precise in the
+credible change. In the joint model, the digit-span change was in the same direction,
+`r report_effect(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost")`, but its interval,
+unlike that of the single-index model, includes zero. The estimate is less precise in the
 joint specification, which shares one residual standard deviation across the three
-measures and adds a by-participant change slope. Relative to that change, the
+measures, adds a by-participant change slope and gives each participant a single
+intercept for all three. As a result, a participant's stable standing on one index is not
+separated from the residual. Relative to the digit-span change, the
 pre/post shift was smaller for the Stroop interference effect
 (`r report_effect(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost:measurestroop_interference")`)
 and for the statistical-learning effect
 (`r report_effect(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost:measureasrt_learning")`).
-These specificity contrasts have credible intervals that include zero (probabilities of
+Because the credible intervals of both specificity contrasts include zero (probabilities of
 direction `r pd_of(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost:measurestroop_interference")`
-and `r pd_of(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost:measureasrt_learning")`), so
-the evidence that the gain is working-memory-specific is suggestive without being decisive.
-@fig-prepost shows these effects.
+and `r pd_of(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost:measureasrt_learning")`), the
+evidence that the gain is specific to working memory is suggestive but not decisive
+(@fig-prepost).
 
-Two features of the comparison qualify it further. First, the digit-span-versus-Stroop
-contrast can be inflated by the polarity opposition described in the Method, since a generic
-improvement pushes digit span up and Stroop interference down.
-`r signaligned_sentence()` Second, the Stroop index has low internal consistency here (see
-*Limitations and future directions*), which weakens it as a control. In task units, the
+Because a generic improvement raises digit span and lowers Stroop interference, the
+polarity opposition (see Method) can inflate the contrast between the two.
+`r signaligned_sentence()` The Stroop index also has low internal consistency here (see
+*Limitations and future directions*), which weakens it as a control.
+
+In task units, the
 mean digit span was `r cog_mean("digit_span", 1)` items correct at Session 1 and
 `r cog_mean("digit_span", 5)` at Session 5, against `r cog_mean("stroop_interference", 1)`
 and `r cog_mean("stroop_interference", 5)` ms of Stroop interference and
 `r cog_mean("asrt_learning", 1)` and `r cog_mean("asrt_learning", 5)` ms of ASRT learning.
 These means are taken over everyone tested at each session
-(`r cog_n("digit_span", 1)` and `r cog_n("digit_span", 5)` participants for digit span), so
-they describe overlapping samples and are not paired differences, whereas the posterior
-estimates above compare each participant with their own baseline.
+(`r cog_n("digit_span", 1)` and `r cog_n("digit_span", 5)` participants for digit span). They describe overlapping samples and are not paired
+differences, whereas the single-index estimates above compare each participant with their
+own baseline on that index.
 
 ```{r}
 #| label: fig-prepost
-#| fig-cap: "Change in the Executive-Function Indices From Session 1 to Session 5"
-#| apa-note: "Points are posterior medians and horizontal lines 95% equal-tailed credible intervals, in standard-deviation units of each index (the indices are standardised within measure). The vertical grey line marks zero. The upper panel gives each index's change from Session 1 to Session 5 in its own single-index model. The lower panel gives the joint model's digit-span change (digit span being the reference level) and, for Stroop interference and ASRT learning, the difference between that index's change and the digit-span change. Higher digit-span and ASRT scores indicate better performance and higher Stroop interference poorer inhibition, so a negative Stroop change is an improvement, and the Stroop contrast confounds specificity with this polarity opposition (see Method). Filled points mark effects whose 95% credible interval excludes zero. Open points mark effects whose interval includes zero. ASRT = alternating serial reaction time."
+#| fig-cap: "Change in the Cognitive Indices From Session 1 to Session 5"
+#| apa-note: "Points are posterior medians and horizontal lines 95% equal-tailed credible intervals, in standard-deviation units of each index (the indices are standardised within measure). The vertical grey line marks zero. The upper panel gives each index's change from Session 1 to Session 5 in its own single-index model. The lower panel gives the joint model's digit-span change (digit span is the reference level) and, for Stroop interference and ASRT learning, the difference between that index's change and the digit-span change. Higher digit-span and ASRT scores indicate better performance, and higher Stroop interference indicates poorer inhibition. A negative Stroop change is an improvement, and the Stroop contrast confounds specificity with this polarity opposition (see Method). Filled points mark effects whose 95% credible interval excludes zero. Open points mark effects whose interval includes zero. ASRT = alternating serial reaction time."
 #| fig-width: 6.5
 #| fig-height: 3.3
 if (results_ready) {
@@ -1487,245 +1470,261 @@ if (results_ready) {
 
 # Discussion
 
-This study asked two questions: whether baseline cognitive and neural measures predict
-how well adults learn a new grammar (Part A), and whether executive function changes over
-the training period (Part B). The answer to the first is selective. Working memory was
-associated with learners' overall level of accuracy, while inhibitory control,
-statistical learning and the resting-state measures showed no credible association with
-accuracy, and no predictor was detectably associated with accuracy's rate of
-change.`r p2_null_guard()` The answer to the second falls on the same capacity,
-since working-memory span was the one index that rose over training.
+In Part A, working memory was associated with learners' overall accuracy, whereas
+inhibitory control, statistical learning and the resting-state measures showed no credible
+association with accuracy. No predictor was detectably associated with the learning
+rate.`r p2_null_guard()` In Part B, working-memory span was the only cognitive index that
+rose over training.
 
 ## Predictors of overall accuracy and learning rate
 
-Working memory was the clearest cognitive predictor of overall accuracy. In the
-gender-agreement model, the one property sampled at every judgement session, the
-association was credible, and in the primary pooled model its interval narrowly included
-zero.`r p2_wm_guard()` This fits
-the literature placing working memory as the best-evidenced domain-general cognitive
-correlate of second-language outcomes [@linck2014]. In the signal-detection refits, the
-association lay in how well learners discriminated grammatical from ungrammatical
-sentences, with no credible association with their readiness to accept them (see
-Results).`r p2_sdt_disc_guard()` Inhibitory control and statistical
+Working memory was the clearest cognitive predictor of overall accuracy. Its association
+was credible in the gender-agreement model, and its interval narrowly included zero in the
+primary pooled model.`r p2_wm_guard()` In the signal-detection refits, working memory was
+associated with sensitivity to grammaticality, whereas its association with response bias
+was not credible.`r p2_sdt_disc_guard()` Inhibitory control and statistical
 learning, whose evidence base is weak or contested [@huensch2024; @linckweiss2015;
-@chen2022; @zhou2024], showed no credible association with
-accuracy.`r p2_null_guard(terms = c("z_stroop", "z_asrt"))` Digit span taps storage,
-whereas the executive or complex span carries most of the working-memory--language
-association [@linck2014], and
-it is the weaker of the phonological short-term memory tasks for vocabulary outcomes
-[@kurokawa2026], so whether a complex-span measure would have shown a larger association
-here is untested.
+@chen2022; @zhou2024; @jacksonmaie2023], showed no credible association with
+accuracy.`r p2_null_guard(terms = c("z_stroop", "z_asrt"))`
 
-The baseline resting-state measures yielded no credible predictor, and for the four
-low-frequency bands, which enter the model simultaneously and share most of their
-variance, the joint model had little precision with which to resolve one (see Results).
-Only the individual alpha
-frequency hinted at a positive association with overall accuracy, in the direction the
-cross-sectional literature would suggest (see Introduction), and only in the
-gender-agreement model. `r sens_relax_sentence(LES_P2_MODELS[["predictive_gender"]], "z_iaf")`
-The association stands as a lead for confirmatory work, and one to be held lightly, the
-more so as a larger test of that literature found the frequency unrelated to working memory
-and general ability [@ociepka2022]. In a small number of recordings, the frequency is also a
-boundary value with no resolved peak behind it (Section S2). The
-null for the band powers contrasts with reports that resting beta and low-gamma power
-predict L2 learning *rate* [@prat2016; @prat2019]. None of the band-by-session interactions
-was credible, but under weakly informative priors their intervals do not exclude effects of
-the published size, and the divergence may reflect our posterior reduction (theirs was
-right-temporoparietal), our regularising priors or our lower precision. The low-gamma half
-of that precedent is untested here, the gamma predictor not being a valid measure.
+The working-memory result fits meta-analytic evidence of a positive association between
+working memory and second-language outcomes, larger for executive and complex-span
+measures than for storage measures [@linck2014]. Our digit-span index combines forward
+recall, a storage measure, with backward recall, which adds a reordering demand, and is not
+a complex-span task. Digit span is also the weaker of the phonological short-term memory
+tasks for vocabulary outcomes [@kurokawa2026], and whether a complex-span measure would
+show a larger association here is untested.
 
-The aperiodic
-re-parameterisation sharpens the neural null. Had the flat band coefficients merely
-reflected the conflation of oscillatory power with the $1/f$ background [@donoghue2020],
-separating the two components should have revealed an association, and it did
-not.`r p2_null_guard(c("predictive_aperiodic", "predictive_aperiodic_gender"), c("z_theta_adj", "z_alpha_adj", "z_beta_adj", "z_session_time:z_theta_adj", "z_session_time:z_alpha_adj", "z_session_time:z_beta_adj"))`
-The test bears on the adjusted alpha power, the one adjusted band with a fitted peak in
+Of the resting-state measures, only the individual alpha frequency hinted at a positive
+association with overall accuracy, in the direction the cross-sectional literature would
+suggest, and only in the gender-agreement model. `r sens_relax_sentence(LES_P2_MODELS[["predictive_gender"]], "z_iaf")`
+The association of the individual alpha frequency with accuracy was near zero in the
+pooled model and weaker once the `r iaf_unresolved_n()` recordings at the 7 Hz lower bound
+were excluded. An estimate of this size is also unremarkable among the twelve resting-state
+main effects of the two raw-band models. These data neither support the cross-sectional literature nor
+count against it, and a later test of that literature, in 153 participants, found the
+frequency unrelated to working memory and general ability [@ociepka2022].
+
+The null for the band powers contrasts with reports that resting beta power, and in the
+earlier study also low-gamma power, predicts L2 learning *rate* [@prat2016; @prat2019],
+although under weakly informative priors the intervals of our band-by-session interactions
+do not exclude effects of the published size. The divergence may reflect our posterior
+reduction (theirs was over right-hemisphere sites), our regularising priors, our lower
+precision or a different outcome. Their rate indexed progress through a language course,
+and ours the change in judgement accuracy across sessions in which accuracy fell. The
+low-gamma half of that precedent is untested here, because the gamma predictor is not a
+valid measure.
+
+The band-power nulls are not obviously attributable to the conflation of oscillatory
+power with the $1/f$ background [@donoghue2020], because the aperiodic
+re-parameterisation, which separates the two components, revealed no
+association.`r p2_null_guard(c("predictive_aperiodic", "predictive_aperiodic_gender"), c("z_theta_adj", "z_alpha_adj", "z_beta_adj", "z_session_time:z_theta_adj", "z_session_time:z_alpha_adj", "z_session_time:z_beta_adj"))`
+The test bears on the adjusted alpha power, the only adjusted band with a fitted peak in
 most recordings.`r p2_alpha_peak_guard()` The aperiodic exponent was not credibly
 associated with gender-agreement accuracy
 either.`r p2_null_guard("predictive_aperiodic_gender", "z_aperiodic_exponent")`
-In a largely cross-sectional literature, the clearest association of the exponent is a
-small one with general ability [@euler2024], and this longitudinal estimate bounds the
-question without answering it. Under
-participant-grouped cross-validation, neither characterisation predicted a held-out
-learner's trajectory detectably better than the other, although a comparison this blunt
-(see the decision threshold in the Results) cannot establish that the two are
-equivalent.`r aper_kf_tie_guard()` The band-power nulls are therefore not obviously
-attributable to periodic/aperiodic conflation.
+In a largely cross-sectional literature, associations of the exponent have been reported
+for inhibitory control and encoding in a systematic review of resting-state and task-based
+EEG studies [@hemmerich2026], for response speed [@euler2024] and for the learning of
+word-order rules in a miniature artificial language [@cross2022]. This longitudinal
+estimate limits the range of plausible associations without settling the question. Participant-grouped
+cross-validation did not detectably favour either characterisation, but the comparison was
+too imprecise to show that the two are equivalent.`r aper_kf_tie_guard()`
 
-The asymmetry between *level* and *rate* has a precedent in the study that established the
-resting-EEG result, where working memory, executive function and fluid intelligence were
-likewise uncorrelated with learning rate [@prat2016]. The two
-interactions nearest credibility were the gender-agreement model's delta-by-session term
-and its aperiodic refit's adjusted-alpha-by-session term.`r p2_rate_top_guard()` Both come from gender-agreement models,
-whose rate is the least reliably estimated quantity here (reliability
-`r relv(LES_P2_MODELS[["predictive_gender"]], "z_session_time")` in the raw-band model), so
-we interpret neither. The asymmetry is not an artefact of priors that shrink the rate
-terms towards zero, since it held when the models were refitted under weakly informative
-priors (see Results).`r sens_asym_guard()`
+The asymmetry between *level* and *rate* has a partial precedent in the earlier
+resting-EEG study, where working memory, executive function and fluid intelligence were
+likewise uncorrelated with learning rate [@prat2016]. Because the asymmetry held under
+weakly informative priors that treat main effects and rate terms alike, it does not arise
+from shrinkage of the rate terms alone. Under those priors, however, the largest rate term
+came close to the directional certainty of the level effects. The
+asymmetry is a difference in credibility, and the two kinds of term are not clearly
+separated.`r sens_asym_guard()`
 
-The overall pattern is consistent with a circumscribed advantage. Had a broad aptitude
-driven learning, it should also have appeared in the statistical-learning index, which is
-reliably measured and was assessed and modelled identically, and it did not. In the
-event, the signal was concentrated in working memory, the one predictor credibly
-associated with accuracy in the gender-agreement model.`r p2_wm_only_guard()` The
-pattern does not, however, exclude a broad advantage, since the statistical-learning
-interval still admits an
-association as large as the one attributed to working memory (see *Limitations and future
-directions*).`r contrast_sentence()` The neural and inhibitory-control comparisons carry
-less weight in that argument, since the low-frequency bands are weakly identified, the
-gamma predictor is not a valid measure and the Stroop index's low reliability limits what
-its null association can show (see *Limitations and future directions*), so the contrast the
-data can draw is between working memory and statistical learning, the two indices
-measured well enough to be compared.
+The overall pattern favours a circumscribed advantage but neither establishes it nor
+excludes a broad one. Working memory was the only predictor credibly associated with
+accuracy in the gender-agreement model.`r p2_wm_only_guard()` A broad aptitude should also
+have appeared in the statistical-learning index, which is reliably measured and entered the
+same joint model under a prior of comparable scale, but no association was detected there.
+In the pooled model, the statistical-learning interval still admits an
+association as large as the pooled working-memory estimate (see *Limitations and future
+directions*), and a meta-analysis did not detect an association of serial reaction-time
+learning, the ASRT's paradigm, with language and literacy within typically developing groups
+[Oliveira, Henderson, & Hayiou-Thomas, -@oliveira2023srtt].`r contrast_sentence()` The neural and inhibitory-control comparisons are less
+informative, because the low-frequency bands are weakly identified, the gamma predictor is
+not a valid measure and the Stroop index has low reliability. Only working memory and
+statistical learning were measured reliably enough to be compared.
 
 Because the by-participant intercept and slope were estimated inside one multilevel
-model, the uncertainty that a two-stage slope analysis would discard is carried into the
-predictor estimates [@gelman2005; @humberg2024]. Even so, the by-participant level was
-estimated more reliably than the learning rate
+model, the predictor estimates carry the uncertainty that a two-stage slope analysis would
+discard [@gelman2005; @humberg2024]. Even so, the level was estimated more reliably than
+the rate
 (`r relv(LES_P2_MODELS[["predictive"]], "Intercept")` against
 `r relv(LES_P2_MODELS[["predictive"]], "z_session_time")` pooled, and
 `r relv(LES_P2_MODELS[["predictive_gender"]], "z_session_time")` for the gender-only
-rate). If the rate is in general the less reliably estimated quantity, as it was here even
-with trial-level joint modelling, the most favourable case, then slope-indexed aptitude
-correlations will be attenuated and unstable, and disagreement among them is to be
-expected [@hedge2018; @humberg2024].
+rate). If the rate is generally the less reliably estimated quantity, as it was here even
+with trial-level joint modelling, slope-indexed aptitude correlations will be attenuated
+and unstable, and they can be expected to disagree [@hedge2018].
 
 The decline in accuracy across sessions (see *Descriptive overview*) qualifies the words
 *learning* and *rate* throughout. In the companion paper's signal-detection analysis of
 the same judgements, falling accuracy combined a decline in sensitivity from each
 property's first session with a shifting response criterion [@lesstransfer2026].
-Properties accumulate across sessions, so a later judgement is made against a grammar with
-more manipulated properties, and the final session follows about four months without
+Because properties accumulate across sessions, a later judgement is made against a grammar
+with more manipulated properties. The final session also follows about four months without
 exposure. The predictors' main effects therefore concern the level at which a learner
 sustains accuracy. Separating acquisition from decline would need a retention test scored
 apart from the training sessions.
 
-## Change in executive function over training
+## Change in the cognitive measures over training
 
-A behavioural change also emerged over training. Working-memory span rose between the first and fifth
-sessions, while inhibitory control and statistical learning did not. This comparison lacks a
-no-training control group, so on its own a pre/post gain is open to the familiar threats of
-an uncontrolled retest: practice effects, regression to the mean, maturation and expectancy
-[@shadish2002; @calamia2012; @barnett2005]. One feature of the analysis bounds those
-threats, since of three indices measured and retested identically only working memory
-moved. In the joint model, the pre/post change
-was larger for digit span than for the co-administered statistical-learning measure
+Without a no-training control group, the pre/post gain in working-memory span is open to
+the threats of an uncontrolled retest: practice effects, maturation and expectancy
+[@shadish2002; @calamia2012]. Because this sample was not selected on its
+baseline scores, regression to the mean does not shift the sample mean [@barnett2005]. Of three indices measured and retested identically, only
+working memory changed credibly, which argues against a shift common to the whole battery.
+A practice effect confined to one task remains possible, because practice effects differ
+between tasks [Scharfen, Peters, & Holling, -@scharfen2018]. On working-memory capacity
+tests, the average gain from a first to a second administration is $g$ = 0.28
+[Scharfen, Jansen, & Holling, -@scharfen2018wm], and the single-index digit-span change
+here was `r est_of(.prepost_id("digit_span"), "session_prepost")` standard deviations. In
+the joint model, the pre/post change
+was larger for digit span than for statistical learning
 (probability of direction
 `r pd_of(LES_P2_MODELS[["cog_prepost_joint"]], "session_prepost:measureasrt_learning")`, and
 `r pd_of(.signaligned_id, "session_prepost:measureasrt_learning")`
-with the Stroop index sign-aligned).`r signaligned_disc_sentence()` The
-specificity argument therefore rests on the statistical-learning comparator, as in Part
-A. That contrast does not clear the credibility threshold, since its 95% interval includes
-zero, and the joint-model digit-span change does not either, so the concentration remains
-provisional. The same working-memory
-measure was also the one baseline predictor of overall accuracy, so the predictive and
-pre/post analyses converge on it, but a practice effect on digit span would arise whether
-or not digit span predicted learning, so the convergence does not discriminate a
-training-related account from a practice-effect one. None of this licenses a causal claim. Practice effects are not
-uniform across tasks [@scharfen2018], and even active control conditions do not fully
-rule out differential expectancy [@boot2013; @simons2016], so attributing the gain to the
-multilingual training specifically would require a matched no-training group, and
-randomised trials of language learning in older adults have found no working-memory gain
-over relaxation or waitlist controls [@berggren2020; @grossmann2023]. The result is consistent with a training-related,
-working-memory-specific change, and no more than that.
+with the Stroop index sign-aligned).`r signaligned_disc_sentence()` As in
+Part A, the specificity argument rests on the contrast with statistical learning. Because
+that contrast and the joint-model digit-span change both have 95% intervals that include
+zero, the specificity of the change remains provisional. The
+predictive and pre/post analyses converge on digit span, which was also the only baseline
+predictor of overall accuracy. A similar convergence followed two weeks of intensive
+interpreting training, where cognitive flexibility improved more in trainees than in
+controls and its baseline predicted gains in simultaneous interpreting [@zhangx2026]. Here,
+the convergence does not distinguish a training-related
+account from a practice effect, which would arise whether or not digit span predicted
+learning.
+
+The digit-span gain, measured before and after three weekly laboratory sessions, is
+consistent with a training-related change specific to working memory but does not support
+a causal claim. Attributing the gain to the multilingual training would
+require a matched no-training group, and even active control conditions do not fully rule
+out differential expectancy [@boot2013; @simons2016]. Randomised trials of
+language learning in older adults are mixed. Two found no working-memory gain over
+relaxation or waitlist controls [@berggren2020; @grossmann2023], whereas one found gains
+over a waitlist in 2-back accuracy and incongruent Stroop colour naming [@meltzer2023].
 
 ## Limitations and future directions
 
-The first limitation is precision. Although the models are fitted to tens of thousands of
-trials, the predictor effects are *between*-participant quantities, so their effective sample
-size is the number of participants. Only
+The first limitation is precision. Although the models were fitted to tens of thousands of
+trials, the effective sample size for the between-participant predictor effects is the
+number of participants. Only
 `r fit_n(LES_P2_MODELS[["predictive"]])` participants contribute between-participant
 variance to the raw-band model and `r fit_n(LES_P2_MODELS[["predictive_aperiodic"]])` to
-the aperiodic variant, and 18
-between-participant coefficients (nine main effects and nine interactions with time) are
-estimated from them. That is why even the clearest predictor effect carries a wide
-interval. Effects that do
-clear a 95% interval at this sample size are also, on average, overestimates of their true
-magnitude [@gelmancarlin2014], so the working-memory coefficient should be read as
-evidence of a positive association whose size remains uncalibrated.
+the aperiodic variant, and `r p2_coef_count("total")` between-participant coefficients
+(`r p2_coef_count("main")` main effects and `r p2_coef_count("time")` interactions with
+session) are
+estimated from them. As a result, even the clearest predictor effect carries a wide
+interval. Effects that clear a 95% interval at this sample size are also likely to
+overestimate their true magnitude [@gelmancarlin2014]. The working-memory coefficient is
+best read as evidence of a positive association of uncalibrated size.
 
-A second limitation is that the study is silent on *neural* plasticity. Resting-state EEG
-was recorded only at baseline, so testing whether intensive multilingual training reshapes
-resting-state activity would need a matched post-training recording, as in @kliesch2022, and a
-change in working-memory span says nothing about the rhythms underlying that capacity.
+A second limitation is that resting-state EEG was recorded only at baseline, which leaves
+*neural* plasticity untested. Testing whether the
+multilingual training changes resting-state activity would need a matched post-training
+recording, as in @kliesch2022, and a change in working-memory span says nothing about the
+rhythms underlying that capacity. The baseline band powers also entered untransformed, and
+we did not test whether their coefficients, or that of the individual alpha frequency, hold
+on a logarithmic scale.
 
-A third limitation is the reliability of the predictors themselves, which bounds any
-association they can enter into. Permutation split-half estimates with a Spearman--Brown
-correction separate two difference scores that are usually discussed together
-[@hedge2018]. Statistical learning is estimated highly reliably
+A third limitation is the reliability of the predictors, which limits any association they
+can show. Split-half estimates distinguish two difference scores, a kind of score whose
+reliability is often low [@hedge2018]. Statistical learning is estimated highly reliably
 (`r predrel("asrt_learning")`) and working-memory span adequately so
 (`r predrel("digit_span")`), but Stroop interference is not. `r stroop_rel_report()`
-Low reliability is consistent with the finding, across 24 published inhibition tasks, that
-trial noise can dominate true variability between individuals [@rouder2023], so the
-inhibitory-control null in Part A is weak evidence and the index is a noisy internal
-control in Part B. The statistical-learning null carries no such caveat. The ASRT figure is
+Across 24 published tasks, 22 of them inhibition tasks, trial noise can dominate true
+variability between individuals
+[@rouder2023]. This low
+reliability makes the inhibitory-control null in Part A weak evidence and the Stroop index
+a noisy internal control in Part B. The statistical-learning null carries no such
+reliability caveat.
+The ASRT figure is
 in line with the task's acceptable internal consistency in a large sample over
-`r task_spec("asrt", "n_blocks")` blocks, although such estimates move with pre-processing
-choices [@farkas2024] and within-session estimates run well above the test-retest
-reliability of serial reaction-time learning [@oliveira2023], so the figure bears on the
-precision of the baseline index and does not establish a stable trait. Nor can the null be
-put down to timing with any confidence. In the two training studies that tracked their
-predictors by session, statistical learning contributed most in the earliest exposure
-[@chen2022; @kenanidis2026], which would register here as a statistical-learning-by-session
-interaction, and those interactions were weak, although a linear term would not capture a
-contribution confined to the first grammar session. A null detection also leaves the
-absence of an association undemonstrated. Under a prior centred above zero, the pooled
-estimate is `r report_effect(LES_P2_MODELS[["predictive"]], "z_asrt")`, whose upper bound
-is close to the working-memory median we treat as our clearest effect, so these data cannot
+`r task_spec("asrt", "n_blocks")` blocks, although such within-session estimates vary with
+pre-processing choices [@farkas2024] and are well above the test-retest reliability of
+serial reaction-time learning [Oliveira, Hayiou-Thomas, & Henderson, -@oliveira2023]. The
+figure describes the
+precision of the baseline index without establishing a stable trait or showing that the
+index isolates sequence learning. The index averages correct and incorrect
+responses alike, and its distribution has a long right tail, with a mean well above its
+median (@tbl-predictor-desc). Its reliability may partly reflect stable individual
+differences in response speed as well as sequence learning.
+
+The statistical-learning null cannot confidently be attributed to timing. In the
+two training studies that tracked their predictors by session, the effect of statistical
+learning was largest in the earliest exposure [@chen2022; @kenanidis2026]. Here, the
+statistical-learning-by-session interactions were weak, but a linear term would not fully
+capture a contribution that is largest in the first grammar session.
+Nor does the null show that no association exists. Under a prior centred above zero, the
+pooled estimate is `r report_effect(LES_P2_MODELS[["predictive"]], "z_asrt")`. Because
+the upper bound of that interval is close to the working-memory median, these data cannot
 exclude a statistical-learning association of the size they attribute to working memory.
-What they establish is that none was detected on a well-measured index, which is why that
-index serves as the comparator the specificity argument rests on.
+They show only that none was detected on a reliably measured index. No language-specific
+aptitude test was administered, and whether a traditional language aptitude test [@li2015]
+would outpredict working memory here remains open.
 
-No language-specific aptitude test was administered, so whether a measure of the Modern
-Language Aptitude Test (MLAT) and LLAMA tradition [@li2015] would outpredict working memory
-here is an open question.
-
-Finally, the artificial-language design trades ecological validity for control. The
-grammar is new to every participant, so prior exposure cannot confound the learning curve,
-but the three properties enter at different points and differ in difficulty, so the pooled
-trajectory is best read alongside the gender-only one, which the predictor pattern
-survived. The outcome is a single grammaticality-judgement task, so nothing here speaks to
-production or to comprehension under time pressure, and the findings are confined to the
-first-language-Norwegian, second-language-English bilinguals sampled.
+Finally, an artificial grammar new to every participant rules out prior exposure as a
+confound of the learning curve, at some cost in ecological validity. The three properties,
+however, enter at different points and differ in difficulty, and the pooled trajectory is
+best read alongside the gender-only one, in which the predictor pattern held. With
+grammaticality judgement as the only outcome, the study provides no evidence on production
+or on comprehension under time pressure. The findings are also confined to the
+first-language-Norwegian, second-language-English bilinguals sampled, whose English
+experience was not entered as a predictor. Whether the working-memory association depends
+on prior bilingual experience remains open.
 
 ## Conclusion
 
-Two lines of evidence point to working memory. It was the one baseline index that
-predicted learners' overall accuracy on the new grammar, and the one index that rose
-across the training period. Statistical learning, measured at least as reliably, did
-neither, and the inhibitory-control measure's low reliability makes its null results weak
-evidence. Neither of those two results establishes that the capacity is a specific
-one, since the statistical-learning interval admits an association of
-similar size and the evidence that the pre/post gain is confined to working memory stops
-short of being decisive.
+Working memory was the only baseline index associated with learners' overall accuracy on
+the new grammar, credibly for gender agreement though with an interval narrowly including
+zero in the primary pooled model. Working-memory span was also the only index that rose
+over training, credibly in its own model though not in the joint model of all three
+indices. A practice effect on digit span would produce that rise whether or not digit span
+predicted overall accuracy. Statistical learning, measured at least as reliably, showed
+neither a credible association nor a credible change, and the low reliability of the
+inhibitory-control measure makes its null results weak evidence. Neither working-memory
+result establishes a specific capacity, because neither analysis decisively separates
+working memory from statistical learning.
 
 # Data and code availability
 
-The data that support the findings of this study are openly available in the Open
-Science Framework at <https://osf.io/tq7vy>, which holds the raw electroencephalographic
-recordings, too large for an ordinary version-control repository, and the raw task data.
-All extraction, modelling and reporting scripts, the computational environment
-specification, the machine-written summary tables that populate this manuscript and the
-online supplementary material are available at
-<https://github.com/pablobernabeu/LESS-cognitive-predictors>. The computational
-environment is recorded by an `renv` lockfile of the fitting library and by a provenance
-record written at fit time, which covers the software versions used for the Part A
-predictor models, and the compiler settings are given in Section S7. `r prov_record_sentence()`
+The raw electroencephalographic recordings and raw task data that support the findings of
+this study are openly available in the Open Science Framework at <https://osf.io/tq7vy>.
+The repository at <https://github.com/pablobernabeu/LESS-cognitive-predictors> contains
+all extraction, modelling and reporting scripts, the computational environment
+specification, the online supplementary material and the script-written summary tables
+from which this manuscript's values are printed. The compiler settings are given in
+Section S7. The computational environment is recorded by an `renv` lockfile of the fitting
+library and by a provenance record, written at fit time, of the software versions used for
+the Part A predictor models. `r prov_record_sentence()`
 `r fitmeta_sentence()`
 
 # Supplementary material
 
 For supplementary material accompanying this paper, visit *[URL assigned by the
-journal]*. Sections S1 to S9 cover the cognitive indices, the resting-state EEG, the
+journal]*. Sections S1 to S10 cover the cognitive indices, the resting-state EEG, the
 gamma band, the aperiodic decomposition, the predictive comparison and selection, the
-priors, the computational environment, descriptive displays (Figures S1 to S4) and the
-comparison with reaction-time-screened trials.
+priors, the computational environment, descriptive displays (Figures S1 to S5), the
+comparison with reaction-time-screened trials and additional Part A results.
 
 {{< pagebreak >}}
 
 # Convergence diagnostics {#apx-convergence-diagnostics-p2}
 
-Every model whose posterior estimates are reported in the main text was assessed against the same convergence criteria. @tbl-convergence gives the realised per-model values behind the summary in the Results. The common-sample refits behind the cross-validation comparisons are not listed. They exist only to score the two parameterisations on identical observations, carry no reported coefficient and do not pass through the diagnostic artefact.
+@tbl-convergence gives the convergence diagnostics of every model whose posterior estimates
+are reported in the main text. The common-sample refits behind the cross-validation
+comparisons are not listed, because they serve only to score the two parameterisations on
+identical observations and carry no reported coefficient. Their diagnostics are not in the
+results file from which the table is built.
 
 ```{=latex}
 \Needspace{12\baselineskip}
@@ -1791,8 +1790,8 @@ if (!is.null(conv_tbl) && requireNamespace("knitr", quietly = TRUE)) {
 # Reliability of the baseline predictors {#apx-predictor-reliability}
 
 @tbl-predictor-reliability gives the split-half internal consistency of the three
-baseline cognitive indices, each index having been split `r predrel_splits()` times. The
-values, and what they imply for the inhibitory-control null, are discussed under
+baseline cognitive indices, each of which was split `r predrel_splits()` times. The values
+and what they imply for the inhibitory-control null result are discussed under
 *Limitations and future directions*.
 
 ```{=latex}

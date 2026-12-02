@@ -212,8 +212,8 @@ What is left, by kind:
 ## Added 7 October 2026
 
 - **N18. The posterior predictive check helpers fail on exit, after writing the figure,
-  because the colour scheme they save cannot be restored (MINOR, open: the fix is proposed
-  below and not applied. Fix would change a reported number: no).** The signal-detection
+  because the colour scheme they save cannot be restored (MINOR, resolved on 2 December
+  2026. Fix would change a reported number: no).** The signal-detection
   refit (HTC 8976036) logged `PPC failed: 'scheme' should be a character vector of length 1
   or 6` for both of its fits. `les_save_ppc()` and `les_prior_predictive_check()` in
   `_shared/R/02_diagnostics.R` (lines 199-200 and 264-265) save the caller's colour scheme
@@ -247,6 +247,11 @@ What is left, by kind:
   scheme and stops it from ever replacing an error the body raised. The change is to the
   shared module, which no running job sources, and it needs no refit, because it changes
   only what happens after the figure is written.
+  Resolved on 2 December 2026 as proposed: both helpers save the scheme with `unlist()`,
+  and `.les_restore_scheme()` restores it inside `tryCatch()`, so a scheme the setter
+  rejects gives a warning and an error raised in the body survives. Checked with bayesplot
+  1.17.0 on the render box: a six-colour scheme is restored, the viridis scheme gives the
+  warning, and a body error is not replaced. 04's header is accurate again.
 
 - **N19. The re-pulled prior specification carries the signal-detection refits' bias
   priors, which the article's check against supplement S6 did not recognise (MAJOR,

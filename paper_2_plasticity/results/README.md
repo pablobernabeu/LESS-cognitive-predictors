@@ -78,16 +78,17 @@ supplement S1.
 `_provenance.csv` is the exception in kind. It is written at fit time by
 `../../_shared/R/04_provenance.R` whenever step 04 runs, and records the versions that run
 actually loaded together with the seed. Where any other account of the environment
-disagrees with it, it is right. The file present here was written at fit time by the
-16 September 2026 refit of the reported Part A models; step 6b, which rebuilt an earlier
-copy from the fitted objects, is no longer needed and stops by default. Where the file is absent the manuscript prints
+disagrees with it, it is right. The file present here was written at fit time by the run
+that sampled the reported Part A models (its `recorded_utc` and `models_sampled` rows say
+when and which). Step 6b, which rebuilt an earlier copy from the fitted objects, is no
+longer needed and stops by default. Where the file is absent the manuscript prints
 `*[version pending a pipeline run]*` in its place.
 
 ## One comparison to read with care
 
 There are two comparisons between the raw-band and de-confounded Part A reference models,
-and they are not interchangeable. `_aperiodic_loo_compare.csv` is the pre-specified
-PSIS-LOO on the common sample, and it is retained. It leaves out one trial at a time,
+and they are not interchangeable. `_aperiodic_loo_compare.csv` is the PSIS-LOO comparison
+on the common sample, run before the grouped comparison was added, and it is retained. It leaves out one trial at a time,
 though, while the six predictors separating the two models are constant within a
 participant, so it is close to blind to what is being compared.
 `_aperiodic_kfold_compare.csv` leaves out whole participants, and that is the comparison

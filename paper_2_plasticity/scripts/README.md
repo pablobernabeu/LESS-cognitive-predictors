@@ -19,7 +19,8 @@ does not use it.
 A letter suffix marks a script added beside an existing stage, which is why it does not
 take a number of its own. `06b` recovers `../results/_provenance.csv` from the version
 stamps inside the fitted objects, for fits that predate the provenance mechanism; the
-reported Part A fits were refitted after it (16 September 2026), so `06b` now stops unless
+reported Part A fits were refitted after it (see the `recorded_utc` row of the record), so
+`06b` now stops unless
 `LES_FORCE_RECOVER=1` is set. `08b` rebuilds the projpred
 solution path from an already-computed `varsel` object, so that a crash after the
 multi-day cross-validation does not force a re-run. `08c` tests whether `08`'s forward
@@ -85,6 +86,7 @@ Run the local stages in numerical order, submit the cluster stages as the jobs i
 constraints are easy to trip over: step 12 reads `_resting_state_psd.csv`, which step 10
 writes, and step 04's aperiodic variant reads `07_aperiodic_features.csv`, which step 07
 writes. `../results/_provenance.csv` is written whenever step 04 runs; the copy present
-was written at fit time by the 16 September 2026 refit, and where the file is absent the
+was written at fit time by the run that sampled the reported fits, and where the file is
+absent the
 manuscript prints `*[version pending a pipeline run]*` in place of each version, as its
 availability section explains.

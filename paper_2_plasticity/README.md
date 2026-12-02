@@ -1,4 +1,4 @@
-# Paper 2 — Cognitive and Resting-State EEG Predictors of Intensive Multilingual Learning
+# Paper 2 — Cognitive and Resting-State EEG Predictors of Multilingual Learning, and Change in Cognitive Measures across Training
 
 Bayesian (brms) analysis of baseline cognitive/statistical-learning ability and
 resting-state EEG as predictors of the artificial-language training trajectory
@@ -26,7 +26,7 @@ online supplementary material.
 | 4 | `scripts/04_fit_brms_predictors.R` | **HPC** | Part A: joint Bernoulli multilevel model of the grammaticality-judgement accuracy trajectory, raw-band reference models (pooled + gender-only sensitivity). The aperiodic variant runs after step 7 (see the row below it) |
 | 5 | `scripts/05_fit_brms_prepost.R` | **HPC** | Part B: pre/post change in cognition (S1 vs S5) and resting-state EEG (S2 vs S6, auto-skips — see Known risks) |
 | 6 | `scripts/06_summaries.R` | **HPC** | pooled convergence/posterior-summary CSVs, end-of-training attainment, by-participant rate/intercept reliability, the pre/post fitted sample sizes (`_prepost_ns.csv`), the realised prior specification (`_prior_specification.csv`) and, where the fits carry one, the pooled per-fit sample and environment records (`_pooled_fit_metadata.csv`) |
-| 6b | `scripts/06b_recover_provenance.R` | **HPC** | opt-in recovery of `_provenance.csv` from the fitted objects, for fits that predate the provenance mechanism. Superseded for the reported fits, which were refitted on 16 September 2026, so it stops unless `LES_FORCE_RECOVER=1` |
+| 6b | `scripts/06b_recover_provenance.R` | **HPC** | opt-in recovery of `_provenance.csv` from the fitted objects, for fits that predate the provenance mechanism. Superseded for the reported fits, which were refitted after the mechanism existed (see the `recorded_utc` row of `results/_provenance.csv`), so it stops unless `LES_FORCE_RECOVER=1` |
 | 7 | `scripts/07_extract_aperiodic.R` | **HPC** | specparam/aperiodic decomposition (Donoghue et al. 2020) of the resting-state PSD: exponent/offset + 1/f-adjusted band power |
 | 7→4 | `scripts/04_fit_brms_predictors.R aperiodic aperiodic_gender`, then step 8 over the pooled fit | **HPC** | the de-confounded (aperiodic) Part A models, which need `07_aperiodic_features.csv`; submitted as `hpc/09_aperiodic_model.slurm` |
 | 8 | `scripts/08_projpred_selection.R` | **HPC** | projection-predictive variable selection over the Part A reference model(s), with participant-grouped, search-validated K-fold CV. Supplement S5 reads the search settings from its path files, and neither document reports a ranking of the individual-difference predictors or a suggested size (see 8c) |
@@ -71,9 +71,10 @@ attainment (modelled end-of-training accuracy). Priors are informative and tiere
 established from a citation-verified methods review (see `04_fit_brms_predictors.R`'s
 header for the per-predictor magnitudes and DOIs).
 
-**Gender-only sensitivity:** Part A is also refitted restricted to gender agreement
-(the property with full S2/3/4/6 coverage and a near-stable trajectory) to confirm
-predictor effects are not an artefact of difficulty-confounded property composition.
+**Gender-agreement companion model:** Part A is also fitted to gender agreement alone,
+the property sampled at every judgement session, so that the predictor pattern can be read
+on an outcome free of the cumulative design. Its trajectory declines across sessions and is
+not monotone.
 
 **De-confounded (aperiodic) robustness check:** a second Part A reference model
 (`predictive_aperiodic`/`_gender`) replaces raw rs-EEG band power with the

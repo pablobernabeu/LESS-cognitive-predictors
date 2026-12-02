@@ -45,8 +45,8 @@
 # Pooled-vs-gender-only is NOT compared at all. Those two are fit to different data (all
 # 3 properties vs. one), so their LOO elpd values are not on a comparable scale or
 # support and loo_compare() between them would be statistically meaningless rather than
-# merely superfluous. The pooled/gender-only pair is instead a pre-specified robustness
-# check on disjoint data, reported side by side by design (see README.md and
+# merely superfluous. The pooled/gender-only pair is instead a robustness check on
+# disjoint data, reported side by side by design (see README.md and
 # 04_fit_brms_predictors.R's own comments), never chosen between.
 #
 # OUTPUT

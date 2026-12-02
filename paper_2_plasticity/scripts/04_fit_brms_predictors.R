@@ -15,9 +15,10 @@
 #   POOLED:   correct ~ z_session_time * grammatical_property
 #                     + z_session_time * (cognitive + rs-EEG predictors)
 #                     + (1 + z_session_time | participant_lab_ID)
-#   GENDER-ONLY sensitivity (LES_P2_SENSITIVITY_PROPERTY): drop the property terms
-#     (single property, full S2/3/4/6 coverage, near-stable trajectory) to confirm
-#     the predictor effects are not an artefact of difficulty-confounded pooling.
+#   GENDER-ONLY companion model (LES_P2_SENSITIVITY_PROPERTY): drop the property terms.
+#     Gender agreement is the property sampled at every judgement session, so the
+#     predictor pattern can be read on an outcome free of the cumulative design. Its
+#     trajectory declines across sessions and is not monotone.
 #
 # We report BOTH the learning RATE (the predictor x time interactions) and
 # ATTAINMENT (modelled end-of-training accuracy) at the summary stage (06), and

@@ -45,6 +45,19 @@
   invisible(NULL)
 }
 
+# The bayesplot colour scheme is saved by the helpers below as a character vector of
+# colours: color_scheme_get() returns a list of six, and color_scheme_set() accepts only a
+# scheme name or a character vector. The setter rejects colours with an alpha channel,
+# such as the eight-digit values of the viridis schemes, so a scheme it cannot restore is
+# reported as a warning. An error raised in an on.exit() handler would replace any error
+# raised by the body of the function (ISSUES.md N18).
+.les_restore_scheme <- function(old_scheme) {
+  tryCatch(bayesplot::color_scheme_set(old_scheme),
+           error = function(e) warning("bayesplot colour scheme not restored: ",
+                                       conditionMessage(e), call. = FALSE))
+  invisible(NULL)
+}
+
 suppressPackageStartupMessages({
   library(brms)
   if (requireNamespace("posterior", quietly = TRUE))  library(posterior)
@@ -196,8 +209,8 @@ les_save_ppc <- function(fit, save_to, ndraws = 100, type = "dens_overlay") {
   .les_diag_guard(save_to)
   # The default bayesplot scheme draws the y-rep draws in a pale blue that loses
   # contrast in print and greyscale; darken the scheme before drawing.
-  old_scheme <- bayesplot::color_scheme_get()
-  on.exit(bayesplot::color_scheme_set(old_scheme), add = TRUE)
+  old_scheme <- unlist(bayesplot::color_scheme_get(), use.names = FALSE)
+  on.exit(.les_restore_scheme(old_scheme), add = TRUE)
   bayesplot::color_scheme_set("darkgray")
   # pp_check() samples its ndraws subset at random. Seed that draw locally and restore the
   # caller's RNG stream on exit, so the figure is the same on every run.
@@ -261,8 +274,8 @@ les_prior_predictive_check <- function(formula, data, family, prior, save_to,
   )
   # As in les_save_ppc: the pale default y-rep colour has too little contrast in
   # print, so the scheme is darkened before the plot is built.
-  old_scheme <- bayesplot::color_scheme_get()
-  on.exit(bayesplot::color_scheme_set(old_scheme), add = TRUE)
+  old_scheme <- unlist(bayesplot::color_scheme_get(), use.names = FALSE)
+  on.exit(.les_restore_scheme(old_scheme), add = TRUE)
   bayesplot::color_scheme_set("darkgray")
   # As in les_save_ppc: seed pp_check()'s random subset of draws locally and restore the
   # caller's RNG stream on exit.
