@@ -79,7 +79,7 @@ supplement S1.
 `../../_shared/R/04_provenance.R` whenever step 04 runs, and records the versions that run
 actually loaded together with the seed. Where any other account of the environment
 disagrees with it, it is right. The file present here was written at fit time by the run
-that sampled the reported Part A models (its `recorded_utc` and `models_sampled` rows say
+that sampled the reported Part A models (its `recorded_utc` column and `models_sampled` row say
 when and which). Step 6b, which rebuilt an earlier copy from the fitted objects, is no
 longer needed and stops by default. Where the file is absent the manuscript prints
 `*[version pending a pipeline run]*` in its place.

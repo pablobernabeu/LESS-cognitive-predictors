@@ -28,7 +28,7 @@ CmdStan version and the seeds. Two stages write it: stage 2a (`04_fit_predictors
 and stage 6 (`09_aperiodic_model.slurm`, whose first step re-runs the same script). `05`,
 `06`, `07`, `08`, `09b` and `09c` do not, so a run confined to those leaves the file as the
 last Part A run left it. The file now in `results/` was written at fit time by the run
-that sampled the reported Part A models (its `recorded_utc` and `models_sampled` rows say
+that sampled the reported Part A models (its `recorded_utc` column and `models_sampled` row say
 when and which). A `04` run rewrites it only when a
 model samples, so a run whose fits all reload from cache leaves it alone. Where the file is absent the
 manuscript prints `*[version pending a pipeline run]*` in place of each version and

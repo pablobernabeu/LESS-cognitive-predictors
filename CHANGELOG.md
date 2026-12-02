@@ -42,25 +42,33 @@ Nothing beyond the entries of 2026-12-02 below.
 
 ### Changed
 
-- Paper 1's Table B3 also carries the changes from Session 4 to Session 6 for gender
-  agreement and differential object marking, which the text quotes.
+- Paper 1's table of signal-detection contrasts (Table C3) also carries the changes from
+  Session 4 to Session 6 for gender agreement and differential object marking, which the
+  text quotes.
 - Paper 1 prints the trigger-rule shift bound in the appendix and the Limitations from one
   named constant, the discarded share the reprocessing protocol expected, times the stored
   bound, where the Limitations typed the product (0.33 µV either way). It also prints the
-  number of check cells whose interval exceeded the bound, the Mini-English Session 6
-  retention gaps in the analysed single-trial data, the pre-stimulus sample count and the
-  pre-stimulus cross-language AUC of differential object marking, and the ranges of the
-  gender grammaticality-by-language term in the Strength of evidence section. Render-time
-  guards check the typed audit, filter and montage values, the criterion changes of the
-  added-slope refits and the upper limits of the grammaticality-by-language term.
+  number of check cells whose interval exceeded the bound, the realised trigger spacing
+  (from `_audit_trial_loss.csv`), the Mini-English Session 6 retention gaps in the analysed
+  single-trial data, the pre-stimulus sample count and the pre-stimulus cross-language AUC
+  of differential object marking, and the ranges of the gender grammaticality-by-language
+  term in the Strength of evidence section. Render-time guards check the typed audit,
+  filter and montage values, the direction of the retention gaps, the criterion changes of
+  the added-slope refits and the upper limits of the grammaticality-by-language term.
 - Paper 2 prints from the stored records what it typed before: the sampler settings, the
   thread count, compiler and optimisation level (from `_provenance.csv`), the number of
   floor-pinned IAF recordings, the coefficient and projection-predictive model counts, the
-  digit-span trial count, the specparam recording counts, the factor by which the earlier
+  number of resting-state main effects in the Discussion, the digit-span trial count, the
+  specparam recording counts, the factor by which the earlier
   low-pass model overstated the gamma-band attenuation (4.6, typed as fourfold) and the
-  samples of the earlier projection-predictive fits. It adds the working-memory effect of
-  the gender-agreement model on the probability scale and a guard on the abstract's typed
-  counts.
+  samples of the earlier projection-predictive fits beside those of the reported fits. It
+  adds the working-memory effect of the gender-agreement model on the probability scale,
+  the single-index digit-span change in standard deviations of the index, printed beside a
+  meta-analytic retest gain in the Discussion (`est_of()`), and guards on the abstract's
+  typed counts, on the Discussion's reading of the signal-detection refits and on the
+  number of recordings the IAF-resolved refit excludes. The working-memory accuracies on
+  the probability scale are printed to three decimals, so that their difference matches the
+  printed percentage-point change.
 - Paper 2's supplement adds Figure S5, each participant's gender-agreement accuracy against
   each baseline predictor.
 - Paper 2's repository holds read-only copies of the companion files it reads

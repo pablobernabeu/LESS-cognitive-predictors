@@ -707,7 +707,7 @@ Because the cited behavioural associations concern a level of attained proficien
 none concerns a rate of change, each small informative prior is placed on a predictor's
 main effect, and the prior on its interaction with session is shrunk towards zero.
 Working memory and statistical learning receive small
-positive priors [@linck2014; @kurokawa2026; @zhou2024; @jacksonmaie2023], and the
+positive priors [@linck2014; @kurokawa2026; @zhou2024], and the
 statistical-learning prior also draws on a positive association with natural-language
 sentence comprehension [@misyak2012]. Inhibitory control
 receives a near-zero regularising prior because its evidence base is weak to null
@@ -1474,15 +1474,15 @@ In Part A, working memory was associated with learners' overall accuracy, wherea
 inhibitory control, statistical learning and the resting-state measures showed no credible
 association with accuracy. No predictor was detectably associated with the learning
 rate.`r p2_null_guard()` In Part B, working-memory span was the only cognitive index that
-rose over training.
+changed credibly over training.
 
 ## Predictors of overall accuracy and learning rate
 
 Working memory was the clearest cognitive predictor of overall accuracy. Its association
 was credible in the gender-agreement model, and its interval narrowly included zero in the
-primary pooled model.`r p2_wm_guard()` In the signal-detection refits, working memory was
-associated with sensitivity to grammaticality, whereas its association with response bias
-was not credible.`r p2_sdt_disc_guard()` Inhibitory control and statistical
+primary pooled model.`r p2_wm_guard()` In the signal-detection refits, working memory's
+sensitivity terms were positive, credibly so for gender agreement, whereas neither bias
+term was credible.`r p2_sdt_disc_guard()` Inhibitory control and statistical
 learning, whose evidence base is weak or contested [@huensch2024; @linckweiss2015;
 @chen2022; @zhou2024; @jacksonmaie2023], showed no credible association with
 accuracy.`r p2_null_guard(terms = c("z_stroop", "z_asrt"))`
@@ -1499,8 +1499,8 @@ Of the resting-state measures, only the individual alpha frequency hinted at a p
 association with overall accuracy, in the direction the cross-sectional literature would
 suggest, and only in the gender-agreement model. `r sens_relax_sentence(LES_P2_MODELS[["predictive_gender"]], "z_iaf")`
 The association of the individual alpha frequency with accuracy was near zero in the
-pooled model and weaker once the `r iaf_unresolved_n()` recordings at the 7 Hz lower bound
-were excluded. An estimate of this size is also unremarkable among the twelve resting-state
+pooled model and weaker without the `r iaf_unresolved_n()` recordings at the 7 Hz lower bound
+with no fitted peak. An estimate of this size is also unremarkable among the `r if (is.null(post_tbl)) "NN" else .p2_word(sum(post_tbl$model %in% LES_P2_MODELS[c("predictive", "predictive_gender")] & post_tbl$parameter %in% paste0("z_", LES_P2_RS_MEASURES)))` resting-state
 main effects of the two raw-band models. These data neither support the cross-sectional literature nor
 count against it, and a later test of that literature, in 153 participants, found the
 frequency unrelated to working memory and general ability [@ociepka2022].
@@ -1584,8 +1584,8 @@ baseline scores, regression to the mean does not shift the sample mean [@barnett
 working memory changed credibly, which argues against a shift common to the whole battery.
 A practice effect confined to one task remains possible, because practice effects differ
 between tasks [Scharfen, Peters, & Holling, -@scharfen2018]. On working-memory capacity
-tests, the average gain from a first to a second administration is $g$ = 0.28
-[Scharfen, Jansen, & Holling, -@scharfen2018wm], and the single-index digit-span change
+tests, the average gain from a first to a second administration is $g$ = 0.28, and it differs between test paradigms
+[Scharfen, Jansen, & Holling, -@scharfen2018wm]. The single-index digit-span change
 here was `r est_of(.prepost_id("digit_span"), "session_prepost")` standard deviations. In
 the joint model, the pre/post change
 was larger for digit span than for statistical learning
@@ -1596,7 +1596,7 @@ with the Stroop index sign-aligned).`r signaligned_disc_sentence()` As in
 Part A, the specificity argument rests on the contrast with statistical learning. Because
 that contrast and the joint-model digit-span change both have 95% intervals that include
 zero, the specificity of the change remains provisional. The
-predictive and pre/post analyses converge on digit span, which was also the only baseline
+predictive and pre/post analyses converge on digit span, which was also the clearest baseline
 predictor of overall accuracy. A similar convergence followed two weeks of intensive
 interpreting training, where cognitive flexibility improved more in trainees than in
 controls and its baseline predicted gains in simultaneous interpreting [@zhangx2026]. Here,
@@ -1637,8 +1637,9 @@ we did not test whether their coefficients, or that of the individual alpha freq
 on a logarithmic scale.
 
 A third limitation is the reliability of the predictors, which limits any association they
-can show. Split-half estimates distinguish two difference scores, a kind of score whose
-reliability is often low [@hedge2018]. Statistical learning is estimated highly reliably
+can show. The two difference scores, a kind of score whose reliability is often low
+[@hedge2018], differ widely in Spearman--Brown-corrected split-half reliability
+(@tbl-predictor-reliability). Statistical learning is estimated highly reliably
 (`r predrel("asrt_learning")`) and working-memory span adequately so
 (`r predrel("digit_span")`), but Stroop interference is not. `r stroop_rel_report()`
 Across 24 published tasks, 22 of them inhibition tasks, trial noise can dominate true
@@ -1686,8 +1687,8 @@ on prior bilingual experience remains open.
 
 Working memory was the only baseline index associated with learners' overall accuracy on
 the new grammar, credibly for gender agreement though with an interval narrowly including
-zero in the primary pooled model. Working-memory span was also the only index that rose
-over training, credibly in its own model though not in the joint model of all three
+zero in the primary pooled model. Working-memory span was also the only index that rose credibly
+over training, in its own model though not in the joint model of all three
 indices. A practice effect on digit span would produce that rise whether or not digit span
 predicted overall accuracy. Statistical learning, measured at least as reliably, showed
 neither a credible association nor a credible change, and the low reliability of the

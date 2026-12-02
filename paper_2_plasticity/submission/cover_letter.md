@@ -30,8 +30,9 @@ A companion manuscript reporting the electrophysiological and behavioural signat
 transfer in the same sample is under consideration at the Journal of Neurolinguistics.
 The two papers share participants and design, and both analyse the grammaticality
 judgements. This paper analyses them as accuracy predicted by baseline cognitive and
-resting-state measures, and the companion analyses them as sensitivity and response
-criterion compared between the two miniature languages. Only the companion analyses the
+resting-state measures and, in signal-detection refits of the same models, as sensitivity
+and response bias. The companion analyses them as sensitivity and response criterion
+compared between the two miniature languages. Only the companion analyses the
 event-related potentials, and only this paper analyses the cognitive battery and the
 resting-state recordings. The companion is cited as a submitted manuscript and is uploaded
 as a file not for publication.

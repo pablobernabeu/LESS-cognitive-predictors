@@ -8,7 +8,7 @@
 # about 40 MB.
 #
 # Superseded for the reported fits: they were refitted after the provenance mechanism
-# existed, and results/_provenance.csv is their fit-time record (see its recorded_utc row). The script
+# existed, and results/_provenance.csv is their fit-time record (see its recorded_utc column). The script
 # therefore stops unless LES_FORCE_RECOVER=1 is exported, which is only for fits that
 # genuinely predate the mechanism. To repair a record a variant run overwrote, restore the
 # committed results/_provenance.csv instead.

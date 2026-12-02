@@ -19,7 +19,7 @@ does not use it.
 A letter suffix marks a script added beside an existing stage, which is why it does not
 take a number of its own. `06b` recovers `../results/_provenance.csv` from the version
 stamps inside the fitted objects, for fits that predate the provenance mechanism; the
-reported Part A fits were refitted after it (see the `recorded_utc` row of the record), so
+reported Part A fits were refitted after it (see the `recorded_utc` column of the record), so
 `06b` now stops unless
 `LES_FORCE_RECOVER=1` is set. `08b` rebuilds the projpred
 solution path from an already-computed `varsel` object, so that a crash after the

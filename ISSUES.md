@@ -12,6 +12,9 @@ artefacts.
 
 347 findings stand: 20 BLOCKING, 134 MAJOR (106 of them HIGH-RISK) and 193 MINOR (94 HIGH-RISK). 99 were resolved in whole or in part in this pass by documentation, comment and tooling changes that alter no reported number. The rest were proposals. Their state on 8 October 2026 is summarised under "The pass of 7 October 2026" below, which updates "The pass of 3 and 4 October 2026", and each entry's status line gives it. A further 53 reports were merged into the entry they duplicated, 9 restated something already known and 1 was refuted. The table near the end lists all of them.
 
+A review of both manuscripts and their code on 2 December 2026 added the entries R1-01 to
+R2-66, listed under "The review of 2 December 2026".
+
 ## How to read an entry
 
 - **Severity.** BLOCKING means the defect breaks reproducibility or can silently produce a
@@ -26,6 +29,723 @@ artefacts.
   give the reason, which is usually that the change lands in the author's uncommitted edits of
   10 and 11 September, in a manuscript source, or in the four files coupled to the decoding
   tensor fingerprint while the gender decoding job runs on HTC.
+
+
+
+
+## The review of 2 December 2026
+
+On 2 December 2026, both manuscripts, Paper 2's supplement and the code that prints their
+values were reviewed on the branch `claude/draft-review-refinement-0my4zr`. Section
+reviewers read each manuscript against the stored results and the scripts, and independent
+verifiers tried to refute every finding before it was acted on. A separate check covered
+every cited work: each bibliographic field against Crossref and other indices, and each
+attributed claim against the full text where it could be read and otherwise against the
+abstract. Citations were added only after a first verification and an adversarial second
+check. Language, length and the placement of material between the main text and the
+appendices or the supplement were revised in the same pass.
+
+The review left 151 entries, 85 for Paper 1 and 66 for Paper 2: three BLOCKING, 44 MAJOR
+and 104 MINOR. Of these, 115 were resolved in this revision and 24 in part. Twelve are
+open, six of them awaiting an author decision, and the rest need a run on the cluster or a
+change to code that a queued job reads. No model was refitted. The values that changed in
+print are listed in `CHANGELOG.md` under 2026-12-02. Entries carry the identifiers R1-nn
+(Paper 1) and R2-nn (Paper 2), in the order of the review's own identifiers, which are
+given in brackets. The titles keep the review's table and appendix labels. Paper 1's
+appendices were relettered in this revision, so its Tables B1, B3 and D1 are now Tables
+C1, C3 and F1, the content of its Appendix A is now in Appendices B and D, and its
+Appendix D is now Appendix F.
+
+### Paper 1
+
+- **R1-01 (p1-H-01). Limitations bound on the trigger-rule shift is computed from a typed
+  discarded share (0.362) that disagrees with the stored share (0.356) (MINOR, resolved in
+  this revision. Fix could change a reported number: yes).** The appendix and the
+  Limitations take the shift bound from one named constant, the discarded share Amendment
+  5 expected (TRIG_PROTOCOL_SHARE = 0.362), times the stored bound, and label it as the
+  protocol's figure. The test checks the same product.
+- **R1-02 (p1-H-02). Typed "held fixed at approximately 750 ms" sits beside a stored
+  census in which the next word began 743 to 864 ms after the critical word (MINOR,
+  resolved in this revision. Fix could change a reported number: no).** The Procedure
+  calls the 750 ms asynchrony programmed, not realised. The authors should confirm that
+  750 ms is the programmed value. A by-condition onset census needs the raw logs.
+- **R1-03 (p1-H-03). The session spacing ("one week apart") and the retention interval
+  ("about four months") are typed in prose and six figure notes with no stored source
+  (MAJOR, open, author decision. Fix could change a reported number: no).** Session
+  spacing and the retention interval have no stored source. Needs
+  00_extract_participants.R to export the realised intervals from the participant key on
+  the cluster.
+- **R1-04 (p1-H-04). The Session 2 reference figures ("four times more accurate", "up to
+  2.3 µV" in "four recordings") have no stored source, and 2.3 µV comes from a validation
+  the authors later called circular (MAJOR, resolved in part. Fix could change a reported
+  number: yes).** Fallback applied: 'more accurate', and the 2.3 µV sentence replaced.
+  Preferred: compute the uncorrected displacement for all analysed Session 2 exports in an
+  audit script and print it.
+- **R1-05 (p1-H-05). The pseudoreplication figures that justify the respecified ERP model
+  (".45 and .64", "1.4 to 2.0") have no stored source (MAJOR, resolved in part. Fix could
+  change a reported number: yes).** The text says the .45 to .64 and 1.4 to 2.0 come from
+  frequentist checks of the first fits, before the reprocessing. Preferred: deposit the
+  check as a script and table.
+- **R1-06 (p1-H-06). "About 80% power" for the trigger-rule check has no stored source,
+  and the protocol it rests on is not in the repository (MAJOR, resolved in part. Fix
+  could change a reported number: no).** The appendix says the check was planned for about
+  80% power and prints, through trigger_wide_n(), the cells whose interval was already
+  wider than the bound. Open: docs/eeg_filter_reprocessing_protocol.md and its Amendment 5
+  power analysis are not in the repository, and trigger_check.py:13-14 points to an
+  analysis ISSUES.md does not hold.
+- **R1-07 (p1-H-07). EEG audit and reprocessing quantities are typed although stored files
+  hold them (all agree) (MINOR, resolved in part. Fix could change a reported number:
+  no).** The Method and the appendix print the realised trigger spacing from
+  _audit_trial_loss.csv. p1_typed_guard() checks the other typed audit, filter,
+  reconstruction and montage values, and the direction of the audit's Session 6 retention
+  gaps, against their files and prints a marker on any mismatch. Those values stay typed.
+- **R1-08 (p1-H-08). Exclusion and recovery counts (nine, three, two, four or five, about
+  a sixth, one) are typed in prose and table notes although config constants and results
+  files hold them (all agree) (MINOR, resolved in part. Fix could change a reported
+  number: no).** The same guard checks the counts of misfiltered, invalid and recovered
+  recordings. The counts stay typed.
+- **R1-09 (p1-H-09). Sampler, convergence and prior constants are typed in the Method, and
+  the ERP fits do not record the sampler settings the text states (MINOR, open. Fix could
+  change a reported number: no).** Needs the cluster: apply .les_p1_fit_settings() to the
+  cached ERP fits, re-pool _pooled_fit_metadata.csv and add a render-time check of the
+  typed sampler settings.
+- **R1-10 (p1-H-10). Decoder ridge and cluster-forming level are typed and not recorded by
+  the decoding run (MINOR, open. Fix could change a reported number: no).** Record
+  LES_DECODE_RIDGE, LES_DECODE_CLUSTER_ALPHA and LES_DECODE_TGM_STRIDE in
+  _decoding_provenance.csv at the next decoding run (with G08-02).
+- **R1-11 (p1-H-11). Montage counts (30 analysed electrodes, nine regions, 31 decoder
+  features) are typed although the coordinates file and a script constant hold them (all
+  agree) (MINOR, resolved in part. Fix could change a reported number: no).**
+  p1_typed_guard() checks 30 electrodes and nine regions against
+  _electrode_coordinates.csv. The 31 decoder channels need an n_features column from the
+  next decoding run.
+- **R1-12 (p1-H-12). The same counts appear as words in one place and numerals in another,
+  including a typed "seventeen" beside a computed "17" (MINOR, resolved in this revision.
+  Fix could change a reported number: no).** Counts of ten and above are numerals in the
+  prose.
+- **R1-13 (p1-H-13). RSVP design values (display-duration rule, 250 to 600 ms, 210 to 560
+  ms, an asynchrony of about 505 ms, three to six further words) have no stored source
+  (MINOR, open. Fix could change a reported number: no).** Extend
+  01b_extract_rsvp_timing.R to write the RSVP design values and print them.
+- **R1-14 (p1-H-14). "29 in one Session 3 recording in which CP2 had been interpolated"
+  has no stored source (MINOR, open. Fix could change a reported number: no).** Name the
+  participant and session of the 29-channel ICA, or have the history pass write the
+  channel count per recording.
+- **R1-15 (p1-H-15). The session durations of the protocol (1.5, 2.5, 2.5, 3, 1 and 2.5
+  hours) are typed without a source (MINOR, resolved in this revision. Fix could change a
+  reported number: no).**
+- **R1-16 (p1-L-01). A 2026 critical commentary on the project's own design paper
+  (gonzalezalonso2025) is not acknowledged, and the copying-based framing it disputes is
+  presented as uncontested (MAJOR, resolved in this revision. Fix could change a reported
+  number: no).**
+- **R1-17 (p1-L-02). The language of instruction is not reported, although a 2026 study of
+  Norwegian-English bilinguals finds that it can override structural similarity as a
+  source of transfer (MAJOR, open, author decision. Fix could change a reported number:
+  no).** Confirm the language of instruction and training in each group. A verified entry
+  for Jensen (2026) is ready if a Limitations sentence is added.
+- **R1-18 (p1-L-03). The paper's central null is not set against the field-specific
+  replication showing that the Typological Primacy Model's founding null needed
+  equivalence testing (MINOR, resolved in this revision. Fix could change a reported
+  number: no).**
+- **R1-19 (p1-L-04). The 'online evidence has begun to appear' sentence cites one study
+  and omits a 2026 self-paced reading study of gender agreement in L3 Norwegian and the L3
+  EEG study already in the bibliography (MINOR, resolved in this revision. Fix could
+  change a reported number: no).**
+- **R1-20 (p1-L-05). A 2026 ERP study of native Norwegian gender agreement provides the
+  first-language benchmark the Limitations say is missing (MINOR, resolved in this
+  revision. Fix could change a reported number: no).**
+- **R1-21 (p1-L-06). The Introduction states the LAN's link to agreement checking without
+  a citation and without the caveat the Method itself relies on (MINOR, resolved in this
+  revision. Fix could change a reported number: no).**
+- **R1-22 (p1-L-07). A single retention study is cited as 'training studies' in the plural
+  (MINOR, resolved in this revision. Fix could change a reported number: no).**
+- **R1-23 (p1-L-08). Recent semi-artificial tests that separate lexical from structural
+  cues are not cited where the paper discusses that confound (MINOR, resolved in this
+  revision. Fix could change a reported number: no).**
+- **R1-24 (p1-M3-01). Standardised +/-0.5 codes become about +/-1, so every grammaticality
+  coefficient is half the condition difference, which the paper never states and one
+  comparison gets wrong (MAJOR, resolved in this revision. Fix could change a reported
+  number: no).**
+- **R1-25 (p1-M3-02). 'Positive values indicate an effect that strengthened' is wrong for
+  the cells whose grammaticality effect is negative (MAJOR, resolved in this revision. Fix
+  could change a reported number: no).**
+- **R1-26 (p1-M3-03). Retention-free refits add a within-participant grammaticality x
+  retention term without its by-participant slope, against the paper's own rule, and
+  credible language-conditioned results rest on it (MAJOR, resolved in part. Fix could
+  change a reported number: yes).** Interim disclosure applied. Definitive: refit the 24
+  retention-free models with a by-participant grammaticality x retention slope.
+- **R1-27 (p1-M3-04). The by-item structure is called maximal as justified by the design
+  but omits the grammaticality x session slope the text says the design supports (MAJOR,
+  resolved in part. Fix could change a reported number: no).** The Method says the
+  structure is maximal for participants only. Optional: a sensitivity grid with the
+  by-item grammaticality x session slope.
+- **R1-28 (p1-M3-05). The cluster correlations (.45 to .64) and the 1.4 to 2.0 narrowing
+  factor are quoted as 'in these data' but come from an unarchived lme4 check on the
+  superseded sample (MAJOR, resolved in part. Fix could change a reported number: yes).**
+  As p1-H-05.
+- **R1-29 (p1-M3-06). 'Every participant sees every sentence frame' is contradicted by the
+  item inventory the paper itself quotes (MINOR, resolved in this revision. Fix could
+  change a reported number: no).**
+- **R1-30 (p1-M3-07). The imputed L1-dominance score is not zero after standardisation,
+  because the z-score is taken over trials (MINOR, resolved in this revision. Fix could
+  change a reported number: no).**
+- **R1-31 (p1-M3-08). The session standardisation frame is stated as within property for
+  the accuracy models only, but the ERP models standardise within each cell too (MINOR,
+  resolved in this revision. Fix could change a reported number: no).**
+- **R1-32 (p1-M3-09). 'Overall = averaged over the two groups' and 'averaged over
+  sessions' are trial-weighted averages at z = 0, not simple averages (MINOR, resolved in
+  this revision. Fix could change a reported number: no).**
+- **R1-33 (p1-M3-10). The claim that the margin over the ESS floor is 'narrow' is not
+  supported by the minima the sentence reports (MINOR, resolved in this revision. Fix
+  could change a reported number: no).**
+- **R1-34 (p1-M3-11). The prior predictive check is claimed for accuracy as well as
+  amplitude, but only the ERP check exists (MINOR, resolved in this revision. Fix could
+  change a reported number: no).**
+- **R1-35 (p1-M3-12). Code comments in 04 and 05 contradict the stored item inventory and
+  the paper's signal-detection reading (MINOR, resolved in this revision. Fix could change
+  a reported number: no).** 04's item census is recounted from
+  results/_accuracy_item_inventory.csv (41,181 trials), and 05's first_session_advantage()
+  comment reads the term as a difference in response bias.
+- **R1-36 (p1-M4-01). Method says decoding was cross-validated strictly out-of-participant
+  throughout, but the cross-property analysis trains and tests on the same participants
+  (MAJOR, resolved in this revision. Fix could change a reported number: no).**
+- **R1-37 (p1-M4-02). Differential object marking's cross-language peak (0.58) is quoted
+  without its pre-stimulus level, which is already 0.55 (MAJOR, resolved in this revision.
+  Fix could change a reported number: no).**
+- **R1-38 (p1-M4-03). Results say the cluster test establishes that the
+  differential-object-marking conditions are separable 'throughout the trial', which the
+  section's own reading of clusters forbids (MAJOR, resolved in this revision. Fix could
+  change a reported number: no).**
+- **R1-39 (p1-M4-04). Step 08 header says baseline subtraction prevents the decoder from
+  exploiting baseline differences, contradicting the manuscript, the step 09 header and
+  N21 (MINOR, resolved in this revision. Fix could change a reported number: no).** 08's
+  header now says that subtraction does not equalise the conditions' baselines.
+- **R1-40 (p1-M4-05). Transparency section says the temporal-generalisation matrices are
+  not summarised numerically, but the Results report four values from one (MINOR, resolved
+  in this revision. Fix could change a reported number: no).**
+- **R1-41 (p1-M4-06). Which decoding analyses carry no permutation null is stated three
+  different ways (MINOR, resolved in this revision. Fix could change a reported number:
+  no).**
+- **R1-42 (p1-M4-07). Figure label prints q = .001 for clusters at the permutation floor,
+  where the text's own formatter prints < .001 (MINOR, resolved in this revision. Fix
+  could change a reported number: no).** .q_txt() prints q < .001 at the permutation
+  floor.
+- **R1-43 (p1-M4-08). Results count '21 samples surviving FDR', a sample-level reading the
+  Method and figure note disclaim (MINOR, resolved in this revision. Fix could change a
+  reported number: no).**
+- **R1-44 (p1-M4-09). Temporal-generalisation loop assigns NULL into a list element, which
+  deletes it and would misalign every later training time (MINOR, open. Fix could change a
+  reported number: no).** Code change in 09 (assign list(NULL), not NULL), to apply at the
+  reconciliation deployment. It did not fire in the reported run.
+- **R1-45 (p1-M4-10). Session and session-by-language breakdowns are described as an
+  analogue of the ERP interaction terms and, in 09, as 'the multivariate transfer test',
+  but no slope or language contrast is computed (MINOR, resolved in this revision. Fix
+  could change a reported number: no).**
+- **R1-46 (p1-M4-11). Undersampling is redrawn independently at every fold, time point and
+  permutation, which the Method does not say (MINOR, resolved in this revision. Fix could
+  change a reported number: no).**
+- **R1-47 (p1-M4-12). 09 comments describe within-block partials for the session blocks,
+  but only the overall block writes one (MINOR, resolved in this revision. Fix could
+  change a reported number: no).** 09's clean-run recipe says only the overall block
+  writes a partial.
+- **R1-48 (p1-M4-13). The Results hedge on why differential object marking separates
+  before onset while the same section and the Discussion state the cause as fact (MINOR,
+  resolved in this revision. Fix could change a reported number: no).**
+- **R1-49 (p1-N-01). Discussion says the groups did not differ in the Session 4 to 6
+  sensitivity change, but the interval it prints excludes zero and Strength of evidence
+  counts the same contrast as credible (MAJOR, resolved in this revision. Fix could change
+  a reported number: no).**
+- **R1-50 (p1-N-02). Participants section says a participant without the L1-dominance
+  score is removed by listwise deletion, but the Method and the extraction code give that
+  participant the mean score and keep every trial (MAJOR, resolved in this revision. Fix
+  could change a reported number: no).**
+- **R1-51 (p1-N-03). 'No language-conditioned term is credible in any cell' and 'the one
+  language-conditioned ERP result' are contradicted by credible grammaticality × language
+  and grammaticality × session × language terms that the CSVs hold and the text omits
+  (MAJOR, resolved in this revision. Fix could change a reported number: no).**
+- **R1-52 (p1-N-04). Differential-object-marking criterion changes (and the Mini-English
+  gender sensitivity decline) are reported as credible, but they vanish in the added-slope
+  refit that the paper uses to downgrade the gender criterion result (MAJOR, resolved in
+  this revision. Fix could change a reported number: no).**
+- **R1-53 (p1-N-05). Cover letter says the two papers 'analyse different outcomes', but
+  both model the same grammaticality-judgement trials (MAJOR, resolved in this revision.
+  Fix could change a reported number: no).** The cover letter now says that both papers
+  analyse the grammaticality judgements, this paper as sensitivity and response criterion
+  compared between the miniature languages and the companion as accuracy predicted by the
+  baseline measures and, in signal-detection refits, as sensitivity and response bias. It
+  also says that only this paper analyses the event-related potentials.
+- **R1-54 (p1-N-06). The Mini-English Session 6 retention gaps (4.2, 1.1 and 6.7 points,
+  odds ratio 0.83) come from the legacy 17-recording export sample, not from the analysed
+  data the paragraph says it describes (MINOR, resolved in this revision. Fix could change
+  a reported number: yes).** The appendix says the tests of condition, group and session
+  ran on the September 2026 exports (17 Mini-English Session 6 recordings against 18
+  analysed) and prints the gaps in the analysed data through ret_gap().
+- **R1-55 (p1-N-07). Limitations say the trigger rule discarded 36% of the critical words,
+  a share taken from the 17-recording check subsample, while the Method's full-data
+  figures are 33 to 34% (MINOR, resolved in this revision. Fix could change a reported
+  number: yes).** trigger_limit_sentence() prints the share for the recordings the check
+  could rebuild and adds that it was about a third across all recordings, which the Method
+  reports in full.
+- **R1-56 (p1-N-08). Table B3 is presented as the full record of the judgement contrasts
+  but omits the Session 4 to 6 changes that the text quotes and that Table B1's note
+  points to (MINOR, resolved in this revision. Fix could change a reported number: no).**
+- **R1-57 (p1-N-09). An interval bound that excludes zero is printed as '0.0000' in one
+  place and '−0.0000' in another, so a credible term reads as touching zero (MINOR,
+  resolved in this revision. Fix could change a reported number: yes).** .num_signed()
+  keeps the sign of a bound rounded to zero in report_effect(), report_contrast(),
+  ret_lang_diff() and report_sdt().
+- **R1-58 (p1-N-10). The prior-sensitivity sentence quotes the largest ERP shift (0.0004)
+  for the maximal structure only, although it introduces refits under both structures, and
+  the base structure's shift is 0.0006 (MINOR, resolved in this revision. Fix could change
+  a reported number: yes).**
+- **R1-59 (p1-N-11). 'A participant retained 31.48 of the 48 grammatical trials and 31.43
+  of the ungrammatical ones' averages group means, not participants, and disagrees with
+  the cell-weighted 31.5 quoted in the sentence before (MINOR, resolved in this revision.
+  Fix could change a reported number: yes).**
+- **R1-60 (p1-N-12). Appendix D says the diversity-covariate refit's estimates appear
+  nowhere, but the Discussion relies on that refit (MINOR, resolved in this revision. Fix
+  could change a reported number: no).** The convergence-diagnostics appendix (Appendix F)
+  now says that the diversity refit is cited only in the Discussion, beside the refits it
+  is counted with.
+- **R1-61 (p1-N-13). Table notes say an em dash marks a fit 'not yet available', but the
+  dashes in Table D1 mark robustness fits that were never planned under the base structure
+  (MINOR, resolved in this revision. Fix could change a reported number: no).**
+- **R1-62 (p1-N-14). Cross-reference '(see Materials)' names a section that does not exist
+  (MINOR, resolved in this revision. Fix could change a reported number: no).**
+- **R1-63 (p1-N-15). The post-critical asynchrony is described as 'held fixed', but the
+  census in the next paragraph puts the next word between 743 and 864 ms (MINOR, resolved
+  in this revision. Fix could change a reported number: no).**
+- **R1-64 (p1-N-16). Root README says the four EEG sessions run 'from first exposure',
+  which the manuscript explicitly denies (MINOR, resolved in this revision. Fix could
+  change a reported number: no).**
+- **R1-65 (p1-N-17). READMEs say no statistic is transcribed by hand, but the Method and
+  Appendix A carry typed statistics with no artefact behind them (MINOR, resolved in this
+  revision. Fix could change a reported number: no).** Both READMEs limit the claim to the
+  Results and say which Method and appendix values are typed.
+- **R1-66 (p1-S-01). Abstract, Conclusion, highlight 5 and cover letter say the TPM 'does
+  not allow' the observed absence, which the paper's own derivation and evidence do not
+  support (MAJOR, resolved in this revision. Fix could change a reported number: no).**
+- **R1-67 (p1-S-02). 'What the results establish' and 'showed ... no more sensitive'
+  assert a null the paper itself says is not demonstrated, and the precision is weakest
+  exactly where the TPM predicts (MAJOR, resolved in this revision. Fix could change a
+  reported number: no).**
+- **R1-68 (p1-S-03). The result is credited to property-by-property accounts although the
+  L2 Status Factor predicts it as strictly, and the structural-similarity version of those
+  accounts also predicted a Mini-Norwegian advantage (MINOR, resolved in this revision.
+  Fix could change a reported number: no).**
+- **R1-69 (p1-S-04). Effects are attributed to the lexicon although the two miniature
+  languages also differ in where gender is marked, and the abstract describes them as
+  differing in lexicon only (MAJOR, resolved in this revision. Fix could change a reported
+  number: no).**
+- **R1-70 (p1-S-05). The Session 2 training gate is an unaddressed alternative explanation
+  for the first-session null, and the earliest measure of gender learning, the gate test,
+  is not analysed (MINOR, resolved in this revision. Fix could change a reported number:
+  no).** The Discussion names performance-dependent retraining. Reporting first-attempt
+  outcomes by group would reverse G04-05 and is the authors' decision.
+- **R1-71 (p1-S-06). The predictions treat the learners as having two prior grammars, but
+  48 of 64 know a further language, every one of them gendered, including Swedish and
+  Danish, whose suffixed gender-marked definite article is the Mini-Norwegian structure
+  (MINOR, resolved in this revision. Fix could change a reported number: no).** Parts 1 to
+  3 applied (other_lang_sentence() checks the named languages against a list of gendered
+  languages). Part 5 left to the authors.
+- **R1-72 (p1-S-07). The Results and Discussion say the late gender effect 'strengthened'
+  over the retention interval, but the refits the paper names as the ones that bear on
+  consolidation imply almost no change from Session 4 to Session 6 (MINOR, resolved in
+  this revision. Fix could change a reported number: no).**
+- **R1-73 (p1-S-08). The ERP evidence against a Mini-Norwegian advantage is understated:
+  the grammaticality x language coefficient is half the group difference, and its upper
+  bounds exclude an effect confined to the Mini-Norwegian group (MINOR, resolved in this
+  revision. Fix could change a reported number: yes).**
+- **R1-74 (p1-S-09). Near-chance cross-property generalisation is read as evidence for
+  construction-specific coding although within-property decoding of gender and verb-object
+  agreement is no higher (MAJOR, resolved in this revision. Fix could change a reported
+  number: no).**
+- **R1-75 (p1-S-10). The replication paragraph states, without its 'suggestive' grade,
+  that both studies agree the lexicon shows in task engagement, and equates an ERP
+  attention effect with a judgement criterion (MAJOR, resolved in this revision. Fix could
+  change a reported number: no).**
+- **R1-76 (p1-S-11). The transfer predictions were rewritten after the results, which only
+  the Method discloses, while the Introduction, abstract and highlights present the
+  contrast as a test (MINOR, resolved in this revision. Fix could change a reported
+  number: no).**
+- **R1-77 (p1-S-12). Participants says the participant without the L1-dominance score was
+  dropped by listwise deletion, Data analysis says the score was mean-imputed so no trial
+  was lost (MAJOR, resolved in this revision. Fix could change a reported number: no).**
+- **R1-78 (p1-S-13). The Limitations say further-language experience is 'partly absorbed'
+  by the L1-dominance covariate, which the Method says adjusts none of the grammaticality
+  effects (MAJOR, resolved in this revision. Fix could change a reported number: no).**
+- **R1-79 (p1-S-14). The early differential-object-marking ERP effect is read as
+  violation-related although the same pre-critical difference makes the decoding
+  uninterpretable, and the baseline covariate does not remove that confound as the Method
+  claims (MAJOR, resolved in this revision. Fix could change a reported number: no).**
+- **R1-80 (p1-S-15). Highlight 3 says the gender ERP effects 'did not differ by language',
+  which the Discussion says the data cannot show (MINOR, resolved in this revision. Fix
+  could change a reported number: no).** Highlight 3 now reads 'Gender-agreement ERP
+  effects grew over sessions, with no credible group difference'.
+- **R1-81 (p1-S-17). Analysis a reviewer would demand that needs the cluster draws: the
+  ERP group difference at Session 2, where the TPM prediction applies (MINOR, resolved in
+  part. Fix could change a reported number: no).** Text applied. Optional: derive the ERP
+  Session-2 language contrast in script 05.
+- **R1-82 (p1-S-18). The Method says trial loss 'lowers precision without favouring either
+  side' of the contrast, but the appendix check found the discarded gender trials more
+  negative in all six cells (MINOR, resolved in this revision. Fix could change a reported
+  number: no).**
+- **R1-83 (p1-S-19). The late-window overlap with the next word is said to be unable to
+  'manufacture a grammaticality effect', but the response to the next word can itself
+  differ by condition (MINOR, resolved in this revision. Fix could change a reported
+  number: no).**
+- **R1-84 (p1-S-20). Results summary sentence says the early and middle gender effect
+  'grew ... in the late window', and the late-window G x S term is called a 'learning
+  effect' although it spans the gap without exposure (MINOR, resolved in this revision.
+  Fix could change a reported number: no).**
+- **R1-85 (p1-S-22). Cross-language decoding is introduced as a question but answers none
+  the paper asks, and is then set aside (MINOR, resolved in this revision. Fix could
+  change a reported number: no).**
+
+### Paper 2
+
+- **R2-01 (p2-H-01). The generative-AI period is July to September 2026 in the author note
+  but July to October 2026 in the Method (BLOCKING, resolved in this revision. Fix could
+  change a reported number: no).**
+- **R2-02 (p2-H-02). The source of the typed exclusion count is a Paper 1 file absent from
+  this repository, so _config.R stops and neither P2 document builds here (BLOCKING,
+  resolved in this revision. Fix could change a reported number: no).** The companion
+  files Paper 2 reads are vendored under paper_1_transfer/ (configuration, accuracy
+  extractor, five results tables), so the repository renders and runs on its own.
+- **R2-03 (p2-H-03). The abstract's typed "65" has no render-time guard and counts the
+  excluded participant, unlike the companion paper's guarded abstract (MAJOR, resolved in
+  this revision. Fix could change a reported number: no).** The abstract states the
+  enrolled and the analysed samples (65 and 50), and abstract_guard() checks both.
+- **R2-04 (p2-H-04). Trimming, trial-count, band and search-window constants are typed
+  although _config.R, which both documents source, holds them, and the logged step for the
+  supplement's "48" was not carried out (MINOR, resolved in part. Fix could change a
+  reported number: no).** The supplement prints the digit-span trial count. Open: have 01
+  and 03 write the trimming, band and search-window settings to artefacts and print them.
+- **R2-05 (p2-H-05). Sampler, threading, compiler and convergence settings are typed
+  although _provenance.csv now records them and prov() already prints the versions beside
+  them (MAJOR, resolved in part. Fix could change a reported number: no).** The Method and
+  S7 print chains, iterations, adapt_delta, max_treedepth, threads, compiler and
+  optimisation level from _provenance.csv. Open: per-fit records for the Part B fits, and
+  the convergence thresholds in _pooled_convergence.csv.
+- **R2-06 (p2-H-06). "Two" floor-pinned IAF recordings is typed in four places, although
+  the logged helper that would compute it was not added (MINOR, resolved in this revision.
+  Fix could change a reported number: no).** iaf_unresolved_n() computes the floor-pinned
+  count.
+- **R2-07 (p2-H-07). Supplement S4 types the specparam recording counts: three of them are
+  held by 07_aperiodic_features.csv and three have no stored source (MINOR, resolved in
+  part. Fix could change a reported number: no).** S4 prints the recording and peak
+  counts. The counts under bounded refinement are disclosed as coming from the authors'
+  run of 07. A peak table and a bounded-refinement option in 07 would let them be printed.
+- **R2-08 (p2-H-08). Welch, electrode, specparam and passband settings are typed in both
+  documents but held only inside scripts 03, 07 and 12, with no artefact to print them
+  from (MINOR, open. Fix could change a reported number: no).** Have 03, 07 and 12 write
+  their Welch, specparam and passband settings to results/_rseeg_settings.csv and print
+  them.
+- **R2-09 (p2-H-09). Counts written as words that stored results already hold: the
+  returning participant, the 18 coefficients and the three projpred models (MINOR,
+  resolved in part. Fix could change a reported number: no).** The coefficient and
+  projpred-model counts are computed. The flow-figure note's returning participant is
+  computed by p2_returning_sentence() once the note is built with !expr.
+- **R2-10 (p2-H-10). Typed quantities with no stored source: the re-keyed spreadsheet
+  rows, the recording length and retention, the session intervals and the fourfold
+  overstatement (MINOR, resolved in part. Fix could change a reported number: no).** The
+  fourfold overstatement is computed (gamma_old_ratio(), median 4.6). Open: re-keyed rows
+  and recording durations need step 01 and 03 exports.
+- **R2-11 (p2-L-01). Discussion says randomised trials of language learning found no
+  working-memory gain, but a published RCT found a 2-back gain over waitlist (MAJOR,
+  resolved in this revision. Fix could change a reported number: no).**
+- **R2-12 (p2-L-02). A co-author's 2025 thesis on the same predictors and the same
+  learning task is neither cited nor disclosed (MAJOR, open, author decision. Fix could
+  change a reported number: no).** Confirm whether the 2025 master's thesis of a co-author
+  used participants analysed here, and cite or disclose it.
+- **R2-13 (p2-L-03). Discussion's summary of the aperiodic-exponent literature misreports
+  Euler et al. (2024) and omits the newer systematic review and the artificial-language
+  precedent (MAJOR, resolved in this revision. Fix could change a reported number: no).**
+- **R2-14 (p2-L-04). Statistical-learning evidence rests on a general-language
+  meta-analysis, although L2-specific and serial-reaction-time-specific syntheses exist
+  and bear on the specificity argument (MAJOR, resolved in this revision. Fix could change
+  a reported number: no).**
+- **R2-15 (p2-L-05). Inhibitory-control paragraph cites only null results for a claim it
+  calls unsettled, and supports an adult claim with a child cohort (MINOR, resolved in
+  this revision. Fix could change a reported number: no).**
+- **R2-16 (p2-L-06). Chen et al. (2022) is summarised as finding that 'cognitive control'
+  carried later variance, but the predictor was its updating component (MINOR, resolved in
+  this revision. Fix could change a reported number: no).**
+- **R2-17 (p2-L-07). Recent target-journal precedent for a capacity that both predicts and
+  changes with intensive language training is not cited (MINOR, resolved in this revision.
+  Fix could change a reported number: no).**
+- **R2-18 (p2-L-08). kurokawa2026 is listed as 'Advance online publication' although it
+  has appeared in an issue (MINOR, resolved in this revision. Fix could change a reported
+  number: no).** kurokawa2026 carries its volume, issue and pages.
+- **R2-19 (p2-M2-01). Part A is framed as predicting attainment, but no
+  predictor-to-attainment association is estimated, and the prior rationale equates the
+  main effect with attainment (MAJOR, resolved in this revision. Fix could change a
+  reported number: no).**
+- **R2-20 (p2-M2-02). The Method says the Part A posterior predictive checks are available
+  with the analysis code, but no check is in the repository (MAJOR, resolved in part. Fix
+  could change a reported number: no).** The Method no longer says the checks are
+  available. The N18 colour-scheme restore is fixed in both repositories. Open: deposit
+  the Part A check figures if they exist in the store.
+- **R2-21 (p2-M2-03). The N(1, 1) intercept prior sits on brms's centred intercept, not on
+  the intercept the paper reports (MINOR, resolved in this revision. Fix could change a
+  reported number: no).**
+- **R2-22 (p2-M2-04). The Method says the analyses ran under seed 20260607, but the
+  split-half reliabilities ran under seed 20260724 (MINOR, resolved in this revision. Fix
+  could change a reported number: no).**
+- **R2-23 (p2-M2-05). The fit record still takes prior_set from the raw environment
+  variable, although G01-13 is marked resolved (MINOR, resolved in this revision. Fix
+  could change a reported number: no).**
+- **R2-24 (p2-M2-06). Code comments and README describe the gender-agreement model as a
+  confirmatory sensitivity analysis on a near-stable trajectory, contrary to the
+  manuscript and the data (MINOR, resolved in this revision. Fix could change a reported
+  number: no).**
+- **R2-25 (p2-M2-07). 06b's header and stop message date the reported Part A fits and
+  their provenance record to 16 September, but both are from 21 October (MINOR, resolved
+  in this revision. Fix could change a reported number: no).**
+- **R2-26 (p2-M2-08). The supplement lists the informative prior magnitudes without saying
+  how they were chosen (MINOR, open, author decision. Fix could change a reported number:
+  no).** State in S6 how the informative prior magnitudes were chosen.
+- **R2-27 (p2-M4-01). The Paper 2 repository cannot run any Part B or comparison script,
+  or render either document: _config.R sources a Paper 1 file the repository does not
+  contain (BLOCKING, resolved in this revision. Fix could change a reported number: no).**
+  As p2-H-02.
+- **R2-28 (p2-M4-02). Supplement S5 and the Method describe a projection-predictive
+  selection on the reported Part A models, but the only selection run used superseded fits
+  with 55, 55 and 49 participants (MAJOR, resolved in part. Fix could change a reported
+  number: no).** S5 and the Method disclose that the selection ran on earlier fits
+  (projpred_n_list()). Rerunning 08 on the reported fits would remove the disclosure, and
+  a marker then asks for it.
+- **R2-29 (p2-M4-03). The joint pre/post model gives each participant one intercept across
+  three differently scaled and differently polarised indices, so its estimates do not
+  compare each participant with their own baseline on each index, and the Results
+  misattribute its lost precision (MAJOR, resolved in part. Fix could change a reported
+  number: yes).** Fallback text applied. Preferred: refit the joint pre/post model with a
+  by-participant-by-measure intercept.
+- **R2-30 (p2-M4-04). The Method says the elpd difference is reported with a
+  participant-clustered standard error, but the PSIS-LOO difference carries loo_compare's
+  independent-trial SE, and its 'twice the SE' verdict uses that SE (MAJOR, resolved in
+  this revision. Fix could change a reported number: no).**
+- **R2-31 (p2-M4-05). The fold-constancy screen tests each held-out fold, but each fold's
+  projection is fitted on the training folds, so the adjusted beta power is removed
+  although no training set is constant on it (MINOR, open, author decision. Fix could
+  change a reported number: no).** Reword S5 (option A) or test the training complements
+  in 08 and rerun (option B).
+- **R2-32 (p2-M4-06). Header comments in 09b and 09c state superseded sample sizes, trial
+  counts and LOO results (MINOR, resolved in this revision. Fix could change a reported
+  number: no).**
+- **R2-33 (p2-M4-07). results/README.md and 09's header call the PSIS-LOO comparison and
+  the gender-only model 'pre-specified', which contradicts the manuscript's statement that
+  the analyses are exploratory (MINOR, resolved in this revision. Fix could change a
+  reported number: no).**
+- **R2-34 (p2-M4-08). The Method's gloss of the measure-by-session terms ('how much less
+  that measure changed') reverses the sign of the printed coefficients, and the Results
+  call the ASRT contrast 'unaffected' by the alignment for a reason that does not hold in
+  this model (MINOR, resolved in this revision. Fix could change a reported number: no).**
+- **R2-35 (p2-N-01). Supplement S9 reports 0.13 as the largest change in an
+  individual-difference term, but 0.13 is the change in a design term (the session slope);
+  the correct value is 0.06 (MAJOR, resolved in this revision. Fix could change a reported
+  number: yes).** S9 now prints 0.06 as the largest change in an individual-difference
+  term.
+- **R2-36 (p2-N-02). Table B1 Ns (63, 56, 63) include the participant the Participants
+  section says is excluded from every analysis, so they cannot be reconciled with the 62
+  and 55 Session-1 counts (MINOR, resolved in this revision. Fix could change a reported
+  number: no).** The Participants sentence and the Table B1 note say the excluded
+  participant enters the split-half reliabilities.
+- **R2-37 (p2-N-03). The abstract gives 65 as the sample of the prediction analysis, which
+  was fitted to 50 participants (63 with a trajectory) (MINOR, resolved in this revision.
+  Fix could change a reported number: yes).**
+- **R2-38 (p2-N-04). The generative-AI statement dates the tool's use to July to September
+  2026, while the Method says July to October 2026 (MINOR, resolved in this revision. Fix
+  could change a reported number: no).**
+- **R2-39 (p2-N-05). Figure S1 and Section S8 misstate the frame of the distribution plot,
+  and Figure 2 states no frame although the Results says the display frames are given in
+  their notes (MINOR, resolved in this revision. Fix could change a reported number:
+  no).**
+- **R2-40 (p2-N-06). The projection-predictive selection described in S5 was run on
+  superseded fits of 55 and 49 participants, not on the reported 50 and 44 (MINOR,
+  resolved in part. Fix could change a reported number: no).** As p2-M4-02.
+- **R2-41 (p2-N-07). Text calls the Spearman–Brown value the "split-half reliability",
+  while Table B1 labels it Spearman–Brown r and prints a different split-half r (MINOR,
+  resolved in this revision. Fix could change a reported number: no).**
+- **R2-42 (p2-N-08). The Method says the Stroop screen "removed six Session-1 batteries",
+  but it removed only their Stroop scores, and the 62-battery count keeps them (MINOR,
+  resolved in this revision. Fix could change a reported number: no).** The Method now
+  says that the screen withheld the Stroop score, but not the other two indices, of the
+  Session 1 batteries it flagged.
+- **R2-43 (p2-N-09). hpc/README.md gives the common sample as 49 participants, the fitted
+  common sample is 44 (MINOR, resolved in this revision. Fix could change a reported
+  number: no).**
+- **R2-44 (p2-S-01). The 'level-not-rate asymmetry' is claimed to be prior-robust, but
+  under weak priors a rate term is more certain than the pooled level term (MINOR,
+  resolved in this revision. Fix could change a reported number: no).**
+- **R2-45 (p2-S-02). 'Rate' cannot index how fast learners improve: accuracy is near
+  ceiling at the first judgement and falls thereafter, yet the Introduction and the Prat
+  comparison treat it as learning speed (MINOR, resolved in this revision. Fix could
+  change a reported number: no).**
+- **R2-46 (p2-S-03). The broad-versus-single-capacity conclusion rests on a
+  credible/non-credible split, and the direct working-memory minus statistical-learning
+  contrast is never reported (MINOR, resolved in part. Fix could change a reported number:
+  no).** The Discussion's specificity claims are softened. Open: run 06 with
+  LES_P2_DERIVED_CONTRASTS=1 so that contrast_sentence() prints the direct contrast.
+- **R2-47 (p2-S-04). Conclusion states that working memory 'predicted' accuracy and 'rose'
+  without the qualifications that each result holds in only one of two specifications
+  (MAJOR, resolved in this revision. Fix could change a reported number: no).**
+- **R2-48 (p2-S-05). The individual alpha frequency is promoted as 'the one suggestive'
+  neural result and 'a lead for confirmatory work' on evidence no stronger than terms the
+  paper declines to interpret (MINOR, resolved in this revision. Fix could change a
+  reported number: no).**
+- **R2-49 (p2-S-06). Mini-language group is absent from the Part A model and never
+  discussed, although the two groups differ markedly in accuracy (MAJOR, resolved in part.
+  Fix could change a reported number: no).** The Method discloses the missing
+  mini-language term. Optional: refit Part A with it.
+- **R2-50 (p2-S-07). Part B's internal-control premise is withdrawn by the Discussion's
+  own concession, regression to the mean is misnamed as a mean-shifting threat, and the
+  training dose is not weighed (MINOR, resolved in this revision. Fix could change a
+  reported number: no).**
+- **R2-51 (p2-S-08). Abstract and Discussion say inhibitory control and statistical
+  learning 'did not' change, where the Results correctly say 'showed no credible change'
+  (MINOR, resolved in this revision. Fix could change a reported number: no).**
+- **R2-52 (p2-S-09). The battery is called 'executive function' in the title, Part B and
+  Figure 5, but two of its three tasks are not executive-function measures (MAJOR,
+  resolved in this revision. Fix could change a reported number: no).**
+- **R2-53 (p2-S-10). Digit span is described as a storage task, but the index sums forward
+  and backward recall, and the task description says 'four items each' (MINOR, resolved in
+  this revision. Fix could change a reported number: no).**
+- **R2-54 (p2-S-11). The statistical-learning index on which both specificity arguments
+  rest is non-standard and long-tailed, and its reliability is read as validity (MAJOR,
+  resolved in part. Fix could change a reported number: no).** The
+  reliability-is-not-validity caveat is in the Limitations. Open: confirm the ASRT scoring
+  from the Gorilla export and the preregistration.
+- **R2-55 (p2-S-12). Part A promises predictors of 'attainment', but no
+  predictor-on-attainment estimate is reported, and the level association depends on where
+  level is evaluated (MINOR, resolved in this revision. Fix could change a reported
+  number: no).**
+- **R2-56 (p2-S-13). Raw band powers enter untransformed despite strong skew, a choice
+  disclosed only in a supplementary figure note, and it changes collinearity and leverage
+  (MAJOR, resolved in part. Fix could change a reported number: no).** The Method and the
+  Limitations disclose the untransformed band powers. Optional: log10 refits.
+- **R2-57 (p2-S-14). The abstract gives the enrolled N (65) for an analysis fitted to 50
+  participants (MINOR, resolved in this revision. Fix could change a reported number:
+  no).**
+- **R2-58 (p2-S-15). Title 'Intensive' and running head 'Plasticity' claim more than the
+  design and results (MINOR, resolved in this revision. Fix could change a reported
+  number: no).** The title no longer says 'Intensive', and the running head reads
+  'Predictors and Change in Multilingual Learning'.
+- **R2-59 (p2-S-16). The statistical-learning evidence base is called 'weak-to-null' in
+  the Results but receives the same positive prior tier as working memory, and WM and SL
+  are not 'modelled identically' (MINOR, resolved in this revision. Fix could change a
+  reported number: no).**
+- **R2-60 (p2-S-17). The working-memory effect is never translated into accuracy units, so
+  a reader cannot judge its size (MINOR, resolved in this revision. Fix could change a
+  reported number: no).** The Results translate the gender-agreement working-memory effect
+  to the probability scale through p2_wm_prob().
+- **R2-61 (p2-S-18). No sample-size justification or sensitivity statement in the Method
+  (MINOR, open, author decision. Fix could change a reported number: no).** State how the
+  sample size was set.
+- **R2-62 (p2-S-19). 'The aperiodic re-parameterisation sharpens the neural null'
+  overstates a check fitted to fewer participants with intervals as wide (MINOR, resolved
+  in this revision. Fix could change a reported number: no).** The sentence was reworded:
+  the aperiodic re-parameterisation is described as revealing no association, without the
+  claim that it sharpens the null.
+- **R2-63 (p2-S-20). 'The most favourable case' and the cover letter's 'shows why
+  slope-based aptitude findings disagree' generalise from one dataset (MINOR, resolved in
+  this revision. Fix could change a reported number: no).**
+- **R2-64 (p2-S-21). No display shows the raw participant-level association behind the
+  headline result, although it can be drawn from stored results (MINOR, resolved in this
+  revision. Fix could change a reported number: no).** Supplement Figure S5 plots each
+  participant's gender-agreement accuracy against each baseline predictor, marks the
+  participants of the fitted gender-agreement model and gives Spearman's rank correlation
+  over them in each panel.
+- **R2-65 (p2-S-22). The Part B timing is incomplete: the Session 1 to 5 interval and
+  whether the ASRT retest reused the Session 1 sequence are not stated (MINOR, resolved in
+  this revision. Fix could change a reported number: no).**
+- **R2-66 (p2-S-23). For a bilingualism readership the paper does not use the
+  participants' bilingual experience or say what the findings mean for bilingual learners
+  (MINOR, resolved in part. Fix could change a reported number: no).** The Limitations say
+  the LHQ3 English experience was not modelled. Optional: a refit with it as a covariate.
+
+### Attributions the authors should check
+
+No reader could reach the text that would settle the 21 attributions below, usually
+because the work is behind a paywall and its abstract does not cover the point. Each line
+gives the work and the claim it was checked for. Where this revision reworded the
+sentence, the question is whether the work supports the new wording.
+
+- Paper 1, `chen2007` (https://doi.org/10.1017/S136672890700291X): For morphosyntactic
+  violations, the P600 is a posterior, centroparietal positivity and it is obtained in
+  native speakers (cited jointly with mueller2005 and mueller2007).
+- Paper 1, `decarlo1998` (https://doi.org/10.1037/1082-989X.3.2.186): On the logit scale,
+  the sensitivity d_L (logit H minus logit F) is about 1.7 times the familiar probit d'.
+- Paper 1, `friederici2002tics` (https://doi.org/10.1016/S1364-6613(00)01839-8): The P600,
+  over centro-posterior sites, has been associated with syntactic reanalysis and repair
+  and with the late integration of syntactic and semantic information (cited together with
+  friederici2002pnas).
+- Paper 1, `gonzalezalonso2017` (https://doi.org/10.1177/1367006916649265): The
+  Typological Primacy Model expects non-facilitative transfer to be overcome with input,
+  so a group difference in the initial grammar could be erased by learning, and the data
+  speak against a persisting advantage more than against a difference at first ...
+- Paper 1, `gonzalezalonso2020` (https://doi.org/10.1016/j.jneuroling.2020.100939):
+  Judgement accuracy did not differ between the English-lexicon and Spanish-lexicon
+  groups.
+- Paper 1, `gonzalezalonso2020` (https://doi.org/10.1016/j.jneuroling.2020.100939):
+  gonzalezalonso2020 found no group difference in judgement accuracy, and their accuracy
+  measure could not have shown a criterion difference as such (i.e., they did not separate
+  sensitivity from response bias).
+- Paper 1, `gonzalezalonso2025` (https://doi.org/10.1080/14790718.2024.2415993):
+  Distinguishing wholesale from selective transfer accounts requires contrasts with
+  mutually exclusive predictions, measurements early enough to identify the initial
+  representation before learning obscures its provenance, and evidence that distinguishes
+  ...
+- Paper 1, `gonzalezalonso2025` (https://doi.org/10.1080/14790718.2024.2415993): Because
+  the first measurement in the present design follows training, no observation captures an
+  initial state free of learning; the citation supports the methodological point that
+  identifying the initial state requires measurement at the very start of ...
+- Paper 1, `gonzalezalonso2025` (https://doi.org/10.1080/14790718.2024.2415993): The
+  longitudinal artificial-language paradigm and the participants are those of the project
+  reported by González Alonso et al. (2025), restricted to its Norwegian site, the project
+  also having a Spanish site.
+- Paper 1, `gonzalezalonso2025` (https://doi.org/10.1080/14790718.2024.2415993): The
+  Typological Primacy Model expects non-facilitative transfer to be overcome with input,
+  so the data speak against a persisting advantage more than against a difference at the
+  very first encounter (cited jointly with gonzalezalonso2017).
+- Paper 1, `kruschke2018` (https://doi.org/10.3758/s13423-016-1221-4): An estimation-first
+  approach shifts the emphasis away from dichotomous null-hypothesis testing. The work was
+  checked for the reading of pd as a continuous index of directional certainty, for which
+  the paper now cites Makowski et al. (2019).
+- Paper 1, `kruschke2018` (https://doi.org/10.3758/s13423-016-1221-4): Within each model,
+  hierarchical shrinkage across participants and items already regularises the coefficient
+  estimates (cited with Gelman, Hill & Yajima 2012).
+- Paper 1, `macmillan2005` (https://doi.org/10.4324/9781410611147): The criterion is c_L =
+  -(logit H + logit F)/2 (a logistic-scale criterion), and it is negative when the learner
+  is ready to answer "grammatical" (a liberal or 'yes' bias). Both the formula and the
+  sign convention are credited to the book.
+- Paper 1, `osterhout1992` (https://doi.org/10.1016/0749-596X(92)90039-Z): Words that
+  violate the syntactic structure of a sentence elicit a late positivity (P600), larger
+  for ungrammatical than for grammatical sentences. The manuscript presents this as the
+  one firmly established directional effect.
+- Paper 1, `vandeschoot2021` (https://doi.org/10.1038/s43586-020-00001-2): Cited together
+  with Schad et al. (2021) and Depaoli & van de Schoot (2017) for the inference that,
+  because refitting under weakly informative priors left estimates and credibility
+  essentially unchanged, the informative priors regularise without driving the ...
+- Paper 1, `westergaard2017` (https://doi.org/10.1177/1367006916648859): The Linguistic
+  Proximity Model allows superficial, especially lexical, similarity to sway
+  crosslinguistic influence at the earliest stages, before learners can detect abstract
+  structural similarity.
+- Paper 1, `westergaard2021` (https://doi.org/10.1177/0267658319884116): The Linguistic
+  Proximity Model allows superficial, especially lexical, similarity to influence
+  crosslinguistic influence at the earliest stages, before learners can detect abstract
+  structural similarity.
+- Paper 2, `gelman2005` (https://doi.org/10.1093/pan/mpi032): The two-stage approach (fit
+  a slope per learner, then regress the slopes on predictors) treats a slope estimated
+  from few noisy trials as if it were measured without error.
+- Paper 2, `gelman2005` (https://doi.org/10.1093/pan/mpi032): Estimating by-participant
+  intercepts and slopes inside one multilevel model carries into the predictor estimates
+  the uncertainty that a two-stage slope analysis would discard.
+- Paper 2, `gonzalezalonso2025` (https://doi.org/10.1080/14790718.2024.2415993): The
+  participants are the Norwegian-site sample of the longitudinal artificial-language
+  project reported by González Alonso et al. (2025), whose Spanish site is not included.
+- Paper 2, `simons2016` (https://doi.org/10.1177/1529100616661983): Even active control
+  conditions do not fully rule out differential expectancy (cited with boot2013).
 
 ## The pass of 7 October 2026
 
@@ -247,11 +967,14 @@ What is left, by kind:
   scheme and stops it from ever replacing an error the body raised. The change is to the
   shared module, which no running job sources, and it needs no refit, because it changes
   only what happens after the figure is written.
-  Resolved on 2 December 2026 as proposed: both helpers save the scheme with `unlist()`,
-  and `.les_restore_scheme()` restores it inside `tryCatch()`, so a scheme the setter
-  rejects gives a warning and an error raised in the body survives. Checked with bayesplot
-  1.17.0 on the render box: a six-colour scheme is restored, the viridis scheme gives the
-  warning, and a body error is not replaced. 04's header is accurate again.
+  Resolved on 2 December 2026: both helpers save the scheme as `color_scheme_get()`
+  returns it, and `.les_restore_scheme()` restores a named scheme by its name and a custom
+  one from its six colours. The restore runs inside `tryCatch()`, so a failed restore gives
+  a warning and an error raised in the body survives. Restoring by name keeps the scheme's
+  name and mixed flag and also restores the viridis schemes, whose eight-digit colours the
+  setter rejects. Checked with bayesplot 1.17.0 on the render box: the default, viridis,
+  mixed, ColorBrewer and custom schemes come back unchanged, and a body error is not
+  replaced. 04's header is accurate again.
 
 - **N19. The re-pulled prior specification carries the signal-detection refits' bias
   priors, which the article's check against supplement S6 did not recognise (MAJOR,

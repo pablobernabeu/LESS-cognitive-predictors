@@ -295,9 +295,8 @@ gamma_att_obs_clause <- function() {
            names(gamma_att_tbl))) {
     return("*[observed-band ratio pending the gamma-attenuation artefact]*")
   }
-  sprintf(paste0("a median of %s of what the filter would pass of the background fitted over ",
-                 "2--40 Hz after its response is divided out, and %s when the background is ",
-                 "fitted to the passband alone"),
+  # Both values are medians: the calling sentence (supplement S3) opens with "At the median".
+  sprintf("%s of that amount, and %s when the background is fitted to the passband alone",
           gamma_att("median", col = "observed_over_transmitted"),
           gamma_att("median", col = "observed_over_transmitted_passband"))
 }
@@ -509,6 +508,7 @@ stroop_sens_sentence <- function() {
   dmax <- max(abs(j$median.u[j$predictor] - j$median.s[j$predictor]))
   design_txt <- .p2_design_change_txt(j, "without the screen", "with the screen")
   paste0(
+    "The Part A models were also fitted without the screen. ",
     if (is.null(.p2_rtscreen_post)) "" else
       paste0("Both fits compared here are on the judgement trials of the companion paper's ",
              "earlier reaction-time screen (Section S9), so the Stroop index is all that ",
@@ -634,7 +634,7 @@ rt_sens_sentence <- function() {
   dmax <- max(abs(j$median.u[j$predictor] - j$median.s[j$predictor]))
   n_all <- .p1_rt_all$n_kept[1]; n_sc <- .p1_rt_sc$n_kept[1]
   paste0(
-    "Until October 2026 the judgement trials of Part A were those that survive a reaction-time ",
+    "Until October 2026, the judgement trials of Part A were those that survive a reaction-time ",
     "screen carried over from the project's earlier preprocessing, which discards judgements of ",
     .p1_rt_sc$rt_min_ms[1], " ms or less or of ", format(.p1_rt_sc$rt_max_ms[1], big.mark = ","),
     " ms or more. The screen has no recorded rationale. It removes ",
@@ -644,7 +644,7 @@ rt_sens_sentence <- function() {
     apa_num(acc_of("kept"), digits = 1), "% for those it keeps. It also falls unequally on the ",
     "two language groups (", apa_num(share("Mini-English"), digits = 1), "% of the Mini-English ",
     "group's judgements against ", apa_num(share("Mini-Norwegian"), digits = 1), "% of the ",
-    "Mini-Norwegian group's) [@lesstransfer2026]. Both papers therefore analyse every judgement. ",
+    "Mini-Norwegian group's), as @lesstransfer2026 report. Both papers therefore analyse every judgement. ",
     "Fitted to the screened trials, the pooled raw-band model comprised ",
     meta_of(.p2_rtscreen_meta, "n_obs"), " trials, against ", meta_of(.p2_fitmeta, "n_obs"),
     " on every judgement. Working memory's association with overall accuracy was ",
@@ -751,7 +751,7 @@ stroop_rel_report <- function() {
   if (grepl("pending", value, fixed = TRUE) || identical(value, "NN")) {
     return(paste0("Its test-only split-half reliability is ", value, "."))
   }
-  sprintf("Its split-half reliability is %s, which is low for individual-differences inference.",
+  sprintf("Its Spearman--Brown reliability is %s, which is low for individual-differences inference.",
           value)
 }
 # The same quantity for the superseded Stroop index that included the practice block,
@@ -1833,16 +1833,6 @@ p2_sdt_sentence <- function() {
 # at least one of them credibly, and both bias intervals include zero. The bias intervals
 # are wide, so the sentence does not claim that working memory is unrelated to response
 # bias. It gives way to a marker when the estimates no longer fit it, as after a refit.
-# Guard for the Discussion's one-sentence reading of the signal-detection refits, which
-# restates the reading .p2_sdt_wm_reading() prints in the Results: positive working-memory
-# sensitivity terms in both refits, credible in at least one, and bias intervals that both
-# include zero. Prints nothing while that holds, and a visible marker otherwise.
-p2_sdt_disc_guard <- function() {
-  if (is.null(post_tbl) || !all(.p2_sdt_ids %in% post_tbl$model)) return("")
-  if (!startsWith(.p2_sdt_wm_reading(), " **[Check:")) return("")
-  " **[Check: the Discussion's reading of the signal-detection refits no longer matches their estimates. Revise it.]**"
-}
-
 .p2_sdt_wm_reading <- function() {
   ids <- .p2_sdt_ids
   wm <- "z_digit_span"; bias <- "recoded_grammaticality:z_digit_span"
@@ -1864,6 +1854,19 @@ p2_sdt_disc_guard <- function() {
          "from ungrammatical sentences apart. Its sensitivity terms were ", where,
          ", whereas both of its bias terms had intervals that included zero, although those ",
          "intervals are too wide to rule out a smaller association with response bias.")
+}
+
+# Guard for the Discussion's one-sentence reading of the signal-detection refits, which
+# restates the reading .p2_sdt_wm_reading() prints in the Results: positive working-memory
+# sensitivity terms in both refits, credible for gender agreement and not pooled, and bias
+# intervals that both include zero. Prints nothing while that holds, and a visible marker
+# otherwise.
+p2_sdt_disc_guard <- function() {
+  if (is.null(post_tbl) || !all(.p2_sdt_ids %in% post_tbl$model)) return("")
+  if (!startsWith(.p2_sdt_wm_reading(), " **[Check:") &&
+      isTRUE(.p2_credible(.p2_sdt_ids[["gender"]], "z_digit_span")) &&
+      isFALSE(.p2_credible(.p2_sdt_ids[["pooled"]], "z_digit_span"))) return("")
+  " **[Check: the Discussion's reading of the signal-detection refits no longer matches their estimates. Revise it.]**"
 }
 
 # Probability of direction alone, as an inline proportion (.fmt_pd()): for the places where the
@@ -1889,13 +1892,25 @@ minor_age <- function() {
 # The IAF-resolved sensitivity refit (04_fit_brms_predictors.R under LES_P2_IAF_RESOLVED=1)
 # drops the recordings iaf_unresolved_ids() lists, at the 7 Hz floor with no fitted peak. Its
 # estimate is reported once the pooled summaries carry the tagged model; until then the
-# sentence prints a visible pending marker.
+# sentence prints a visible pending marker. Step 04 drops a typed list from the
+# gender-agreement data. A later run of step 07, which the refit's input digest does not
+# cover, or a floor-pinned recording outside the fitted sample can therefore leave the refit
+# with a different number of exclusions from the count printed here. A marker stands in for
+# the sentence unless the fit records show the refit with exactly that many participants
+# fewer than the model it refits.
 iafres_sentence <- function() {
   id <- paste0(LES_P2_MODELS[["predictive_gender"]], "_iafres")
   if (is.null(post_tbl) || !any(post_tbl$model == id & post_tbl$parameter == "z_iaf")) {
     return(paste0("A refit of the gender-agreement model that excludes the ", iaf_unresolved_n(),
                   " floor-pinned recordings *[is pending, and its individual-alpha-frequency ",
                   "estimate will appear here once it is fitted]*."))
+  }
+  ids <- iaf_unresolved_ids()
+  drop_n <- suppressWarnings(as.integer(fit_n(LES_P2_MODELS[["predictive_gender"]])) -
+                             as.integer(fit_n(id)))
+  if (!is.null(ids) && !identical(drop_n, length(ids))) {
+    return(paste0("**[Check: the fit records do not show the IAF-resolved refit dropping as many ",
+                  "participants as there are floor-pinned recordings. Revise this sentence.]**"))
   }
   paste0("In a refit of the gender-agreement model that excludes the ", iaf_unresolved_n(),
          " floor-pinned recordings, the individual-alpha-frequency association was ",
@@ -2139,6 +2154,8 @@ gamma_old_ratio <- function() {
 # standard deviation above it, from the posterior medians. A plug-in of the medians, not a
 # posterior summary of the difference. The standard deviation is that of the Session 1
 # batteries, the frame the predictor was standardised over (02_extract_learning_trajectory.R).
+# The two accuracies are printed to three decimals so that their difference matches the
+# printed percentage-point difference (at two decimals they read .92 and .95 against 2.2).
 p2_wm_prob <- function(what = c("p0", "p1", "diff", "sd")) {
   what <- match.arg(what)
   if (what == "sd") {
@@ -2153,8 +2170,8 @@ p2_wm_prob <- function(what = c("p0", "p1", "diff", "sd")) {
   if (length(b0) != 1L || length(b1) != 1L) return("NN")
   p0 <- stats::plogis(b0); p1 <- stats::plogis(b0 + b1)
   switch(what,
-         p0 = apa_num(p0, digits = 2, gt1 = FALSE),
-         p1 = apa_num(p1, digits = 2, gt1 = FALSE),
+         p0 = apa_num(p0, digits = 3, gt1 = FALSE),
+         p1 = apa_num(p1, digits = 3, gt1 = FALSE),
          diff = formatC(100 * (p1 - p0), format = "f", digits = 1))
 }
 

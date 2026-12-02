@@ -81,7 +81,7 @@ format:
     include-in-header:
       - text: |
           % The article refers to the figures of this supplement as Figure S1 to
-          % Figure S4, so the figure counter is prefixed accordingly. The redefinition
+          % Figure S5, so the figure counter is prefixed accordingly. The redefinition
           % is deferred to the start of the document so that it follows the class's own
           % caption setup, and it governs both the caption label and every \ref.
           \AtBeginDocument{\renewcommand{\thefigure}{S\arabic{figure}}}
@@ -270,10 +270,10 @@ at 40 Hz and a tenth at 45 Hz. The transmission figures quoted in the Method of 
 article weight that response by each participant's aperiodic background, the broadband
 $1/f$ component on which the oscillatory peaks sit. This background is fitted over
 2--40 Hz after the filter's response is divided out, and the quantiles are taken across
-every recorded eyes-closed spectrum, including those outside a fitted model's sample. The
-power observed in the band is no more than the filter would pass of that background
+every recorded eyes-closed spectrum, including those outside a fitted model's sample. At the
+median, the power observed in the band is no more than the filter would pass of that background
 (`r gamma_att_obs_clause()`). The passband-only background is fitted over 2--18 Hz, where
-at least 90% of the power passes. On this evidence, the band holds the attenuated upper
+at least 90% of the power passes. On this evidence, the band in most recordings holds the attenuated upper
 tail of the broadband spectrum and shows no excess that would indicate a separate rhythm,
 line noise or another source that the filter did not remove. An earlier version of this
 analysis modelled each pass as fourth-order, which overstated the attenuation by a factor
@@ -289,7 +289,7 @@ above 20 Hz relative to the unparalysed state [@whitham2007]. Separating neurona
 myogenic contributions in this range requires careful artefact removal, for example by
 independent component analysis or beamforming source analysis, which the cited study
 applied to a 126-channel recording [@hipp2013]. This 32-channel montage had no
-electromyogram channels and was not designed for either method.
+electromyogram channels and was not designed for such separation.
 Recovering the band from the unfiltered recordings would replace a filter-attenuated
 measure with a muscle-dominated one. It would also change, after the analysis had been
 run, a predictor that was fixed before the analysis began. We report the band as unmeasurable in this dataset and treat a
@@ -499,7 +499,7 @@ separate export. `r les_task_duration_median_text(task_duration_home, task_durat
 ```{r}
 #| label: fig-s1-predictor-dist
 #| fig-cap: "Distributions of the Baseline Predictors"
-#| apa-note: "Each panel shows one baseline predictor on its own horizontal scale: the individual values (points, jittered vertically only, to reduce overlap) beneath a box plot marking the median, the interquartile range (box) and the most extreme values within 1.5 times the interquartile range of the box (whiskers). The panels show working memory (digit span), Stroop interference and ASRT statistical-learning scores, and the eyes-closed resting-state band powers and individual alpha frequency (IAF). Each panel is drawn from the participants with both a baseline cognitive battery and an eyes-closed resting-state recording, the sample of Table 1 in the main article. The number of points in each panel is the *n* given there, which is smaller for Stroop interference than for the other measures and slightly larger than the fitted samples reported under Participants. Difference-score predictors (Stroop, ASRT) are shown on their raw scale, and each panel's unit is given in its label. The absolute band powers are strongly right-skewed. They nonetheless enter the models z-scored on this raw scale, with no transform applied. In the IAF panel, the darker vertical line at 7&nbsp;Hz marks the lower bound of the estimator's search range, and points on it are values at that bound and need not be measured peaks (see Cognitive and neural indices). The IAF values fall in columns 0.5&nbsp;Hz apart, the frequency resolution of the spectral estimate. ASRT = alternating serial reaction time."
+#| apa-note: "Each panel shows one baseline predictor on its own horizontal scale: the individual values (points, jittered vertically only, to reduce overlap) beneath a box plot marking the median, the interquartile range (box) and the most extreme values within 1.5 times the interquartile range of the box (whiskers). The panels show working memory (digit span), Stroop interference and ASRT statistical-learning scores, and the eyes-closed resting-state band powers and individual alpha frequency (IAF). Each panel is drawn from the participants with both a baseline cognitive battery and an eyes-closed resting-state recording, the sample of Table 1 in the main article. The number of points in each panel is the *n* given there, which is smaller for Stroop interference than for the other measures and slightly larger than the fitted samples reported under Participants. Difference-score predictors (Stroop, ASRT) are shown on their raw scale, and each panel's unit is given in its label. The absolute band powers are strongly right-skewed. They nonetheless enter the models z-scored on this raw scale, with no transform applied. In the IAF panel, the darker vertical line at 7&nbsp;Hz marks the lower bound of the estimator's search range, and points on it are values at that bound and need not be measured peaks (see Section S2). The IAF values fall in columns 0.5&nbsp;Hz apart, the frequency resolution of the spectral estimate. ASRT = alternating serial reaction time."
 #| fig-width: 6.5
 #| fig-height: 3.9
 pred_vals <- .read_csv_if(paper2_results("_predictor_values.csv"))
@@ -637,7 +637,7 @@ les_task_duration_lab_plot(task_duration_lab, base_size = LES_FIG_BASE_SIZE)
 ```{r}
 #| label: fig-s5-accuracy-by-predictor
 #| fig-cap: "Participant-Level Gender-Agreement Accuracy Against Each Baseline Predictor"
-#| apa-note: "Points are participants. The vertical axis is each participant's proportion correct over all of their gender-agreement trials, which span the four judgement sessions. Filled points are the participants of the fitted gender-agreement model of Part A, and open points are the other participants with a judgement trajectory and that measure. Each panel's horizontal scale is the predictor's own, with the unit in its label. ρ = Spearman's rank correlation over the filled points, given beside each predictor's name. The display is descriptive and adjusts neither for the other predictors nor for session. ASRT = alternating serial reaction time; IAF = individual alpha frequency."
+#| apa-note: "Points are participants. The vertical axis is each participant's proportion correct over all of their gender-agreement trials, which span the four judgement sessions. Filled points are the participants of the fitted gender-agreement model of Part A, and open points are the other participants of Table 1 in the main article (those with both a baseline cognitive battery and an eyes-closed resting-state recording) who have a judgement trajectory and that measure. Each panel's horizontal scale is the predictor's own, with the unit in its label. ρ = Spearman's rank correlation over the filled points, given beside each predictor's name. The display is descriptive and adjusts neither for the other predictors nor for session. ASRT = alternating serial reaction time; IAF = individual alpha frequency."
 #| fig-width: 6.5
 #| fig-height: 5.4
 acc_desc <- .read_csv_if(paper2_results("_accuracy_trajectory_descriptives.csv"))
@@ -687,7 +687,7 @@ if (!is.null(pred_vals) && !is.null(acc_desc) && !is.null(.p2_fitmeta)) {
 
 ```{=latex}
 % Set the figures before S9 and the reference list, which apaquarto appends after this
-% point. Without the page break the two floats drift into the references.
+% point. Without the page break, the floats drift into the references.
 \clearpage
 ```
 
