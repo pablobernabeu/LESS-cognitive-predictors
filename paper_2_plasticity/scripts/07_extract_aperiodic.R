@@ -121,6 +121,9 @@
 #     specparam IAF (centre freq of the fitted alpha peak), n_peaks, and the raw
 #     band power for reference. Also a per-participant peak table (long) as .rds and
 #     three QC fit plots (observed PSD + aperiodic fit) under paper2_figures().
+#   paper2_results("_rseeg_settings.csv"): this script's rows, the settings in
+#     LES_AP_SETTINGS, which both documents print (.les_ap_settings_rows()). A knee-mode or
+#     narrower-range run writes them to a tagged copy instead, as it does its other outputs.
 #
 # USAGE (HPC)
 #   Rscript 07_extract_aperiodic.R                # fixed (knee-free) aperiodic model
@@ -178,6 +181,19 @@ LES_AP_SETTINGS <- list(
   aperiodic_mode   = "fixed",     # "fixed" (offset - exp*log10 f) or "knee"
   max_iter         = 25           # max outlier-trim/refit iterations for the aperiodic fit
 )
+
+# This script's rows of results/_rseeg_settings.csv (les_p2_rseeg_rows() in _config.R):
+# every element of the settings list the decomposition was run with, so a setting added to
+# LES_AP_SETTINGS without a unit here stops the builder instead of going unrecorded.
+#   s  a list shaped like LES_AP_SETTINGS, as passed to specparam_decompose()
+# Returns the data.frame of rows, one per element of `s`.
+.les_ap_settings_rows <- function(s = LES_AP_SETTINGS) {
+  les_p2_rseeg_rows(
+    "07_extract_aperiodic.R", s,
+    c(fit_range = "Hz", max_n_peaks = "", peak_width_limits = "Hz",
+      min_peak_height = "log10 power", peak_threshold = "SD", aperiodic_mode = "",
+      max_iter = ""))
+}
 
 # Canonical bands for oscillation-adjusted power (reuse the project's definitions).
 LES_AP_BANDS <- LES_P2_EEG_BANDS[c("theta", "alpha", "beta")]
@@ -493,11 +509,13 @@ specparam_decompose <- function(freqs, power, s = LES_AP_SETTINGS) {
 # mode followed by les_ap_range_tag(), it writes
 # paper2_results("07_aperiodic_features<tag>.csv"), paper2_results("07_aperiodic_peaks<tag>.rds")
 # and three QC plots, paper2_figures("07_aperiodic_fit_<pid><tag>.png"), for the recordings
-# with the lowest, median and highest R^2. Returns the features table invisibly, or
-# invisible NULL when no recording is found or none decomposes. Stops when the table would
-# hold an unattributed or duplicated recording. As in 03, LES_STRICT_INPUTS=1 also stops it
-# when no recording is found or when any recording cannot be read or decomposed; by default
-# those are reported and the run continues with what it has.
+# with the lowest, median and highest R^2, and then records the settings it ran with in
+# paper2_results("_rseeg_settings<tag>.csv") (.les_ap_settings_rows()). Returns the
+# features table invisibly, or invisible NULL when no recording is found or none
+# decomposes. Stops when the table would hold an unattributed or duplicated recording. As in
+# 03, LES_STRICT_INPUTS=1 also stops it when no recording is found or when any recording
+# cannot be read or decomposed; by default those are reported and the run continues with
+# what it has.
 extract_aperiodic <- function(mode = LES_AP_SETTINGS$aperiodic_mode) {
   strict <- identical(Sys.getenv("LES_STRICT_INPUTS"), "1")
   s <- LES_AP_SETTINGS; s$aperiodic_mode <- mode
@@ -604,6 +622,7 @@ extract_aperiodic <- function(mode = LES_AP_SETTINGS$aperiodic_mode) {
                   stats::median(out_tbl$r_squared, na.rm = TRUE)))
   message(sprintf("[aperiodic] wrote %s (%d peaks) + %d example fit plots",
                   out_rds, nrow(peak_tbl), n_plotted))
+  les_p2_record_rseeg_settings(.les_ap_settings_rows(s), tag, "[aperiodic]")
   invisible(out_tbl)
 }
 

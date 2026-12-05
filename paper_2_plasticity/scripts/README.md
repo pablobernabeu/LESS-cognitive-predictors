@@ -13,13 +13,14 @@ Each script sources the shared modules it needs from
 absent. `_config.R` defines the session mapping (cognitive pre/post is S1 against S5, and
 resting-state EEG exists at S2 only), the executive-function task definitions, and the
 model-ID naming that every downstream file depends on. `08b` and `08c` reach it through
-`08`, the script they build on, as `11` does through `01` and `12` through `07`, and `13`
-does not use it.
+`08`, the script they build on, as `11` and `14` do through `01` and `12` through `07`, and
+`13` does not use it.
 
 A letter suffix marks a script added beside an existing stage, which is why it does not
 take a number of its own. `06b` recovers `../results/_provenance.csv` from the version
 stamps inside the fitted objects, for fits that predate the provenance mechanism; the
-reported Part A fits were refitted after it (16 September 2026), so `06b` now stops unless
+reported Part A fits were refitted after it (see the `recorded_utc` column of the record), so
+`06b` now stops unless
 `LES_FORCE_RECOVER=1` is set. `08b` rebuilds the projpred
 solution path from an already-computed `varsel` object, so that a crash after the
 multi-day cross-validation does not force a re-run. `08c` tests whether `08`'s forward
@@ -27,7 +28,9 @@ search ranks the individual-difference predictors by what they add or merely bre
 among them. They tie, which is why neither document reports a ranking, and supplement S5
 reads the two tables `08c` writes to `../results/diagnostics/`. `09b` and `09c` are the
 two model comparisons, and `09c`, which leaves out whole participants, is the one the
-Discussion rests on.
+Discussion rests on. `09d` copies the convergence rows of the common-sample refits, which
+`09b` keeps beside the fits, into `../results/_commonsample_convergence.csv`, so that
+Appendix A can report them.
 
 ## Two scripts that must not be submitted
 
@@ -40,13 +43,22 @@ reads, so the artefact `09b` writes cannot be overwritten.
 
 ## Tests
 
-`tests/` holds two checks, each run from the project root with `Rscript --vanilla`.
+`tests/` holds six checks, each run from the project root with `Rscript --vanilla`.
 `test_extraction_guards.R` checks the guards added to stages 01-07 on 3 October 2026 on
 synthetic exports and recordings, and that they leave the reported outputs unchanged.
 `test_odiag.R` exercises every guard of `odiag_sentence()` in `../manuscript_setup.R`, the
 supplement S5 paragraph on `08c`'s order diagnostic, on modified copies of the six files
 in `../results/diagnostics/`. Its first case pins the paragraph on the real files, so a
 rerun of `08c` that changes a verdict fails it. It skips when those files are absent.
+`test_session_spacing.R` checks the Participants sentence on the interval from Session 1 to
+Session 5 and the guard on the typed session spacing, both read from the companion's
+`_session_intervals.csv`, on synthetic records. `test_rseeg_settings.R` checks the record of
+the resting-state settings and the phrases that print it. `test_rtslow_variant.R` checks
+the pieces that keep the slow-bound refits apart from the reported fits and let `06` pool
+them. `test_prose_records.R` checks the helpers that print statements from their records
+(the Session 5 materials, the gamma-band comparison, the common-sample convergence, the
+Stroop batteries with too few trials and the rate and level terms under the weakly
+informative priors), on the committed results and on modified copies.
 
 ## Where the data are
 
@@ -85,6 +97,7 @@ Run the local stages in numerical order, submit the cluster stages as the jobs i
 constraints are easy to trip over: step 12 reads `_resting_state_psd.csv`, which step 10
 writes, and step 04's aperiodic variant reads `07_aperiodic_features.csv`, which step 07
 writes. `../results/_provenance.csv` is written whenever step 04 runs; the copy present
-was written at fit time by the 16 September 2026 refit, and where the file is absent the
+was written at fit time by the run that sampled the reported fits, and where the file is
+absent the
 manuscript prints `*[version pending a pipeline run]*` in place of each version, as its
 availability section explains.

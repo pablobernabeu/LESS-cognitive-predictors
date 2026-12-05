@@ -142,6 +142,20 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 | `min` | numeric | Minimum over those participants. | paper_2_plasticity/scripts/10_extract_descriptives.R |
 | `max` | numeric | Maximum over those participants. | paper_2_plasticity/scripts/10_extract_descriptives.R |
 
+## `_commonsample_convergence.csv`
+
+2 data row(s), 7 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `model` | character | Common-sample refit of a raw-band Part A model ('<model>_commonsample'), fitted by 09b to the observations of the corresponding aperiodic model. One row per refit. | paper_2_plasticity/scripts/09d_record_commonsample_convergence.R |
+| `max_rhat` | numeric | Largest rank-normalised split R-hat over every parameter of the refit. | paper_2_plasticity/scripts/09d_record_commonsample_convergence.R |
+| `min_ess_bulk` | numeric | Smallest bulk effective sample size over every parameter of the refit. | paper_2_plasticity/scripts/09d_record_commonsample_convergence.R |
+| `min_ess_tail` | numeric | Smallest tail effective sample size over every parameter of the refit. | paper_2_plasticity/scripts/09d_record_commonsample_convergence.R |
+| `n_divergent` | integer | Divergent transitions after warm-up, summed over chains. | paper_2_plasticity/scripts/09d_record_commonsample_convergence.R |
+| `n_treedepth` | logical | Iterations that saturated max_treedepth; NA under the cmdstanr backend, where the ceiling cannot be read from the fit object. | paper_2_plasticity/scripts/09d_record_commonsample_convergence.R |
+| `passed` | logical | TRUE when max_rhat < 1.01, min_ess_bulk > 400, min_ess_tail > 400 and n_divergent == 0, the criteria of the reported models. | paper_2_plasticity/scripts/09d_record_commonsample_convergence.R |
+
 ## `_flow_inconsistencies.csv`
 
 11 data row(s), 4 column(s).
@@ -213,7 +227,7 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 
 ## `_pooled_convergence.csv`
 
-14 data row(s), 7 column(s).
+16 data row(s), 7 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
@@ -227,7 +241,7 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 
 ## `_pooled_fit_metadata.csv`
 
-16 data row(s), 17 column(s).
+18 data row(s), 17 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
@@ -299,7 +313,7 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 
 ## `_pooled_posterior_summaries.csv`
 
-258 data row(s), 6 column(s).
+302 data row(s), 6 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
@@ -450,7 +464,7 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 
 ## `_prior_specification.csv`
 
-356 data row(s), 12 column(s).
+414 data row(s), 12 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
@@ -525,6 +539,22 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 | `freq_hz` | numeric | Frequency in Hz, 0.5 Hz bins from 1 to 45 Hz (Welch estimate with 2 s Hann segments and 50% overlap at 500 Hz). | paper_2_plasticity/scripts/10_extract_descriptives.R |
 | `power` | numeric | Power spectral density in squared microvolts per Hz, averaged over the eight occipito-parietal channels (O1, Oz, O2, P3, Pz, P4, P7, P8). | paper_2_plasticity/scripts/10_extract_descriptives.R |
 
+## `_retest_materials.csv`
+
+3 data row(s), 9 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `task` | character | Cognitive task: stroop, digit_span or asrt. One row per task; nothing participant-level is written (ISSUES.md R2-65). | paper_2_plasticity/scripts/14_extract_retest_materials.R |
+| `task_version_s1` | integer | Gorilla task version in the Session 1 exports of the task (several values joined with ';'). | paper_2_plasticity/scripts/14_extract_retest_materials.R |
+| `task_version_s5` | integer | Gorilla task version in the Session 5 exports of the task (several values joined with ';'). | paper_2_plasticity/scripts/14_extract_retest_materials.R |
+| `spreadsheet_s1` | character | Stimulus spreadsheet in the Session 1 exports (several values joined with ';'); empty for the ASRT, whose exports carry none. | paper_2_plasticity/scripts/14_extract_retest_materials.R |
+| `spreadsheet_s5` | character | Stimulus spreadsheet in the Session 5 exports (several values joined with ';'); empty for the ASRT. | paper_2_plasticity/scripts/14_extract_retest_materials.R |
+| `n_both` | integer | ASRT only: participants linked to the participant key with an ASRT learning score at both sessions. Empty for the other tasks. | paper_2_plasticity/scripts/14_extract_retest_materials.R |
+| `n_same_sequence` | integer | ASRT only: of n_both, the participants whose pattern sequence at Session 5 was the one they had at Session 1, a sequence and its rotations counting as one. | paper_2_plasticity/scripts/14_extract_retest_materials.R |
+| `n_partly_same_sequence` | integer | ASRT only: of n_both, the participants whose exports at one session held more than one sequence and whose two sessions shared at least one. | paper_2_plasticity/scripts/14_extract_retest_materials.R |
+| `n_different_sequence` | integer | ASRT only: of n_both, the participants whose Session 5 sequence differed from their Session 1 sequence. | paper_2_plasticity/scripts/14_extract_retest_materials.R |
+
 ## `_rseeg_descriptives.csv`
 
 14 data row(s), 9 column(s).
@@ -540,6 +570,17 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 | `min` | numeric | Minimum over recordings; NA on the 'alpha_peak_count' rows. | paper_2_plasticity/scripts/10_extract_descriptives.R |
 | `max` | numeric | Maximum over recordings; NA on the 'alpha_peak_count' rows. | paper_2_plasticity/scripts/10_extract_descriptives.R |
 | `n_participants_with_resolvable_alpha_peak` | integer | Recordings whose IAF lies strictly inside 7 to 13 Hz; filled on the 'alpha_peak_count' rows only. | paper_2_plasticity/scripts/10_extract_descriptives.R |
+
+## `_rseeg_settings.csv`
+
+20 data row(s), 4 column(s).
+
+| Column | Class | Description | Writer script |
+|---|---|---|---|
+| `script` | character | The step whose settings the row records: '03_extract_resting_state_eeg.R' (electrode set and Welch estimator), '07_extract_aperiodic.R' (specparam settings) or '12_extract_gamma_attenuation.R' (low-pass model, passband and background fit range). One row per script x setting. Each step rewrites only its own rows. | paper_2_plasticity/scripts/03_extract_resting_state_eeg.R, 07_extract_aperiodic.R and 12_extract_gamma_attenuation.R |
+| `setting` | character | Name of the setting, the same name the step's row builder uses (for example welch_segment_s, peak_threshold, lowpass_hz). | paper_2_plasticity/scripts/03_extract_resting_state_eeg.R, 07_extract_aperiodic.R and 12_extract_gamma_attenuation.R |
+| `value` | character | The value the step computes with. A setting with several values, such as a range or the channel list, joins them with ';'. Numbers carry 15 significant digits. | paper_2_plasticity/scripts/03_extract_resting_state_eeg.R, 07_extract_aperiodic.R and 12_extract_gamma_attenuation.R |
+| `unit` | character | Unit of the value ('Hz', 's', '%', 'SD', 'log10 power' or 'power fraction'), empty when it has none. | paper_2_plasticity/scripts/03_extract_resting_state_eeg.R, 07_extract_aperiodic.R and 12_extract_gamma_attenuation.R |
 
 ## `_sample_flow.csv`
 

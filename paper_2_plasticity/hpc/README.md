@@ -1,7 +1,7 @@
 # Paper 2 — HPC / SLURM submission scripts (Oxford ARC / HTC)
 
 Bayesian model fitting for Paper 2 (*Cognitive and Resting-State EEG Predictors of
-Intensive Multilingual Learning*) runs on Oxford's SLURM clusters, under environment
+Multilingual Learning*) runs on Oxford's SLURM clusters, under environment
 modules, with no container involved. The first Part A predictor fits, Part B pre/post fits
 and projpred selections ran on ARC. Everything since September 2026 has run on HTC under
 the same modules and the same CmdStan tree: the sign-aligned Part B refit
@@ -27,8 +27,9 @@ versions of every package in `LES_PROVENANCE_PKGS` (`_shared/R/04_provenance.R`)
 CmdStan version and the seeds. Two stages write it: stage 2a (`04_fit_predictors.slurm`)
 and stage 6 (`09_aperiodic_model.slurm`, whose first step re-runs the same script). `05`,
 `06`, `07`, `08`, `09b` and `09c` do not, so a run confined to those leaves the file as the
-last Part A run left it. The file now in `results/` was written at fit time by the
-16 September 2026 refit of the reported Part A models. A `04` run rewrites it only when a
+last Part A run left it. The file now in `results/` was written at fit time by the run
+that sampled the reported Part A models (its `recorded_utc` column and `models_sampled` row say
+when and which). A `04` run rewrites it only when a
 model samples, so a run whose fits all reload from cache leaves it alone. Where the file is absent the
 manuscript prints `*[version pending a pipeline run]*` in place of each version and
 explains it in Data and code availability. Every fit also carries its own record: the
@@ -71,7 +72,7 @@ sbatch paper_2_plasticity/hpc/00_install_dependencies.slurm
 | 4  | `07_aperiodic.slurm` | short | specparam/aperiodic decomposition of the resting-state PSD (exponent/offset + 1/f-adjusted band power) |
 | 5  | `08_projpred.slurm` | long | projection-predictive selection over the raw-band Part A reference model (participant-grouped, search-validated K-fold CV). Neither document reports a ranking from it (see `08c_order_diagnostic.slurm` below) |
 | 6  | `09_aperiodic_model.slurm` | long | fits the de-confounded (aperiodic) Part A reference model, then runs projpred over it |
-| 7  | `09b_compare_commonsample.slurm` | short | refits the raw-band Part A model on the aperiodic model's smaller common sample (49 participants since the exclusion of participant 14), then compares the two by PSIS-LOO on identical observations, within each of the pooled/gender-only strata |
+| 7  | `09b_compare_commonsample.slurm` | short | refits the raw-band Part A model on the aperiodic model's smaller common sample (its size is recorded in `results/_pooled_fit_metadata.csv`), then compares the two by PSIS-LOO on identical observations, within each of the pooled/gender-only strata |
 | 8  | `09c_compare_grouped.slurm` | long | compares the same two models by participant-grouped K-fold CV, the criterion the Discussion rests on. Submit after 09b, whose cached common-sample refits it requires. HTC 8976040 ran all 40 refits in 15 h 48 min (sacct elapsed). Each sampled for 5.5 to 45.5 minutes, the gender-agreement refits at the short end, and the job's three-day request on `long` leaves ample headroom |
 | 9  | `10_descriptives.slurm` | short | the descriptive tables the manuscript and the supplement inject: cognitive and predictor descriptives, the raw predictor values, the predictor correlations, the resting-state descriptives and spectra, the accuracy trajectory and the task specifications, then the gamma transmission fractions. Needs stages 1a to 1c only, not the fits |
 | 10 | `11_predictor_reliability.slurm` | short | permutation split-half reliability of the three baseline cognitive indices → `_predictor_reliability.csv`. Needs stage 1a only, against whose indices the script self-validates |
@@ -87,7 +88,7 @@ the old extraction. Stage 11 reads only the raw logs and the participant key.
 unless `LES_ALLOW_SUPERSEDED=1` is exported, and then writes only a `_naive` file the
 manuscript never reads. See [`../scripts/README.md`](../scripts/README.md) for why.
 
-Four utility scripts sit outside the pipeline:
+Five utility scripts sit outside the pipeline:
 
 - `08b_recover.slurm` — re-extracts the projpred solution-path CSV and summary from a
   cached `varsel` object. Minutes, no cross-validation and no sampling. Use it after a
@@ -108,9 +109,15 @@ Four utility scripts sit outside the pipeline:
   `pull_results.sh` cannot reach (see *Then render* below).
 - `06b_recover_provenance.slurm` — rebuilds `results/_provenance.csv` from the version
   stamps inside the cached Part A fits, for fits that predate the provenance mechanism.
-  The reported fits no longer do (they were refitted on 16 September 2026, which wrote the
-  record at fit time), so the script stops unless `LES_FORCE_RECOVER=1` is exported.
+  The reported fits no longer do (the run that refitted them wrote the record at fit
+  time), so the script stops unless `LES_FORCE_RECOVER=1` is exported.
   Post-processing only, minutes, no sampling.
+- `rseeg_settings_record.slurm` — writes `results/_rseeg_settings.csv`, the record of the
+  electrode, Welch, specparam and low-pass settings of `03`, `07` and `12` that both
+  documents print, without rerunning those steps. It reads the three scripts' code and,
+  for the passband of `12`, the frequency grid of the stored eyes-closed spectra
+  (`_resting_state_psd.csv`), and runs in under a minute. Run it before the record is
+  first pulled. After that, each run of the three steps rewrites its own rows.
 - `install_eegutils.slurm` — a standalone fallback for installing eegUtils, which the
   shared `00` installer already handles. Nothing in either pipeline loads eegUtils (see
   the note on `03` below), so this is only for the reconnaissance scripts in
@@ -182,9 +189,9 @@ run in which a model samples, whatever switches are set, so a sensitivity run le
 describing that run, and `recorded_utc` says which run wrote it. **Export
 `LES_PROVENANCE_SKIP=1` with every stage-04 variant**, which the recipes below do. If a
 variant does overwrite the store's copy, restore it from the copy committed in
-`results/`, which the 16 September 2026 refit of the reported models wrote at fit time; do
-not rebuild it with `06b`, which would make the manuscript say the reported fits predate
-the mechanism. The cost of missing this is not cosmetic: with a variant's record in place,
+`results/`, which the run that sampled the reported models wrote at fit time. Do not
+rebuild it with `06b`, which would make the manuscript say the reported fits predate the
+mechanism. The cost of missing this is not cosmetic: with a variant's record in place,
 the manuscript would state that the reported models were fitted on the day the variant ran.
 
 | Variable | Value | Stage | Artefact tag | What it selects |
@@ -197,6 +204,7 @@ the manuscript would state that the reported models were fitted on the day the v
 | `LES_P2_IAF_RESOLVED` | `1` | 2a (`04`) | `_iafres` | drop participants 12 and 41, whose alpha peak specparam cannot resolve, from the model. It is scoped to the gender-only stratum, so submit it with that stratum argument, and with the provenance guard, because stage 04 rewrites `results/_provenance.csv` whatever else is set: `sbatch --export=ALL,LES_P2_IAF_RESOLVED=1,LES_PROVENANCE_SKIP=1 paper_2_plasticity/hpc/04_fit_predictors.slurm gender`. Submitted without the guard on 2026-09-06, it left the record describing the sensitivity run, and the manuscript then stated that the reported models had been fitted that day; `06b_recover_provenance.slurm` put it back. Submitted without an argument it also revisits the pooled fit, which the switch leaves untagged and unchanged but whose convergence, summary and posterior-predictive artefacts are rewritten for nothing. |
 | `LES_P2_STROOP_KEEP_PRACTICE` | `1` | 1a (`01`), 10 (`11`) | `_stroop_withpractice` | keep the rows the Gorilla export marks as practice in the Stroop index. The default drops them, so that the Stroop is scored on the test block alone as the other two indices are, and this switch reproduces the superseded index that the first drafts reported. Writes `cognitive_indices_stroop_withpractice.rds` and `_predictor_reliability_stroop_withpractice.csv`; the reported artefacts are untouched and the manuscript does not read the variant. Both stages take the switch, and the second needs the tagged indices the first writes, so chain them: `JID=$(sbatch --parsable --export=ALL,LES_P2_STROOP_KEEP_PRACTICE=1 paper_2_plasticity/hpc/01_extract_cognitive.slurm)` then `sbatch --dependency=afterok:$JID --export=ALL,LES_P2_STROOP_KEEP_PRACTICE=1 paper_2_plasticity/hpc/11_predictor_reliability.slurm` |
 | `LES_P2_SDT` | `1` | 2a (`04`) | `_sdt` | the signal-detection refit of Part A, which adds each trial's grammaticality, crossed with every fixed term, and by-participant slopes for grammaticality and for grammaticality by session, so its random effects are `(1 + z_session_time * recoded_grammaticality \| participant_lab_ID)`. The terms without grammaticality index sensitivity and their twins response bias. The article's Method defines both scales once, sensitivity on the scale of half the difference between the logits of the hit and false-alarm rates and bias on the scale of their sum, and the algebra is in the header of `scripts/04_fit_brms_predictors.R`. The grammaticality-by-session slope came in with `d55790d` on 8 October 2026, after the first fit (HTC 8976036) had shown what its absence does (`ISSUES.md` N20), and the `_sdt` rows in `results/` stay those of that first fit until the refit lands. Until then, the Discussion reports working memory's sensitivity and bias terms from both strata without interpreting them, and it does not interpret the terms for the change in bias. It asks for those once `_prior_specification.csv` has an `sd` row for `z_session_time:recoded_grammaticality` under `participant_lab_ID` in both models, a row `06` writes only for a fit with the new slope. Needs the `recoded_grammaticality` column step 02 writes. Submit it with the provenance guard: `sbatch --export=ALL,LES_P2_SDT=1,LES_PROVENANCE_SKIP=1 paper_2_plasticity/hpc/04_fit_predictors.slurm`, which fits both strata, as HTC 8976036 did, then rerun `06` so the summaries carry them. The convergence table and the prior check cover both strata. |
+| `LES_P1_ACC_RT_SLOW` | `1` | 1b (`02`), 2a (`04`) | `_rtslow` | Paper 1's slow-bound switch, the second sensitivity analysis on the judgement trials (27 October 2026): `02` writes `learning_trajectory_rtslow.rds`, the judgements below 4000 ms, and `04` fits the raw pooled and gender-agreement models to it. `06` pools the fits through its vintage gate, which accepts a trial-subset variant and compares only the inputs it shares with its reference. Submit with the provenance guard; `paper_1_transfer/hpc/submit_rt_slow.sh` submits both papers' chains. |
 | `LES_AP_FIT_MAX_HZ` | a number in (2, 45] | 4 (`07`) | `_fit<hz>hz` | the narrower aperiodic fit range of the passband sensitivity pass; read by no stage. 30 Hz is the low-pass filter's -3 dB point, not the edge of its passband (the filter passes at least 90% of the power only below about 18 Hz). `10_descriptives.slurm` unsets it, because step 12 sources step 07 and would otherwise write the reported `_gamma_attenuation.csv` from the narrower fit. |
 | `LES_P2_SIGN_ALIGNED` | `1` | 2b (`05`) | `_signaligned` | sign-flip Stroop interference before the within-measure z-scoring, so that a positive session effect means improvement on all three cognitive indices in the joint pre/post model. It fits as `p2_cognition_prepost_joint_signaligned` and never touches the reported joint fit: `sbatch --export=ALL,LES_P2_SIGN_ALIGNED=1 paper_2_plasticity/hpc/05_fit_prepost.slurm joint` |
 

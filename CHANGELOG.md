@@ -14,9 +14,176 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Nothing beyond the entries of 2026-10-27 below, which were written before their commit.
+Nothing beyond the entries of 2026-12-05 below.
+
+## 2026-12-05
+
+### Added
+
+- Both papers now print, from new records, values they typed before. Step 0 of Paper 1
+  writes the realised
+  intervals between sessions (`_session_intervals.csv`), which both papers read. The RSVP
+  census (`01b`) adds the ranges of the display durations, the median asynchrony between
+  non-critical words and the number of words after the critical word to `_rsvp_timing.csv`.
+  A census of the Analyzer histories (`eeg_reconstruction/checks/ica_channels.py`) writes
+  the channels each ocular-correction ICA decomposed (`_ica_channels.csv`), and
+  `audit/instruction_screens.R` counts the instruction screens the lab logs recorded, by
+  group and session (`_instruction_screens.csv`). A new step, `05b`, fills the sampler
+  settings, seeds and formulas of the ERP rows of `_pooled_fit_metadata.csv` from the
+  cached fits, refitting nothing. The decoding job records its ridge, cluster-forming level
+  and temporal-generalisation stride from its next run. Paper 2's steps 03, 07 and 12
+  write their electrode set and spectral settings (`_rseeg_settings.csv`). Each document
+  prints from these records, with guards on what stays typed. Code a69cb33, records pulled
+  in 4c8fc44.
+- Three further records. `audit/long_critical_words.py` counts, in the stimulus lists, the
+  critical words of ten or more characters by property and grammaticality
+  (`_long_critical_words.csv`), and Paper 1's Procedure is checked against it. Paper 2's
+  step 14 records the task versions and stimulus lists of the two cognitive sessions and
+  compares each participant's ASRT pattern sequence across them (`_retest_materials.csv`),
+  and step `09d` copies the convergence diagnostics of the two common-sample refits into
+  `_commonsample_convergence.csv`, which Appendix A prints.
+
+### Changed
+
+- Both papers describe the retention interval as about four and a half months, from the
+  recorded median of 141 days between Sessions 4 and 6, where they said about four months
+  (dc598c8).
+- One participant attended Session 4 before Session 3. The interval between those sessions
+  leaves that participant out, and the Method says so. Each of the two sessions is analysed
+  with the session whose materials were presented, as before (c484d2f).
+- Paper 1's appendix counts, by session, the channels the ocular-correction ICA
+  decomposed. In six recordings, three in Session 4 and three in Session 6, TP9 and TP10
+  were still present and the decomposition used all 32 electrodes. The exports of two
+  Session 4 recordings came from decompositions of different channel sets, and in six
+  recordings the interpolated electrodes stayed in the decomposition. Like the counts it
+  replaces, the appendix leaves out the participant excluded for a protocol deviation
+  (e4c46d8).
+- Paper 2's repository vendors seven of Paper 1's results tables, adding
+  `_accuracy_rt_screen_rtslow.csv` and `_session_intervals.csv`, which supplement S9 and
+  the Participants section read.
+- The committed PDF and Word files of both papers, and Paper 2's supplement, are rendered
+  from this revision.
+
+### Fixed
+
+- Paper 1's Procedure said the critical word's display was 40 ms shorter than a
+  non-critical word's. Four EEG triggers, each followed by a 10 ms pause, preceded its
+  timed duration, so it stayed on screen about as long. After a critical word of ten or
+  more characters, the next word began up to about 850 ms after its onset, not about 750 ms
+  (a69cb33).
+- Paper 1 gave the asynchrony between non-critical words as about 505 ms. It grows with
+  the words' length, with a median of 605 ms, and the Procedure now says so. The 505 ms the
+  Results cited is the asynchrony between the particle *fi* and the critical word (26d0644).
+- The ICA census reads the channel list of Analyzer's Topographic Interpolation node, which
+  it had left unread in seven recordings (65093bc).
+- Paper 2's Method said that every task at Session 5 reused the Session 1 materials,
+  including the ASRT pattern sequence. The task versions and the Stroop and digit-span
+  stimulus lists were the same, but the ASRT sequence varied between runs, and 42 of the
+  53 participants with an ASRT score at both sessions met a different sequence at Session 5.
+  The Method and S1 now say so, from `_retest_materials.csv`.
+- Supplement S9's slow-bound paragraph gives 0.06, not 0.13, as the largest change in an
+  individual-difference term's median. Its comparison counted the session slope as an
+  individual-difference term, as the two other Part A sensitivity comparisons did until
+  2026-12-02 (`.p2_rtslow_sens()` now uses `.p2_is_predictor_term()`).
+- Paper 2's Method counts the Session 1 battery that kept fewer than 50 Stroop trials
+  within the reaction-time window, so its count of baseline batteries and its Session 1
+  Stroop n now agree.
+- Paper 2's article qualified the gamma-band comparison as S3 does: at the median, the
+  observed power is 83% of what the filter would pass of the background, and it exceeds
+  that amount in five of the 59 recordings.
+- Paper 1's two weight paragraphs of the reaction-time refits read a direction only from
+  group differences, and mark a gender-agreement change within one group that their refit
+  decides. Nothing printed changes.
+
+## 2026-12-02
+
+### Fixed
+
+- Supplement S9 of Paper 2 gives 0.06, not 0.13, as the largest change in an
+  individual-difference term's median between the fits on every judgement and on the
+  reaction-time-screened trials. The predictor flag of the two Part A sensitivity
+  comparisons counted the session slope as an individual-difference term
+  (`.p2_is_predictor_term()` in `manuscript_setup.R`). S1's 0.06 and the article's pointer
+  sentence are unchanged.
+- Paper 1's inline reporters keep the sign of an interval bound that rounds to zero at four
+  decimals (`.num_signed()`), so the credible session-by-language term of the
+  gender-agreement accuracy model prints [−0.3309, −0.0000] where it printed
+  [−0.3309, 0.0000]. `report_sdt()` and the tables already did this.
+- Paper 1's decoding figure labels a cluster at the permutation floor q < .001, as the text
+  does, where it printed q = .001.
+- The posterior predictive check helpers of `_shared/R/02_diagnostics.R` restore the
+  caller's colour scheme (`ISSUES.md` N18), so a refit no longer logs a check failure after
+  writing the figure, and a scheme they cannot restore gives a warning. No reported value is
+  affected.
+- Paper 2's fit record takes `prior_set` from `LES_PRIOR_SET()`, the normalised value that
+  also chooses the cache tag, not from the raw environment variable. The stored records are
+  unaffected.
+
+### Changed
+
+- Paper 1's table of signal-detection contrasts (Table C3) also carries the changes from
+  Session 4 to Session 6 for gender agreement and differential object marking, which the
+  text quotes.
+- Paper 1 prints the trigger-rule shift bound in the appendix and the Limitations from one
+  named constant, the discarded share the reprocessing protocol expected, times the stored
+  bound, where the Limitations typed the product (0.33 µV either way). It also prints the
+  number of check cells whose interval exceeded the bound, the realised trigger spacing
+  (from `_audit_trial_loss.csv`), the Mini-English Session 6 retention gaps in the analysed
+  single-trial data, the pre-stimulus sample count and the pre-stimulus cross-language AUC
+  of differential object marking, and the ranges of the gender grammaticality-by-language
+  term in the Strength of evidence section. Render-time guards check the typed audit,
+  filter and montage values, the direction of the retention gaps, the criterion changes of
+  the added-slope refits and the upper limits of the grammaticality-by-language term.
+- Paper 2 prints from the stored records what it typed before: the sampler settings, the
+  thread count, compiler and optimisation level (from `_provenance.csv`), the number of
+  floor-pinned IAF recordings, the coefficient and projection-predictive model counts, the
+  number of resting-state main effects in the Discussion, the digit-span trial count, the
+  specparam recording counts, the factor by which the earlier
+  low-pass model overstated the gamma-band attenuation (4.6, typed as fourfold) and the
+  samples of the earlier projection-predictive fits beside those of the reported fits. It
+  adds the working-memory effect of the gender-agreement model on the probability scale,
+  the single-index digit-span change in standard deviations of the index, printed beside a
+  meta-analytic retest gain in the Discussion (`est_of()`), and guards on the abstract's
+  typed counts, on the Discussion's reading of the signal-detection refits and on the
+  number of recordings the IAF-resolved refit excludes. The working-memory accuracies on
+  the probability scale are printed to three decimals, so that their difference matches the
+  printed percentage-point change.
+- Paper 2's supplement adds Figure S5, each participant's gender-agreement accuracy against
+  each baseline predictor.
+- Paper 2's repository holds read-only copies of the companion files it reads
+  (`paper_1_transfer/`: the configuration with the protocol-deviation exclusion, the
+  accuracy extractor and five results tables), so the manuscript and the supplement render,
+  and the Part A pipeline runs, without the companion repository.
+- Paper 1 counts the signal-detection contrasts whose credibility the by-item term changes
+  and names, without estimates, the six that the reaction-time screen changes, where three
+  sentences of up to 170 words listed them with their estimates. Strength of evidence names
+  the six it grades, and a new appendix table gives both fits' estimates for all twelve
+  (Table C4), in an appendix now titled 'Retention and signal-detection contrasts in full'.
+  The verb--object criterion sentence adds that the change is not credible in the refit
+  that also adds the by-item term, and the Discussion's opening grades the Session 6
+  sensitivity difference as suggestive, as Strength of evidence does. No value changes.
+- Paper 1's Figure 4 is drawn 5.3 in tall, not 6.3 in, so that its note ends within the
+  text block of the PDF.
+- The committed PDF and Word files of both papers, and Paper 2's supplement, are rendered
+  from this revision.
 
 ## 2026-10-27
+
+### Added
+
+- A second sensitivity analysis on the judgement trials: the legacy screen's upper bound
+  alone, which removes the judgements of 4,000 ms or more (`LES_P1_ACC_RT_SLOW=1`, tag
+  `_rtslow`). It was added after the senior author judged that bound defensible on its
+  own, and it separates the slow judgements from the fast ones the 200–4,000 ms screen
+  also removes. Its role was fixed before it was fitted: a result that its fits do not
+  support is graded as suggestive, as for the full screen. Paper 1 refits its three
+  accuracy models. Paper 2 refits its raw-band pooled and gender-agreement Part A models
+  through a new trajectory file, and the vintage gate of `06_summaries.R` accepts such a
+  trial-subset variant. Code 95f2d6b, HTC 9196844–9196849. Both papers keep every
+  judgement in their reported analyses.
+- Paper 1 cites the literature on outlier exclusion (André, 2022; Karch, 2023; Miller,
+  2023) where it explains why every judgement is analysed, and Paper 2's supplement S9
+  cites Karch (2023) and Miller (2023).
 
 ### Changed
 

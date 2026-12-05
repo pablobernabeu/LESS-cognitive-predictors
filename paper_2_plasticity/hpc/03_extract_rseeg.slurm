@@ -4,7 +4,8 @@
 # -----------------------------------------------------------------------------
 # Reduces the Session-2 resting-state recordings (already local, in the task-EEG tree:
 # data/raw data/EEG/Session 2/Export/<ppt>_RS_eyes_{closed,open}.{vhdr,txt}) to posterior
-# band power + IAF -> $LES_STORE/paper_2_plasticity/data_derived/resting_state_eeg.rds.
+# band power + IAF -> $LES_STORE/paper_2_plasticity/data_derived/resting_state_eeg.rds,
+# then its electrode and Welch settings -> results/_rseeg_settings.csv (its rows only).
 # Pure base-R (data.table read + a self-contained Welch PSD) -- no OSF download, no
 # eegUtils, no network. Provides the BASELINE (S2) neural predictors for Part A (04);
 # there is no Session-6 resting-state, so the rs-EEG pre/post (Part B) does not apply.

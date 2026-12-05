@@ -99,15 +99,26 @@ suppressPackageStartupMessages({
 
 # The variant tags a sensitivity refit appends to its reference model's id. Stripping them
 # gives the reference. _iafres and _commonsample fits are, by design, fitted to a subset
-# of the reference's participants; the others are fitted to exactly the reference's rows
-# (_sdt, 04's signal-detection Part A variant, adds terms but drops no trial).
-.LES_VARIANT_TAGS <- c("_weakprior", "_iafres", "_signaligned", "_commonsample", "_sdt")
+# of the reference's participants. _rtslow fits (the judgements below 4000 ms, Paper 1's
+# LES_P1_ACC_RT_SLOW=1) are fitted to a subset of its trials, from their own trajectory
+# file. The others are fitted to exactly the reference's rows (_sdt, 04's signal-detection
+# Part A variant, adds terms but drops no trial).
+.LES_VARIANT_TAGS <- c("_weakprior", "_iafres", "_signaligned", "_commonsample", "_sdt",
+                       "_rtslow")
 # The reference model id of a tagged id (character scalar in, character scalar out).
 .les_reference_of <- function(tag) {
   gsub(paste0("(", paste(.LES_VARIANT_TAGS, collapse = "|"), ")"), "", tag)
 }
 # TRUE for a tag whose variant is fitted to a subset of its reference's participants.
 .les_subset_variant <- function(tag) grepl("_(iafres|commonsample)", tag)
+# TRUE for a tag whose variant is fitted to a subset of its reference's trials, read from
+# its own trajectory file (learning_trajectory_rtslow.rds). Its input digest therefore
+# differs from the reference's in that one file by design, and only the inputs the two
+# share are compared (.les_shared_digest).
+.les_trial_subset_variant <- function(tag) grepl("_rtslow", tag)
+# An input digest without its trajectory entry ("name=md5;..." in, the same string less
+# any learning_trajectory*.rds element out).
+.les_shared_digest <- function(d) gsub("learning_trajectory[^=;]*=[^;]*;?", "", d)
 
 # A fit record's fitted_utc string ("YYYY-mm-dd HH:MM:SS UTC") as POSIXct, NA when it does
 # not parse.
@@ -128,8 +139,10 @@ suppressPackageStartupMessages({
 #       passes (a) to (c) itself; the two digests agree where both exist, and otherwise the
 #       variant was not fitted before its reference; and the samples are consistent. That
 #       means identical n_obs and n_participants for a same-rows variant (_weakprior,
-#       _signaligned, _sdt), and strictly fewer of both for a subset variant (_iafres,
-#       _commonsample).
+#       _signaligned, _sdt), strictly fewer of both for a subset variant (_iafres,
+#       _commonsample), and strictly fewer trials from no more participants for a
+#       trial-subset variant (_rtslow), whose digests are compared without the trajectory
+#       file, the one input it does not share with its reference.
 # Fit time is compared only when a digest is missing. Two concurrent jobs finish in either
 # order, so requiring a variant to be written after its reference would reject a variant
 # that was run beside its reference on the same inputs.
@@ -177,7 +190,9 @@ vintage_gate <- function(tags, meta) {
     rv <- meta[meta$model_tag == tag, , drop = FALSE]
     rr <- meta[meta$model_tag == ref, , drop = FALSE]
     if (!is.na(rv$input_md5) && !is.na(rr$input_md5)) {
-      if (!identical(rv$input_md5, rr$input_md5)) {
+      dv <- rv$input_md5; dr <- rr$input_md5
+      if (.les_trial_subset_variant(tag)) { dv <- .les_shared_digest(dv); dr <- .les_shared_digest(dr) }
+      if (!identical(dv, dr)) {
         notes[[tag]] <- paste0("fitted to different upstream inputs from ", ref)
         next
       }
@@ -188,7 +203,11 @@ vintage_gate <- function(tags, meta) {
     }
     same_n <- rv$n_obs == rr$n_obs && rv$n_participants == rr$n_participants
     fewer  <- rv$n_obs < rr$n_obs && rv$n_participants < rr$n_participants
-    if (.les_subset_variant(tag) && !fewer) {
+    if (.les_trial_subset_variant(tag)) {
+      if (!(rv$n_obs < rr$n_obs && rv$n_participants <= rr$n_participants))
+        notes[[tag]] <- sprintf("expected fewer trials than %s from no more participants but has %d obs / %d participants against %d / %d",
+                                ref, rv$n_obs, rv$n_participants, rr$n_obs, rr$n_participants)
+    } else if (.les_subset_variant(tag) && !fewer) {
       notes[[tag]] <- sprintf("expected a subset of %s's sample but has %d obs / %d participants against %d / %d",
                               ref, rv$n_obs, rv$n_participants, rr$n_obs, rr$n_participants)
     } else if (!.les_subset_variant(tag) && !same_n) {

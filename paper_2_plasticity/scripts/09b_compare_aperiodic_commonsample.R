@@ -4,9 +4,9 @@
 # Valid raw-band vs. aperiodic PSIS-LOO comparison on a COMMON sample.
 #
 # Why this supersedes the naive comparison (09_compare_aperiodic.R): the raw-band
-# Part A model is fit to more participants than the aperiodic model (56 against 50 when
-# this was written; 55 against 49 since the exclusion of participant 14) -- the specparam
-# decomposition yields usable aperiodic features for fewer participants -- and
+# Part A model is fit to more participants than the aperiodic model (the current counts
+# are in results/_pooled_fit_metadata.csv) -- the specparam decomposition yields usable
+# aperiodic features for fewer participants -- and
 # loo::loo_compare() requires IDENTICAL observations. Comparing the two fits directly
 # errored ("models have inconsistent observation counts"), and even a sum-only elpd
 # difference across different samples would be meaningless.

@@ -1,0 +1,4 @@
+"task","task_version_s1","task_version_s5","spreadsheet_s1","spreadsheet_s5","n_both","n_same_sequence","n_partly_same_sequence","n_different_sequence"
+"stroop","5","5","spreadsheet_stroop_100","spreadsheet_stroop_100",,,,
+"digit_span","7","7","ListA","ListA",,,,
+"asrt","37","37","","",53,11,0,42

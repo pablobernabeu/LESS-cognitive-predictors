@@ -16,7 +16,8 @@
 #      and the ERP time-course frame;
 #   5. les_grid_table(), the one writer of manuscript tables, and its cell formatters;
 #   6. the number formatter and artefact readers of the running text (apa_num(),
-#      .read_csv_if(), prov(), flow_n(), pstat()).
+#      .read_csv_if(), prov(), flow_n(), pstat()), and the reader and check of the
+#      realised session spacing (les_session_interval(), les_spacing_check()).
 # A change to sections 1-5 changes every figure or table in both papers, so render both
 # PDFs, the Word outputs and the supplement after editing them.
 #
@@ -476,4 +477,81 @@ pstat <- function(metric, col = "value", digits = 1) {
   if (nrow(r) != 1 || is.na(r[[col]])) return("NN")
   v <- r[[col]]
   if (is.numeric(v)) apa_num(v, digits = digits) else as.character(v)
+}
+
+# --- Realised session spacing -------------------------------------------------------------
+# Both papers type the spacing of the sessions: Sessions 2 to 4 'one week apart' and
+# Session 6 'about four and a half months' after Session 4. Paper 1's script 00 stores the realised
+# intervals in its results/_session_intervals.csv (ISSUES.md R1-03, R2-65), and each
+# manuscript prints and guards them through the helpers below. A typed phrase holds while
+# the stored median lies in its band: 5 to 9 days for one week, which allows a session
+# moved by up to two days, and 4 to 5 months of 365.25 / 12 days for about four and a half
+# months, that is 122 to 152 whole days. The retention phrase read 'about four months'
+# until the realised interval was recorded (median 141 days, 4.6 months).
+LES_SPACING_WEEK_DAYS        <- c(5, 9)
+LES_SPACING_RETENTION_MONTHS <- c(4, 5)
+LES_DAYS_PER_MONTH           <- 365.25 / 12
+LES_SPACING_STEPS     <- list(c(2, 3), c(3, 4))   # typed as one week apart
+LES_SPACING_RETENTION <- c(4, 6)                  # typed as about four and a half months
+
+# The interval from Session pair[1] to Session pair[2] in `tbl`, a table read from
+# _session_intervals.csv. Returns a list of n_participants, median_days, min_days,
+# max_days and n_reversed (0 for a record without that column), or NULL when tbl is NULL, lacks one of the columns read, holds the pair other
+# than once, or holds a value that is not a finite number or no participant (a pair nobody
+# attended is written with n_participants 0 and no statistics), so that a damaged record
+# gives a marker and never stops the render.
+les_session_interval <- function(tbl, pair) {
+  need <- c("from_session", "to_session", "n_participants", "median_days", "min_days",
+            "max_days")
+  if (is.null(tbl) || !all(need %in% names(tbl))) return(NULL)
+  r <- tbl[tbl$from_session %in% pair[1] & tbl$to_session %in% pair[2], , drop = FALSE]
+  if (nrow(r) != 1L) return(NULL)
+  v <- vapply(need[-(1:2)], function(c) suppressWarnings(as.numeric(r[[c]])), numeric(1))
+  if (!all(is.finite(v)) || v[["n_participants"]] < 1) return(NULL)
+  k <- if ("n_reversed" %in% names(r)) suppressWarnings(as.numeric(r$n_reversed)) else 0
+  if (!is.finite(k) || k < 0 || k >= v[["n_participants"]]) return(NULL)
+  c(as.list(v), n_reversed = k)
+}
+# A number of days as the prose prints it: whole, or with one decimal for a median that
+# falls between two days, followed by 'day' or 'days'.
+les_days <- function(x, unit = TRUE) {
+  n <- apa_num(x, digits = if (x == round(x)) 0 else 1)
+  if (unit) paste(n, if (x == 1) "day" else "days") else n
+}
+# The spans the typed spacing rests on, as text ('from Session 2 to Session 3').
+.les_span <- function(pair) sprintf("from Session %s to Session %s", pair[1], pair[2])
+# The typed spacing checked against `tbl`. Returns a list of two character vectors:
+# `missing`, the spans whose interval les_session_interval() cannot give, and `off`, each
+# typed phrase whose median lies outside its band, with the median, for example 'one week
+# from Session 3 to Session 4 (median 14 days)'. Both are empty for a record that bears the
+# phrases out, and for no record at all.
+les_spacing_check <- function(tbl) {
+  out <- list(missing = character(), off = character())
+  if (is.null(tbl)) return(out)
+  for (p in LES_SPACING_STEPS) {
+    r <- les_session_interval(tbl, p)
+    if (is.null(r)) {
+      out$missing <- c(out$missing, .les_span(p))
+    } else if (r$median_days < LES_SPACING_WEEK_DAYS[1] || r$median_days > LES_SPACING_WEEK_DAYS[2]) {
+      out$off <- c(out$off, sprintf("one week %s (median %s)", .les_span(p),
+                                    les_days(r$median_days)))
+    }
+  }
+  r <- les_session_interval(tbl, LES_SPACING_RETENTION)
+  if (is.null(r)) {
+    out$missing <- c(out$missing, .les_span(LES_SPACING_RETENTION))
+  } else {
+    m <- r$median_days / LES_DAYS_PER_MONTH
+    if (m < LES_SPACING_RETENTION_MONTHS[1] || m > LES_SPACING_RETENTION_MONTHS[2]) {
+      out$off <- c(out$off, sprintf("about four and a half months %s (median %s, %s months)",
+                                    .les_span(LES_SPACING_RETENTION),
+                                    les_days(r$median_days), apa_num(m, digits = 1)))
+    }
+  }
+  out
+}
+# A list of phrases joined as prose: 'a', 'a and b', 'a, b and c'.
+.les_and <- function(x) {
+  if (length(x) <= 1L) return(paste(x, collapse = ""))
+  paste(paste(utils::head(x, -1), collapse = ", "), "and", utils::tail(x, 1))
 }

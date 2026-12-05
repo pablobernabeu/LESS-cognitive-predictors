@@ -5,8 +5,8 @@
 # Runs 09b_compare_aperiodic_commonsample.R: refits the raw-band Part A model on the
 # aperiodic model's (smaller) common sample, then loo_compare on identical observations
 # -- the valid replacement for 09_compare_aperiodic.R, whose naive loo_compare errored
-# because raw and aperiodic were fit to different data (56 against 50 participants when
-# this job was written, 2026-07-11; 55 against 49 since the exclusion of participant 14).
+# because raw and aperiodic were fit to different data (the current counts are in
+# results/_pooled_fit_metadata.csv).
 # It also checks each refit against the convergence gate the reported models pass and
 # saves the row beside the refit (<raw_id>_commonsample_diagnostics.rds).
 #

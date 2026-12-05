@@ -44,14 +44,12 @@ local function chkmeta(meta_item)
   return ispresent
 end
 
--- Convert list to string with oxford comma
+-- Convert list to string. Local change: no comma before the last item's "and", as in the
+-- manuscripts' prose (apaquarto writes one for three or more items). It reaches only the
+-- CRediT role lists. Re-apply after updating apaquarto.
 local function oxfordcommalister(lists)
-  local lastsep = pandoc.Str(", " .. andreplacement .. " ")
+  local lastsep = pandoc.Str(" " .. andreplacement .. " ")
   local sep = pandoc.Str(", ")
-
-  if #lists == 2 then
-    lastsep = pandoc.Str(" " .. andreplacement .. " ")
-  end
 
   local result = List:new {}
   for i, v in ipairs(lists) do

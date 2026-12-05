@@ -199,6 +199,12 @@ les_write_codebook <- function(papers = names(LES_CODEBOOK_PAPERS)) {
   pending_all <- list()
 
   for (paper in papers) {
+    # Each repository holds one paper's folder (Paper 2's also a partial copy of Paper
+    # 1's), so a paper with no results folder here is skipped.
+    if (!dir.exists(file.path(LES_CODEBOOK_ROOT, paper, "results"))) {
+      message(sprintf("[codebook] %s: no results folder in this repository, skipped", paper))
+      next
+    }
     files <- .les_codebook_files(paper)
     lines <- .les_codebook_header(paper)
     pending <- list()

@@ -81,6 +81,9 @@
 #         observed_over_transmitted, observed_over_transmitted_passband.
 #         results/_aperiodic_filter_sensitivity<tag>.csv, one row per participant (columns
 #         in the comment of extract_filter_sensitivity()).
+#         results/_rseeg_settings<tag>.csv, this script's rows: the low-pass model, the
+#         passband and the background fit range, which both documents print
+#         (.les_gamma_settings_rows()).
 #         <tag> is "" at the reported 2-40 Hz fit range. LES_AP_FIT_MAX_HZ, the passband
 #         sensitivity switch of 07, moves the upper bound of the background fit here too,
 #         and then tags the file "_fit<max>hz" (les_ap_range_tag() from 07) so that the
@@ -134,6 +137,37 @@ LES_PASSBAND_MIN_T <- 0.9
 stopifnot(abs(.lowpass_power(LES_LOWPASS_HZ) - 0.5) < 1e-12,
           abs(.lp_single_pass_hz() - 37.154425) < 1e-5)
 
+# The passband of the low-pass on the spectra's frequency grid: from the lower bound of the
+# fit range to the last bin, at or below its upper bound, that the filter passes at
+# LES_PASSBAND_MIN_T or more (18 Hz on the 0.5 Hz grid of these spectra).
+#   bins       numeric vector of the spectra's frequencies in Hz
+#   fit_range  numeric c(lo, hi) in Hz
+# Returns numeric c(lo, hi) in Hz.
+.les_passband_hz <- function(bins, fit_range) {
+  c(fit_range[1],
+    max(bins[bins <= fit_range[2] & .lowpass_power(bins) >= LES_PASSBAND_MIN_T]))
+}
+
+# This script's rows of results/_rseeg_settings.csv (les_p2_rseeg_rows() in _config.R):
+# the low-pass as modelled, with the sampling rate the model assumes and the single-pass
+# cutoff it derives, and the fit ranges of the two backgrounds, from the objects
+# extract_gamma_attenuation() computes with.
+#   passband   c(lo, hi) in Hz, from .les_passband_hz() on the spectra's grid
+#   fit_range  c(lo, hi) in Hz, the range of the filter-corrected background fit
+# Returns the data.frame of eight rows.
+.les_gamma_settings_rows <- function(passband, fit_range = LES_AP_SETTINGS$fit_range) {
+  les_p2_rseeg_rows(
+    "12_extract_gamma_attenuation.R",
+    list(lowpass_hz = LES_LOWPASS_HZ, lowpass_order = LES_LOWPASS_ORD,
+         lowpass_pass_order = LES_LOWPASS_ORD / 2,
+         lowpass_single_pass_hz = .lp_single_pass_hz(), srate_hz = LES_RS_SRATE_HZ,
+         passband_min_t = LES_PASSBAND_MIN_T, passband = passband,
+         background_fit_range = fit_range),
+    c(lowpass_hz = "Hz", lowpass_order = "", lowpass_pass_order = "",
+      lowpass_single_pass_hz = "Hz", srate_hz = "Hz", passband_min_t = "power fraction",
+      passband = "Hz", background_fit_range = "Hz"))
+}
+
 # Share of a fixed-mode aperiodic background's power in LES_GAMMA_BAND that the filter
 # passes.
 #   exponent  aperiodic exponent, the negated log10-log10 slope of the background
@@ -177,10 +211,12 @@ stopifnot(abs(.lowpass_power(LES_LOWPASS_HZ) - 0.5) < 1e-12,
 
 # Takes no arguments. Reads the eyes-closed rows of results/_resting_state_psd.csv, fits the
 # two backgrounds per participant and writes results/_gamma_attenuation<tag>.csv with the
-# six columns listed in the header (<tag> from les_ap_range_tag()). Returns that table
-# invisibly. Stops if the spectra carry a missing participant ID, a duplicated
-# participant x frequency bin (two recordings pooled under one ID), or a band that is not
-# covered in full, since each would silently change the band sums.
+# six columns listed in the header (<tag> from les_ap_range_tag()), then records its
+# low-pass and fit-range settings in results/_rseeg_settings<tag>.csv
+# (.les_gamma_settings_rows()). Returns the table invisibly. Stops if the spectra carry a
+# missing participant ID, a duplicated participant x frequency bin (two recordings pooled
+# under one ID), or a band that is not covered in full, since each would silently change
+# the band sums.
 extract_gamma_attenuation <- function() {
   fit_range <- LES_AP_SETTINGS$fit_range
   psd <- .eyes_closed_psd()
@@ -196,8 +232,7 @@ extract_gamma_attenuation <- function() {
 
   # The passband ends at the last whole bin the filter passes at LES_PASSBAND_MIN_T or more.
   bins <- sort(unique(psd$freq_hz))
-  passband <- c(fit_range[1],
-                max(bins[bins <= fit_range[2] & .lowpass_power(bins) >= LES_PASSBAND_MIN_T]))
+  passband <- .les_passband_hz(bins, fit_range)
 
   rows <- psd %>%
     group_by(participant_lab_ID) %>%
@@ -231,6 +266,8 @@ extract_gamma_attenuation <- function() {
     basename(f), nrow(rows), fit_range[1], fit_range[2], passband[1], passband[2],
     qs(rows$retained_fraction), qs(rows$observed_over_transmitted),
     qs(rows$observed_over_transmitted_passband)))
+  les_p2_record_rseeg_settings(.les_gamma_settings_rows(passband, fit_range),
+                               les_ap_range_tag(), "[gamma-att]")
   invisible(rows)
 }
 

@@ -1,0 +1,5 @@
+"from_session","to_session","n_participants","n_reversed","median_days","q1_days","q3_days","min_days","max_days"
+2,3,57,0,7,7,9,4,30
+3,4,56,1,7,6,8.5,4,20
+4,6,36,0,141,122.75,163.25,70,218
+1,5,54,0,29,23.25,32.75,17,51

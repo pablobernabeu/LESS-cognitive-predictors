@@ -8,7 +8,7 @@
 #                               _predictor_values.csv, _predictor_correlations.csv,
 #                               _rseeg_descriptives.csv, _resting_state_psd.csv,
 #                               _accuracy_trajectory_descriptives.csv, _task_specs.csv
-#   12_extract_gamma_attenuation.R  _gamma_attenuation.csv
+#   12_extract_gamma_attenuation.R  _gamma_attenuation.csv, its rows of _rseeg_settings.csv
 # Script 12 runs second because it reads the spectra script 10 writes. No model is
 # fitted and no fit is invalidated. The counterpart on the Paper 1 side is
 # paper_1_transfer/hpc/00_descriptives.slurm.

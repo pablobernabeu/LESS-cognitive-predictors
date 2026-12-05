@@ -1,7 +1,7 @@
 # =============================================================================
 # paper_2_plasticity/scripts/_config.R
 # Analysis grid & constants for Paper 2
-#   "Cognitive and Resting-State EEG Predictors of Intensive Multilingual Learning"
+#   "Cognitive and Resting-State EEG Predictors of Multilingual Learning"
 # =============================================================================
 #
 # Paper 2 relates baseline executive-function, statistical-learning and resting-state
@@ -134,8 +134,10 @@ les_p2_refuse_stroop_variant <- function(stage) {
 
 # --- Model identifiers the manuscript references -----------------------------
 # Part A is a JOINT multilevel model of the judgement-accuracy trajectory (NOT a derived
-# slope; see README.md, Part A). It is fit on the pooled 3-property data and, as a sensitivity
-# analysis, restricted to gender agreement (full S2/3/4/6 coverage, near-stable trajectory).
+# slope; see README.md, Part A). It is fit on the pooled 3-property data and, as a companion
+# model, restricted to gender agreement, the property sampled at every judgement session, so
+# that the predictor pattern can be read on an outcome free of the cumulative design. Its
+# trajectory declines across sessions and is not monotone.
 LES_P2_MODELS <- c(
   # Part A: correct ~ time * (cognition + rs-EEG bands) + REs
   predictive        = "p2_predictive_trajectory",
@@ -194,6 +196,17 @@ les_p2_excluded_ids <- function() {
   paste(sort(unique(as.integer(LES_P1_PROTOCOL_DEVIATION$participant_lab_ID))), collapse = ",")
 }
 
+# --- The Part A trajectory file ----------------------------------------------------
+# 02 writes the trial-level trajectory and 04 reads it. Under Paper 1's slow-bound switch
+# (LES_P1_ACC_RT_SLOW=1, les_p1_acc_rt_slow_tag()) both use learning_trajectory_rtslow.rds,
+# the judgements below 4000 ms, so the sensitivity extraction can never overwrite the
+# reported trajectory.
+#   tag  "" or "_rtslow"; by default the tag of the switch as set now
+# Returns paper2_derived("learning_trajectory<tag>.rds").
+les_p2_trajectory_rds <- function(tag = les_p1_acc_rt_slow_tag()) {
+  paper2_derived(paste0("learning_trajectory", tag, ".rds"))
+}
+
 # --- Upstream inputs of each fitted model, and their content digest -------------
 # The files a fit's data are built from, by model family. Part A reads the trajectory and
 # the resting-state table, and the aperiodic variants and 09b's common-sample refits also
@@ -204,7 +217,8 @@ les_p2_excluded_ids <- function() {
 # Returns a character vector of paths, which need not exist.
 les_p2_fit_inputs <- function(model_id) {
   if (startsWith(model_id, LES_P2_MODELS[["predictive"]])) {
-    c(paper2_derived("learning_trajectory.rds"), paper2_derived("resting_state_eeg.rds"),
+    c(les_p2_trajectory_rds(if (grepl("_rtslow", model_id)) "_rtslow" else ""),
+      paper2_derived("resting_state_eeg.rds"),
       if (grepl("_aperiodic|_commonsample", model_id)) paper2_results("07_aperiodic_features.csv"))
   } else if (startsWith(model_id, LES_P2_MODELS[["cog_prepost"]])) {
     paper2_derived("cognitive_indices.rds")
@@ -246,6 +260,123 @@ LES_P2_APERIODIC_MEASURES <- c("aperiodic_exponent", "aperiodic_offset",
 # below the 8 Hz lower edge of the alpha band; the note above les_iaf() in 03 says why.
 LES_P2_IAF_SEARCH_HZ <- c(7, 13)
 
+# --- The record of the resting-state spectral settings -----------------------------
+# Steps 03, 07 and 12 each record the settings they compute with in
+# results/_rseeg_settings.csv: 03 its Welch estimator and electrode set, 07 its specparam
+# settings, and 12 its model of the offline low-pass and the passband it derives from it.
+# Both documents print these settings from the record (rss() in ../manuscript_setup.R).
+# A row is (script, setting, value, unit). A setting with several values, such as a range
+# or the channel list, is one row whose value joins them with ";". Each step replaces only
+# its own rows, so a rerun of one step keeps the rows of the others.
+LES_P2_RSEEG_SETTINGS_COLS <- c("script", "setting", "value", "unit")
+
+# One script's rows of the record.
+#   script  character scalar, the script's file name
+#   values  named list of settings, each a non-empty numeric or character vector with no
+#           missing or non-finite element
+#   units   named character vector with a unit ("" for none) for every name in `values`
+# Returns a data.frame with the columns LES_P2_RSEEG_SETTINGS_COLS, one row per setting in
+# the order of `values`. Numbers are written with 15 significant digits, so a value reads
+# back as the number the script used. Stops on a setting without a unit, so that a setting
+# added to a script's list cannot reach the record undocumented.
+les_p2_rseeg_rows <- function(script, values, units) {
+  nm <- names(values)
+  if (!length(values) || is.null(nm) || any(!nzchar(nm)) || anyDuplicated(nm)) {
+    stop("[rseeg-settings] ", script, ": settings must be a non-empty list with unique names",
+         call. = FALSE)
+  }
+  if (length(miss <- setdiff(nm, names(units)))) {
+    stop("[rseeg-settings] ", script, ": no unit for ", paste(miss, collapse = ", "),
+         call. = FALSE)
+  }
+  val <- vapply(nm, function(k) {
+    v <- values[[k]]
+    ok <- length(v) > 0 && (is.character(v) || is.numeric(v)) && !anyNA(v) &&
+      (!is.numeric(v) || all(is.finite(v)))
+    if (!ok) stop("[rseeg-settings] ", script, ": setting ", k, " is empty or not finite",
+                  call. = FALSE)
+    if (is.numeric(v)) v <- sprintf("%.15g", as.double(v))
+    paste(v, collapse = ";")
+  }, character(1))
+  data.frame(script = script, setting = nm, value = unname(val), unit = unname(units[nm]),
+             stringsAsFactors = FALSE)
+}
+
+# Merge one script's rows into the record, replacing that script's earlier rows and
+# keeping every other script's. The three steps run as separate jobs, so the read, merge
+# and write happen under a lock folder (<path>.lock, whose creation is atomic), and the
+# merged table is written to a temporary file that is then renamed over the record.
+#   rows  data.frame from les_p2_rseeg_rows(), all of one script
+#   tag   "" for the reported settings; a sensitivity run passes its file-name tag, so its
+#         settings go to a copy that nothing reads (_rseeg_settings_knee.csv, for example)
+#   path  the record (default paper2_results("_rseeg_settings<tag>.csv"))
+#   wait  seconds to wait for the lock before stopping
+# Returns the merged table invisibly, ordered by script and, within a script, as given.
+# Stops, leaving the record as it was, when the lock cannot be taken in time (a lock left
+# by a killed job has to be removed by hand) or when an existing record lacks the columns.
+les_p2_write_rseeg_settings <- function(rows, tag = "",
+                                        path = paper2_results(paste0("_rseeg_settings", tag,
+                                                                     ".csv")),
+                                        wait = 120) {
+  if (!is.data.frame(rows) || !identical(names(rows), LES_P2_RSEEG_SETTINGS_COLS) ||
+      !nrow(rows) || length(unique(rows$script)) != 1L) {
+    stop("[rseeg-settings] the rows must come from les_p2_rseeg_rows() for one script",
+         call. = FALSE)
+  }
+  les_assert_readonly_data(path)
+  lock <- paste0(path, ".lock")
+  t0 <- Sys.time()
+  while (!dir.create(lock, showWarnings = FALSE)) {
+    if (as.numeric(difftime(Sys.time(), t0, units = "secs")) > wait) {
+      stop("[rseeg-settings] ", lock, " has been held for over ", wait, " s. Another step ",
+           "may be writing the record. If none is, remove the folder and rerun.", call. = FALSE)
+    }
+    Sys.sleep(1)
+  }
+  on.exit(unlink(lock, recursive = TRUE), add = TRUE)
+  old <- if (file.exists(path)) {
+    utils::read.csv(path, colClasses = "character", na.strings = character())
+  } else NULL
+  if (!is.null(old) && !identical(names(old), LES_P2_RSEEG_SETTINGS_COLS)) {
+    stop("[rseeg-settings] ", path, " does not have the columns ",
+         paste(LES_P2_RSEEG_SETTINGS_COLS, collapse = ", "), "; it was left as it was",
+         call. = FALSE)
+  }
+  keep <- if (is.null(old)) NULL else old[old$script != rows$script[1], , drop = FALSE]
+  out <- rbind(keep, rows)
+  out <- out[order(out$script, method = "radix"), , drop = FALSE]   # stable within a script
+  rownames(out) <- NULL
+  tmp <- tempfile(".rseeg_settings_", tmpdir = dirname(path), fileext = ".csv")
+  on.exit(unlink(tmp), add = TRUE)
+  utils::write.csv(out, tmp, row.names = FALSE)
+  if (!file.rename(tmp, path)) stop("[rseeg-settings] could not replace ", path, call. = FALSE)
+  invisible(out)
+}
+
+# How the three steps call the writer, after their own outputs are written: a failure to
+# build or write the rows is a warning, so it cannot undo a finished extraction. A record
+# that then misstates a setting is caught when the documents render, where
+# rseeg_settings_guard() compares the record with the scripts' current settings.
+#   rows   the rows, an unevaluated argument, so that an error while building them is
+#          caught here too
+#   tag    as for les_p2_write_rseeg_settings()
+#   label  the step's log prefix
+# Returns the merged table invisibly, or NULL after a warning.
+les_p2_record_rseeg_settings <- function(rows, tag = "", label = "[rseeg-settings]") {
+  tryCatch({
+    out <- les_p2_write_rseeg_settings(rows, tag)
+    message(sprintf("%s recorded in _rseeg_settings%s.csv: %s", label, tag,
+                    paste(sprintf("%s = %s%s", rows$setting, rows$value,
+                                  ifelse(nzchar(rows$unit), paste0(" ", rows$unit), "")),
+                          collapse = " | ")))
+    invisible(out)
+  }, error = function(e) {
+    warning(label, " the settings record was not written: ", conditionMessage(e),
+            call. = FALSE)
+    invisible(NULL)
+  })
+}
+
 # --- Per-fit record of the analysed sample and the fitting environment --------
 #
 # Mirrors les_p1_write_fit_meta() in paper_1_transfer/scripts/_config.R without the
@@ -261,8 +392,8 @@ LES_P2_IAF_SEARCH_HZ <- c(7, 13)
 #              n_participants is recorded as 0.
 #   model_id   character scalar, the tagged id the fit was cached under
 #   path       destination .rds path
-#   prior_set  character scalar recorded as given, defaulting to the LES_PRIOR_SET
-#              environment variable ("informative" when unset)
+#   prior_set  character scalar recorded as given, defaulting to LES_PRIOR_SET(), the
+#              normalised value that also chooses the cache tag
 #   inputs     character scalar from les_p2_input_digest(), taken by the fitting script
 #              immediately before it read its inputs. NA (the default) records that no
 #              digest was taken, which is how every record written before 16 September
@@ -295,8 +426,7 @@ LES_P2_IAF_SEARCH_HZ <- c(7, 13)
 # reads an existing record at `path`, overwrites `path` with saveRDS(), and calls
 # cmdstanr::cmdstan_version(), recording NA when that call fails.
 les_p2_write_fit_meta <- function(dat, model_id, path,
-                                  prior_set = Sys.getenv("LES_PRIOR_SET",
-                                                         unset = "informative"),
+                                  prior_set = LES_PRIOR_SET(),
                                   inputs = NA_character_, sampled = TRUE, fit = NULL,
                                   cache = NULL, dropped = NA_character_) {
   .ver <- function(p) tryCatch(as.character(utils::packageVersion(p)),

@@ -26,6 +26,8 @@
 #   _config.R) and the individual alpha frequency (IAF). Consumed by 04 (Part A) as a
 #   baseline (S2) predictor -- eyes-closed by convention, alpha being suppressed
 #   eyes-open. (Part B rs-EEG pre/post auto-skips: only one neural session exists.)
+#   results/_rseeg_settings.csv: this script's rows, the electrode set and the Welch
+#   settings, which both documents print (.les_rs_settings_rows()).
 #
 # USAGE (HPC):  Rscript 03_extract_resting_state_eeg.R
 # =============================================================================
@@ -198,8 +200,8 @@ les_band_power <- function(freqs, power, bands = LES_P2_EEG_BANDS) {
 # count a different quantity, the recordings whose argmax lies strictly inside 7-13 Hz,
 # which leaves out 23 along with 12 and 41 although 23's low peak is genuine.
 # specparam_iaf is retained as the independent cross-check; it is deliberately NOT
-# substituted here, because the raw-band and aperiodic parameterisations are pre-specified
-# as separate arms (04_fit_brms_predictors.R).
+# substituted here, because the raw-band and aperiodic parameterisations are kept as
+# separate arms (04_fit_brms_predictors.R).
 #   freqs, power  as returned by welch_psd()
 #   rng           c(lo, hi) search window in Hz, inclusive (default LES_P2_IAF_SEARCH_HZ)
 # Returns the frequency in Hz of the largest power in the window, the lowest such bin on
@@ -261,6 +263,35 @@ les_iaf <- function(freqs, power, rng = LES_P2_IAF_SEARCH_HZ) {
   invisible(NULL)
 }
 
+# This script's rows of results/_rseeg_settings.csv (les_p2_rseeg_rows() in _config.R),
+# read from the objects the reduction uses, so that the record cannot drift from the code:
+# the electrode set, welch_psd()'s default segment length (every caller relies on it), and
+# the window, overlap and per-segment mean removal, recognised as the statements of
+# welch_psd() that implement them. Any change to one of those statements stops the builder
+# with a request to update it, so a setting is never recorded under its old value.
+#   fun  the Welch estimator (default welch_psd)
+#   roi  the channels averaged (default LES_RS_POSTERIOR)
+# Returns the data.frame of five rows.
+.les_rs_settings_rows <- function(fun = welch_psd, roi = LES_RS_POSTERIOR) {
+  code <- trimws(deparse(body(fun), width.cutoff = 500L))
+  rule <- c(
+    welch_window  = "win <- 0.5 - 0.5 * cos(2 * pi * (0:(nper - 1))/(nper - 1))",  # Hann
+    welch_overlap = "nover <- floor(nper/2)",                                         # 50%
+    welch_detrend = "seg <- (seg - mean(seg)) * win")                                 # mean
+  if (length(miss <- names(rule)[!rule %in% code])) {
+    stop("[rs-eeg] welch_psd() no longer contains the statement behind ",
+         paste(miss, collapse = ", "), ". Update .les_rs_settings_rows() to match.",
+         call. = FALSE)
+  }
+  les_p2_rseeg_rows(
+    "03_extract_resting_state_eeg.R",
+    list(roi_channels = roi, welch_window = "hann",
+         welch_segment_s = eval(formals(fun)$seconds, environment(fun)),
+         welch_overlap = 50, welch_detrend = "mean"),
+    c(roi_channels = "", welch_window = "", welch_segment_s = "s", welch_overlap = "%",
+      welch_detrend = ""))
+}
+
 # -----------------------------------------------------------------------------
 # Driver: every Session-2 resting recording -> band power + IAF table.
 # -----------------------------------------------------------------------------
@@ -268,8 +299,10 @@ les_iaf <- function(freqs, power, rng = LES_P2_IAF_SEARCH_HZ) {
 # resting_state_eeg_path(), recursively, and summarises those of the sessions in
 # LES_P2_NEURAL_SESSIONS (in practice Session 2). Writes
 # paper2_derived("resting_state_eeg.rds"), one row per participant x session x condition
-# with participant_lab_ID, session, condition and the LES_P2_RS_MEASURES, and returns it
-# invisibly. Stops when the table would hold an unattributed or duplicated recording.
+# with participant_lab_ID, session, condition and the LES_P2_RS_MEASURES, then records its
+# Welch and electrode settings in paper2_results("_rseeg_settings.csv")
+# (.les_rs_settings_rows()), and returns the table invisibly. Stops when the table would
+# hold an unattributed or duplicated recording.
 # LES_STRICT_INPUTS=1 also stops it when no recording is found, when any recording cannot
 # be summarised, or when a recording lacks an ROI channel; by default those are reported
 # (a message when nothing is found, a warning naming the others) and the run continues
@@ -319,6 +352,7 @@ extract_resting_state_eeg <- function() {
   message(sprintf("[rs-eeg] wrote %s (%d recordings x %d participants x conditions %s)",
                   out, nrow(out_tbl), dplyr::n_distinct(out_tbl$participant_lab_ID),
                   paste(sort(unique(out_tbl$condition)), collapse = "/")))
+  les_p2_record_rseeg_settings(.les_rs_settings_rows(), label = "[rs-eeg]")
   invisible(out_tbl)
 }
 

@@ -29,8 +29,9 @@ export LES_THREADS_PER_CHAIN=2   # 4 chains x 2 = 8 CPUs
 # how a single stratum is selected (e.g. `sbatch ... 04_fit_predictors.slurm gender`).
 # With no variant variable set and no arguments both are empty, so an unadorned
 # submission behaves exactly as it did before. The log tag spells and orders its suffixes
-# as the artefact tags do (IAF, then signal detection, then prior; see fit_paper2_partA in
-# the script).
+# as the artefact tags do (slow bound, then IAF, then signal detection, then prior; see
+# fit_paper2_partA in the script). The slow-bound variant (LES_P1_ACC_RT_SLOW=1, tag
+# "_rtslow") reads learning_trajectory_rtslow.rds, which 02 writes under the same switch.
 #
 # The signal-detection variant (LES_P2_SDT=1, artefact tag "_sdt") adds each trial's
 # grammaticality and its interactions, which roughly doubles the fixed effects. Submit it
@@ -40,6 +41,7 @@ export LES_THREADS_PER_CHAIN=2   # 4 chains x 2 = 8 CPUs
 #          --export=ALL,LES_P2_SDT=1,LES_PROVENANCE_SKIP=1 \
 #          paper_2_plasticity/hpc/04_fit_predictors.slurm
 TAG=""
+[ "${LES_P1_ACC_RT_SLOW:-}" = "1" ] && TAG="${TAG}_rtslow"
 [ "${LES_P2_IAF_RESOLVED:-}" = "1" ] && TAG="${TAG}_iafres"
 [ "${LES_P2_SDT:-}" = "1" ] && TAG="${TAG}_sdt"
 [ "${LES_PRIOR_SET:-}" = "weak" ] && TAG="${TAG}_weakprior"

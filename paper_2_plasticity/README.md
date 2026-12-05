@@ -1,4 +1,4 @@
-# Paper 2 — Cognitive and Resting-State EEG Predictors of Intensive Multilingual Learning
+# Paper 2 — Cognitive and Resting-State EEG Predictors of Multilingual Learning, and Change in Cognitive Measures Across Training
 
 Bayesian (brms) analysis of baseline cognitive/statistical-learning ability and
 resting-state EEG as predictors of the artificial-language training trajectory
@@ -22,22 +22,24 @@ online supplementary material.
 | config | `scripts/_config.R` | — | sessions (cognitive S1/5, and neural S2/6, of which only S2 was recorded), EF task definitions and index names, resting-state measure names and bands, the IAF search window, model-ID naming and the per-fit metadata record |
 | 1 | `scripts/01_extract_cognitive_indices.R` | local/HPC | Stroop interference, digit span, ASRT learning indices |
 | 2 | `scripts/02_extract_learning_trajectory.R` | **HPC** | tidy trial-/session-level grammaticality-judgement accuracy data (feeds the Part A joint model) |
-| 3 | `scripts/03_extract_resting_state_eeg.R` | **HPC** | Welch PSD → band power (delta/theta/alpha/beta/gamma) + individual alpha frequency (IAF), baseline (S2) only |
+| 3 | `scripts/03_extract_resting_state_eeg.R` | **HPC** | Welch PSD → band power (delta/theta/alpha/beta/gamma) + individual alpha frequency (IAF), baseline (S2) only, and its electrode and Welch settings in `_rseeg_settings.csv` |
 | 4 | `scripts/04_fit_brms_predictors.R` | **HPC** | Part A: joint Bernoulli multilevel model of the grammaticality-judgement accuracy trajectory, raw-band reference models (pooled + gender-only sensitivity). The aperiodic variant runs after step 7 (see the row below it) |
 | 5 | `scripts/05_fit_brms_prepost.R` | **HPC** | Part B: pre/post change in cognition (S1 vs S5) and resting-state EEG (S2 vs S6, auto-skips — see Known risks) |
 | 6 | `scripts/06_summaries.R` | **HPC** | pooled convergence/posterior-summary CSVs, end-of-training attainment, by-participant rate/intercept reliability, the pre/post fitted sample sizes (`_prepost_ns.csv`), the realised prior specification (`_prior_specification.csv`) and, where the fits carry one, the pooled per-fit sample and environment records (`_pooled_fit_metadata.csv`) |
-| 6b | `scripts/06b_recover_provenance.R` | **HPC** | opt-in recovery of `_provenance.csv` from the fitted objects, for fits that predate the provenance mechanism. Superseded for the reported fits, which were refitted on 16 September 2026, so it stops unless `LES_FORCE_RECOVER=1` |
-| 7 | `scripts/07_extract_aperiodic.R` | **HPC** | specparam/aperiodic decomposition (Donoghue et al. 2020) of the resting-state PSD: exponent/offset + 1/f-adjusted band power |
+| 6b | `scripts/06b_recover_provenance.R` | **HPC** | opt-in recovery of `_provenance.csv` from the fitted objects, for fits that predate the provenance mechanism. Superseded for the reported fits, which were refitted after the mechanism existed (see the `recorded_utc` column of `results/_provenance.csv`), so it stops unless `LES_FORCE_RECOVER=1` |
+| 7 | `scripts/07_extract_aperiodic.R` | **HPC** | specparam/aperiodic decomposition (Donoghue et al. 2020) of the resting-state PSD: exponent/offset + 1/f-adjusted band power, and its specparam settings in `_rseeg_settings.csv` |
 | 7→4 | `scripts/04_fit_brms_predictors.R aperiodic aperiodic_gender`, then step 8 over the pooled fit | **HPC** | the de-confounded (aperiodic) Part A models, which need `07_aperiodic_features.csv`; submitted as `hpc/09_aperiodic_model.slurm` |
 | 8 | `scripts/08_projpred_selection.R` | **HPC** | projection-predictive variable selection over the Part A reference model(s), with participant-grouped, search-validated K-fold CV. Supplement S5 reads the search settings from its path files, and neither document reports a ranking of the individual-difference predictors or a suggested size (see 8c) |
 | 8b | `scripts/08b_recover_projpred_path.R` | **HPC** | rebuilds the solution-path CSV and summary from an already-computed `*_projpred_varsel.rds`, so a crash after the multi-day CV does not force a re-run. The path CSVs now in `results/` were rewritten by this script on 3 October 2026 (HTC 8976037, pulled in `51bdb75`) from the cached varsel objects of HTC 8826760, 8826761 and 8910229. That run added the search-setting columns `nterms_max`, `nclusters_search` and `ndraws_pred`, the last two of which supplement S5 reads, and left every earlier value unchanged |
 | 8c | `scripts/08c_projpred_order_diagnostic.R` | **HPC** (`hpc/08c_order_diagnostic.slurm`) | tests whether step 8's forward search orders the individual-difference predictors by predictive value or by the order they are supplied in. It records each candidate's projection criterion at the first step where a participant-level predictor can enter (`results/diagnostics/projpred_ties_<model>.csv`) and reruns the full-data search with the candidates in formula, reversed and permuted order (`results/diagnostics/projpred_order_<model>.csv`). Every candidate tied, and the pooled and aperiodic searches followed the supplied order exactly (HTC 8976038). On the refit with the screened Stroop index (HTC 9124819, 18 October 2026) every tie was exact and all three searches, the gender-agreement one included, followed the supplied order, so neither document reports a ranking. Supplement S5 reads both tables. The script's header defines their columns, which `results/CODEBOOK.md` does not list, because `_shared/R/write_codebook.R` reads only the top level of `results/` |
 | 9b | `scripts/09b_compare_aperiodic_commonsample.R` | **HPC** | PSIS-LOO comparison between the raw-band and de-confounded (aperiodic) Part A reference models, within each of the pooled/gender-only strata. The raw-band model is refitted on the aperiodic model's smaller common sample, so the two are evaluated on identical observations |
+| 9d | `scripts/09d_record_commonsample_convergence.R` | local/HPC | copies the convergence rows of the two common-sample refits, which 09b keeps beside the fits, into `_commonsample_convergence.csv`, which Appendix A prints |
 | 9c | `scripts/09c_compare_aperiodic_grouped.R` | **HPC** | the same two models compared by participant-grouped K-fold CV on the common sample (`_aperiodic_kfold_compare.csv`). Leaving out whole participants is what makes the comparison sensitive to predictors that are constant within a participant, which leaving out single trials cannot be |
 | 10 | `scripts/10_extract_descriptives.R` | **HPC** (`hpc/10_descriptives.slurm`) | observed descriptives the manuscript injects and the descriptive figures read: cognitive indices, predictor descriptives, values (`_predictor_values.csv`) and correlations, resting-state band power and PSD, the grammaticality-judgement accuracy trajectory, and the observed task structure (`_task_specs.csv`) |
 | 11 | `scripts/11_extract_predictor_reliability.R` | **HPC** (`hpc/11_predictor_reliability.slurm`) | permutation split-half reliability (Spearman–Brown corrected) of the three baseline cognitive predictors |
-| 12 | `scripts/12_extract_gamma_attenuation.R` | local/HPC (`hpc/10_descriptives.slurm`) | share of each participant's 30–45 Hz background power that survives the 30 Hz acquisition low-pass (`_gamma_attenuation.csv`), which the manuscript's gamma disclosure injects. Reads `_resting_state_psd.csv` from step 10 |
+| 12 | `scripts/12_extract_gamma_attenuation.R` | local/HPC (`hpc/10_descriptives.slurm`) | share of each participant's 30–45 Hz background power that survives the 30 Hz acquisition low-pass (`_gamma_attenuation.csv`), which the manuscript's gamma disclosure injects, and its low-pass, passband and fit-range settings in `_rseeg_settings.csv`. Reads `_resting_state_psd.csv` from step 10 |
 | 13 | `scripts/13_extract_task_durations.R` | local/HPC | participant-level home-task and laboratory-phase durations, written to both papers' `results/` |
+| 14 | `scripts/14_extract_retest_materials.R` | local/HPC | the task versions and stimulus lists of Sessions 1 and 5 and, for the ASRT, how many participants met their Session 1 pattern sequence again (`_retest_materials.csv`), which the Method and S1 print |
 
 Each folder below this one carries a readme of its own:
 [`scripts/`](scripts/README.md) for the conventions and the ordering constraints,
@@ -71,9 +73,10 @@ attainment (modelled end-of-training accuracy). Priors are informative and tiere
 established from a citation-verified methods review (see `04_fit_brms_predictors.R`'s
 header for the per-predictor magnitudes and DOIs).
 
-**Gender-only sensitivity:** Part A is also refitted restricted to gender agreement
-(the property with full S2/3/4/6 coverage and a near-stable trajectory) to confirm
-predictor effects are not an artefact of difficulty-confounded property composition.
+**Gender-agreement companion model:** Part A is also fitted to gender agreement alone,
+the property sampled at every judgement session, so that the predictor pattern can be read
+on an outcome free of the cumulative design. Its trajectory declines across sessions and is
+not monotone.
 
 **De-confounded (aperiodic) robustness check:** a second Part A reference model
 (`predictive_aperiodic`/`_gender`) replaces raw rs-EEG band power with the
@@ -143,12 +146,17 @@ van de Schoot 2017). This is disclosed in the manuscript's Priors section.
 ## Manuscript
 
 `paper_2_neuroplasticity.qmd` (apaquarto) renders at any time and reads only the
-machine-written summary CSVs, so no statistic is transcribed by hand. It renders with
+machine-written summary CSVs, from which it computes every statistic in the Results. The
+electrode set and the spectral-estimation, specparam and low-pass settings in the Method and
+the supplement print from the record that the resting-state extraction steps write
+(`results/_rseeg_settings.csv`). The trimming limits and frequency bands are typed, because
+the scripts that apply them write no record of them, and they match the constants in those
+scripts. It renders with
 `quarto render paper_2_plasticity/paper_2_neuroplasticity.qmd --to apaquarto-pdf` (or
 `--to apaquarto-docx`), by the same recipe as Paper 1. The results loading and the reporting helpers live
 in `manuscript_setup.R`, which the manuscript's setup chunk sources, so that
 `supplement.qmd`, the online supplementary material the journal receives as a separate
-file (Sections S1 to S9 and Figures S1 to S4), renders from the same artefacts with the
+file (Sections S1 to S10 and Figures S1 to S5), renders from the same artefacts with the
 same accessors: `quarto render paper_2_plasticity/supplement.qmd`. Helpers shared with
 Paper 1 (the figure theme, the number formatters and the demographic and provenance
 accessors) sit in [`../_shared/R/06_manuscript_helpers.R`](../_shared/R/06_manuscript_helpers.R).

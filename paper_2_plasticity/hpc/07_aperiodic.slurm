@@ -9,6 +9,7 @@
 # power, and a specparam IAF. Writes:
 #   $LES_STORE/paper_2_plasticity/results/07_aperiodic_features.csv   (+ _peaks.rds)
 #   $LES_STORE/paper_2_plasticity/figures/07_aperiodic_fit_<ppt>.png  (QC)
+#   $LES_STORE/paper_2_plasticity/results/_rseeg_settings.csv         (its rows only)
 # Pure base R (data.table read + self-contained PSD + lm/optim/nls) -- no OSF download,
 # no eegUtils, no network. Independent step; run any time after the data are staged.
 # The features are LATER added as baseline (S2) predictors to the Part A brms model (04).

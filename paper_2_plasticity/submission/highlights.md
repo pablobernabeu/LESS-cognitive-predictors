@@ -6,7 +6,7 @@ count is in the comment at the end of the line). Check the wording against the f
 abstract before uploading, since the abstract is the source of every claim here.
 
 - Baseline cognition and resting EEG were tested as predictors of grammar learning  <!-- 80 characters -->
-- Working memory predicted overall judgement accuracy in the gender-agreement property  <!-- 84 characters -->
+- Working memory went with higher overall accuracy, most clearly for gender agreement  <!-- 83 characters -->
 - Inhibitory control, statistical learning and resting EEG showed no credible link  <!-- 80 characters -->
-- Working-memory span rose between the first and fifth sessions of training  <!-- 73 characters -->
-- The by-participant level was estimated more reliably than the learning rate  <!-- 75 characters -->
+- Working-memory span increased between the first and fifth sessions  <!-- 66 characters -->
+- Learners' overall accuracy was estimated more reliably than their rate of change  <!-- 80 characters -->

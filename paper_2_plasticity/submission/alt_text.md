@@ -9,10 +9,10 @@ check each against the rendered figure before uploading.
   of the six sessions, and the pooled Part A predictor-model sample narrowing step by step
   to the fitted raw-band sample, with the exclusions at each step.
 - **Figure 2. Observed grammaticality-judgement accuracy across sessions, by grammatical
-  property and mini-language.** Line plot of mean judgement accuracy at Sessions 2, 3, 4
-  and 6, one panel per grammatical property, with a line per mini-language and faint lines
-  for individual participants; no session 5 point is shown because no judgements were
-  collected then.
+  property and mini-language.** Line plot of mean judgement accuracy at each judgement
+  session from the one at which a property entered (Sessions 2, 3, 4 and 6 at most), one
+  panel per grammatical property, with a line per mini-language, faint lines for individual
+  participants and no Session 5 point, because no judgements were collected then.
 - **Figure 3. Pearson correlations among the baseline predictors.** Lower-triangle heat
   map of the correlations among the three cognitive indices, the five resting-state band
   powers and the individual alpha frequency, with each coefficient printed in its cell on
@@ -24,7 +24,7 @@ check each against the rendered figure before uploading.
   pooled model (black circles) above the gender-agreement model (grey triangles) in each
   row, the cognitive predictors in an upper block and the resting-state measures in a
   lower one, and filled symbols marking intervals that exclude zero.
-- **Figure 5. Change in the executive-function indices from Session 1 to Session 5.**
+- **Figure 5. Change in the cognitive indices from Session 1 to Session 5.**
   Forest plot in two stacked panels of posterior medians with 95% credible intervals, the
   upper for each index's change in its own single-index model and the lower for the joint
   model's digit-span change and the difference between each other index's change and
@@ -47,3 +47,9 @@ check each against the rendered figure before uploading.
   individual participants' durations of the pretraining, training, test and experiment
   phases at each laboratory session in which the phase was recorded, one panel per phase,
   on a logarithmic minutes axis.
+- **Figure S5. Participant-level gender-agreement accuracy against each baseline
+  predictor.** Nine scatter panels, one per baseline predictor on its own horizontal
+  scale, plotting each participant's proportion correct on gender agreement, with filled
+  points for the participants of the fitted gender-agreement model, open points for the
+  others and, beside each predictor's name, Spearman's rank correlation over the filled
+  points.

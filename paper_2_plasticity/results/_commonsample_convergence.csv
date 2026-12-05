@@ -1,0 +1,3 @@
+"model","max_rhat","min_ess_bulk","min_ess_tail","n_divergent","n_treedepth","passed"
+"p2_predictive_trajectory_commonsample",1.00088136031628,6897.92065534021,13324.9025716165,0,NA,TRUE
+"p2_predictive_trajectory_gender_commonsample",1.00061042653025,8192.69054811858,15274.6415864734,0,NA,TRUE

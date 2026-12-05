@@ -12,13 +12,15 @@
 #
 # The two models differ only in six resting-state predictors, and every one of those is
 # constant within a participant (09b joins them on by participant and asserts it). Holding
-# out a single trial therefore leaves the other ~528 trials of the same participant in the
+# out a single trial therefore leaves the participant's other trials (about 660 each in the
+# pooled common sample) in the
 # training set, and those carry that participant's resting-state values exactly. The
 # held-out trial's neural predictors are effectively already known, so the comparison is
 # close to blind to the thing under test: it would return a near-zero difference for
 # informative and uninformative neural predictors alike. The measured differences behave
-# accordingly -- 0.25 (SE 0.52) pooled and -0.15 (SE 0.99) gender, about 0.00001 nats per
-# observation. That is a precise answer to the wrong question.
+# accordingly: under one nat in each stratum, over about 29,000 pooled and 14,000
+# gender-agreement trials (results/_aperiodic_loo_compare.csv). That is a precise answer to
+# the wrong question.
 #
 # Leaving out a whole PARTICIPANT removes their resting-state values from training
 # altogether, so the model must predict that participant's learning trajectory from
@@ -31,8 +33,8 @@
 # ----------------------------------
 # 08_projpred_selection.R already caches K genuine participant-grouped refits per
 # reference model (<model>_cvfits.rds). They cannot be used for THIS comparison: the raw
-# and aperiodic reference models are fit to different samples (55 vs 49 participants
-# since the exclusion of participant 14), which is the whole reason 09b exists, so their
+# and aperiodic reference models are fit to different samples (see
+# results/_pooled_fit_metadata.csv), which is the whole reason 09b exists, so their
 # cvfits rest on different rows and on different fold assignments. A comparison needs both
 # models refit on the SAME rows under the SAME folds, which is what this script does.
 #
@@ -222,7 +224,7 @@ compare_grouped <- function(stratum, raw_id, aper_id) {
 
   # --- Participant-clustered standard error -----------------------------------
   # loo_compare's SE treats the pointwise differences as independent. Under grouped CV they
-  # are not: each participant contributes ~500 trials that share that participant's neural
+  # are not: each participant contributes several hundred trials that share that participant's neural
   # predictors, their random intercept and their random slope, so the effective sample size
   # is the number of participants, not the number of trials. The naive SE is therefore
   # optimistic, by roughly the square root of the design effect, and reporting the raw ratio

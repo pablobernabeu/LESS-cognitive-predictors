@@ -15,9 +15,10 @@
 #   POOLED:   correct ~ z_session_time * grammatical_property
 #                     + z_session_time * (cognitive + rs-EEG predictors)
 #                     + (1 + z_session_time | participant_lab_ID)
-#   GENDER-ONLY sensitivity (LES_P2_SENSITIVITY_PROPERTY): drop the property terms
-#     (single property, full S2/3/4/6 coverage, near-stable trajectory) to confirm
-#     the predictor effects are not an artefact of difficulty-confounded pooling.
+#   GENDER-ONLY companion model (LES_P2_SENSITIVITY_PROPERTY): drop the property terms.
+#     Gender agreement is the property sampled at every judgement session, so the
+#     predictor pattern can be read on an outcome free of the cumulative design. Its
+#     trajectory declines across sessions and is not monotone.
 #
 # We report BOTH the learning RATE (the predictor x time interactions) and
 # ATTAINMENT (modelled end-of-training accuracy) at the summary stage (06), and
@@ -261,7 +262,8 @@ les_p2_sdt_tag <- function() if (les_p2_sdt()) "_sdt" else ""
 # resting_state_eeg.rds is absent, or under aperiodic = TRUE when
 # 07_aperiodic_features.csv is.
 les_p2_load_partA_data <- function(aperiodic = FALSE) {
-  traj <- readRDS(paper2_derived("learning_trajectory.rds"))
+  # learning_trajectory_rtslow.rds under Paper 1's slow-bound switch (see les_p2_trajectory_rds)
+  traj <- readRDS(les_p2_trajectory_rds())
 
   # Every Part A model includes the resting-state predictors, and the model id does not
   # depend on the predictor set. Fitting without them would therefore overwrite the
@@ -490,15 +492,16 @@ les_p2_partA_priors <- function(predictors, sdt = FALSE) {
 # LES_P2_IAF_RESOLVED=1 in the gender-only stratum, when the unresolved-IAF list disagrees
 # with the artefacts or neither listed participant is in the data, and, under LES_P2_SDT=1,
 # when the trajectory lacks a +/-0.5 recoded_grammaticality.
-# Files written, under <model_tag> (the model id plus "_iafres", "_sdt" and "_weakprior"
-# where they apply): paper2_results("<model_tag>.rds") through les_brm()'s file cache,
+# Files written, under <model_tag> (the model id plus "_rtslow", "_iafres", "_sdt" and
+# "_weakprior" where they apply): paper2_results("<model_tag>.rds") through les_brm()'s file cache,
 # <model_tag>_convergence.rds, <model_tag>_summary.rds and <model_tag>_fitmeta.rds beside
 # it, and paper2_figures("<model_tag>_ppc.png"), whose failure raises a warning and leaves
 # no figure. The fit record
 # names the participants listwise deletion removed and what each lacked
 # (listwise_dropped), and on a reload keeps the fit-time fields of the record the sampling
 # run wrote (les_p2_write_fit_meta() in _config.R).
-# Environment read: LES_P2_IAF_RESOLVED, LES_P2_SDT and LES_PRIOR_SET. Sampling goes
+# Environment read: LES_P1_ACC_RT_SLOW (the trajectory file and the "_rtslow" tag),
+# LES_P2_IAF_RESOLVED, LES_P2_SDT and LES_PRIOR_SET. Sampling goes
 # through les_brm(), which passes seed = LES_SEED and reuses a cached fit under
 # file_refit = "on_change".
 fit_paper2_partA <- function(gender_only = FALSE, aperiodic = FALSE) {
@@ -508,8 +511,10 @@ fit_paper2_partA <- function(gender_only = FALSE, aperiodic = FALSE) {
     if (gender_only) "predictive_gender" else "predictive"
   }
   # Digest the upstream files just before they are read, so the fit record names the
-  # inputs this fit actually used (see les_p2_write_fit_meta in _config.R).
-  inputs <- les_p2_input_digest(les_p2_fit_inputs(LES_P2_MODELS[[model_key]]))
+  # inputs this fit actually used (see les_p2_write_fit_meta in _config.R). Under the
+  # slow-bound switch the trajectory read is learning_trajectory_rtslow.rds.
+  rt_tag <- les_p1_acc_rt_slow_tag()
+  inputs <- les_p2_input_digest(les_p2_fit_inputs(paste0(LES_P2_MODELS[[model_key]], rt_tag)))
   dat <- les_p2_load_partA_data(aperiodic = aperiodic)
   if (gender_only) dat <- dat %>% filter(grammatical_property == LES_P2_SENSITIVITY_PROPERTY)
 
@@ -577,12 +582,13 @@ fit_paper2_partA <- function(gender_only = FALSE, aperiodic = FALSE) {
                   nrow(before) - nrow(dat), if (nzchar(dropped)) dropped else "none"))
   les_p2_assert_predictors_vary(dat, preds)
 
-  # Tag order is iaf -> sdt -> prior, so the prior tag stays the LAST component of the
-  # name and anything matching on that suffix keeps working. The prior tag is ""
-  # (informative) or "_weakprior" (the sensitivity baseline), the sdt tag "" or "_sdt".
-  # The tagged id labels the log lines and the convergence record too, so that a variant
-  # is never logged under its reference's id.
-  model_tag <- les_p2_model_id(model_key, c(iaf_tag, les_p2_sdt_tag(), les_prior_tag()))
+  # Tag order is rtslow -> iaf -> sdt -> prior, so the data tag comes first, as in Paper 1,
+  # and the prior tag stays the LAST component of the name, so anything matching on that
+  # suffix keeps working. The rtslow tag is "" or "_rtslow" (the judgements below 4000 ms,
+  # LES_P1_ACC_RT_SLOW=1), the prior tag "" (informative) or "_weakprior" (the sensitivity
+  # baseline), the sdt tag "" or "_sdt". The tagged id labels the log lines and the
+  # convergence record too, so that a variant is never logged under its reference's id.
+  model_tag <- les_p2_model_id(model_key, c(rt_tag, iaf_tag, les_p2_sdt_tag(), les_prior_tag()))
   message(sprintf("[p2-partA] fitting %s | %s%s%s | predictors: %s",
                   model_tag, if (gender_only) "gender-only" else "pooled",
                   if (aperiodic) " | de-confounded (specparam)" else "",

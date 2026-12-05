@@ -15,7 +15,8 @@
 -- source (a maths head, a LaTeX macro) is stretched with it. A table can instead name its
 -- widths: a Span in a head cell carrying les-widths="w1 w2 ..." (fractions of the text
 -- width, one per column) sets them exactly, and les-widths-docx, when present, replaces
--- them in Word, whose tables are set at 12 pt against 10 pt in the PDF. The Span is
+-- them in Word, where they were fitted at 12 pt (Word now sets tables at the PDF's 10 pt,
+-- from the Compact style of the vendored apaquarto.docx). The Span is
 -- unwrapped, so only its text is printed. Tables without such a Span are left as Pandoc
 -- read them.
 --

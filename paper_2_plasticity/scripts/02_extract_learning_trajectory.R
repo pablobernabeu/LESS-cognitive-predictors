@@ -87,7 +87,10 @@ suppressPackageStartupMessages({
 # script unsets) only adds a column, which the select() below drops, so the returned table
 # is the same either way. LES_P1_ACC_RT_SCREEN=1 would change the trials themselves, so
 # the job script unsets it too and this function stops while it is set (the builder itself
-# stops on the retired LES_P1_ACC_NO_RT_SCREEN). Stops while
+# stops on the retired LES_P1_ACC_NO_RT_SCREEN). LES_P1_ACC_RT_SLOW=1, the slow bound
+# alone, is honoured: the builder drops the judgements of 4000 ms or more, and the table
+# goes to learning_trajectory_rtslow.rds for the Part A sensitivity fits (27 October 2026),
+# leaving the reported trajectory untouched. Stops while
 # LES_P2_STROOP_KEEP_PRACTICE=1 is set (les_p2_refuse_stroop_variant() in _config.R), when
 # a lab ID has two baseline rows, or when the join changes the number of trials.
 build_learning_trajectory <- function() {
@@ -142,7 +145,7 @@ build_learning_trajectory <- function() {
            participant_lab_ID     = factor(participant_lab_ID))
   stopifnot(nrow(traj) == nrow(acc))
 
-  out <- paper2_derived("learning_trajectory.rds")
+  out <- les_p2_trajectory_rds()   # learning_trajectory[_rtslow].rds
   les_assert_readonly_data(out)
   saveRDS(traj, out)
   message(sprintf("[traj] wrote %s (%d judgement trials, %d participants)",

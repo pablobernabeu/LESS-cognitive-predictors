@@ -15,7 +15,8 @@
 #   JOINT COGNITION  (the same S1 vs S5 data, all three indices at once):
 #     z(index) ~ session_prepost * measure + (1 + session_prepost | participant_lab_ID)
 #     one model (p2_cognition_prepost_joint), with DIGIT SPAN as the reference level, so
-#     each session_prepost:measure term is how much less that measure changed. This is
+#     each session_prepost:measure term is that measure's change minus the digit-span
+#     change, and a negative term means the measure changed less. This is
 #     the within-model specificity test the manuscript reports; the logic and its limits
 #     are set out at fit_cognition_prepost_joint() below. It is fitted alongside the
 #     per-index models whenever the script runs with no argument or with "cognition".
@@ -150,8 +151,9 @@ fit_cognition_prepost <- function() {
 # Calamia, Markon & Tranel, 2012; Barnett, van der Pols & Dobson, 2005). Those threats act
 # BROADLY across co-administered, equally-retested measures, so we model the three together,
 # z-scored within measure, with DIGIT SPAN as the reference level: the `session_prepost`
-# coefficient is its pre->post change, and each `session_prepost:measure` term is how much
-# LESS that measure changed. Credibly negative interactions mean the working-memory change
+# coefficient is its pre->post change, and each `session_prepost:measure` term is that
+# measure's change minus the digit-span change, so a negative term means the measure
+# changed LESS. Credibly negative interactions mean the working-memory change
 # exceeds the co-administered controls -- a within-model SPECIFICITY test that shields the
 # effect against the SHARED confounds. It does NOT replace a control group and cannot rule
 # out a digit-span-specific practice effect (see manuscript Discussion; Boot et al., 2013).

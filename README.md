@@ -1,18 +1,22 @@
-# Cognitive Predictors and Neuroplasticity in Intensive Multilingual Learning
+# Cognitive and Resting-State EEG Predictors of Multilingual Learning, and Change in Cognitive Measures Across Training
 
 Research compendium for a Bayesian study of what predicts artificial-language learning.
-Baseline cognitive ability and resting-state EEG were measured before training, and the
-question is which of them forecast the learning trajectory over an intensive multi-session
-regime (Part A), and what changed in cognition and resting-state activity across that
-period (Part B).
+Baseline cognitive measures and resting-state EEG were recorded before training, and the
+questions are which of them forecast the learning trajectory over six sessions (Part A),
+and whether the cognitive measures changed between the first and fifth sessions (Part B).
+Resting-state EEG was recorded at baseline only.
 
 The rendered manuscript is [`paper_2_plasticity/paper_2_neuroplasticity.pdf`](paper_2_plasticity/paper_2_neuroplasticity.pdf).
 The study was preregistered at <https://osf.io/tjr54>.
 
-**You can reproduce every number, table and figure in the paper from this repository
+**You can reproduce every number, table and figure in the Results from this repository
 alone.** The machine-written summary tables the manuscript reads are committed under
-`paper_2_plasticity/results/`, and no statistic is transcribed by hand: the manuscript
-computes each one at render time from those files. Re-fitting the models from raw data is a
+`paper_2_plasticity/results/`, and every statistic in the Results is computed at render time
+from those files. The electrode set and the spectral-estimation, specparam and low-pass
+settings in the Method and the supplement print from the record that the resting-state
+extraction steps write (`paper_2_plasticity/results/_rseeg_settings.csv`). The trimming
+limits and frequency bands are typed, because the scripts that apply them write no record of
+them, and they match the constants in those scripts. Re-fitting the models from raw data is a
 separate, much heavier job that needs a cluster; see *Re-fitting the models* below.
 
 ## Layout
@@ -21,6 +25,7 @@ separate, much heavier job that needs a cluster; see *Re-fitting the models* bel
 |---|---|
 | `paper_2_plasticity/` | The paper. `scripts/` (numbered, run in order), `hpc/` (SLURM jobs), `results/` (the tables the manuscript reads), `figures/`, the `.qmd` and its `references.bib`. Each subfolder has its own readme. |
 | `_shared/` | Code shared with the companion paper: path resolution, brms settings and priors, convergence diagnostics, the read-only contract over the data, the provenance record, the participant-flow figure. |
+| `paper_1_transfer/` | Read-only copies of the companion compendium's files that this paper reads: its configuration (the participant excluded for a protocol deviation), the extractor of the grammaticality judgements, and seven of its results tables. The folder's readme lists them. |
 | `HPC_RUNBOOK.md` | Cluster layout, job submission, pulling results back, and the failure modes worth knowing about. |
 | `renv.lock` | The R packages of the **fitting** environment, pinned at the versions the cluster library held. |
 
@@ -51,7 +56,10 @@ what reads it.
 ## Reproducing the manuscript
 
 You need [Quarto](https://quarto.org) and R. The apaquarto extension is vendored under
-`paper_2_plasticity/_extensions/`, so it needs no separate install.
+`paper_2_plasticity/_extensions/`, so it needs no separate install. Its local changes are
+marked in the Lua filters. Its reference document also sets the Compact style, which
+pandoc gives table cells and tight lists, at 10 pt, so that Word tables match the PDF.
+Re-apply these changes after updating the extension.
 
 ```bash
 quarto render paper_2_plasticity/paper_2_neuroplasticity.qmd --to apaquarto-pdf
@@ -92,7 +100,7 @@ correct comparison in `09b`.
 whenever the Part A predictor models are fitted, records the software versions that run
 actually loaded together with the seed. Where any other account of the environment
 disagrees with it, it is right. CmdStan, the GCC toolchain and the `CXXFLAGS_OPTIM = -O1`
-pin are not R packages, so no lockfile can carry them; they are set in
+pin are not R packages, so no lockfile can carry them. They are set in
 `_shared/hpc/arc_env.sh` and explained in the runbook.
 
 ## Audit trail
@@ -110,7 +118,10 @@ directory, and an internal handover note, `AUTHOR_TASKS.txt`.
 A second paper draws on the same cohort, asking how three morphosyntactic properties are
 processed across training and how the first language shapes that. It has its own compendium
 at <https://github.com/pablobernabeu/LESS-morphosyntactic-transfer> and shares the
-`_shared/` code and the cohort definition, but no result. Each paper is self-contained.
+`_shared/` code and the cohort definition. This paper cites four of the companion's
+results, the by-item comparison, the reaction-time screen, that screen's upper bound alone
+and the unreadable Session 4 logs, and reads them from copies of its tables in `paper_1_transfer/`, so this repository
+renders on its own.
 
 ## Licence
 

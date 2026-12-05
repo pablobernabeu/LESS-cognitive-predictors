@@ -1,6 +1,7 @@
 # `paper_2_plasticity/results` — what the manuscript reads
 
-Every number in Paper 2 comes from a file in this folder. The manuscript reads them
+Every number in Paper 2 comes from a file in this folder or from the seven Paper 1
+tables listed below. The manuscript reads them
 through inline R and transcribes no statistic by hand, so re-rendering is what updates the
 reported values.
 
@@ -21,7 +22,18 @@ writes `_participant_matrix.csv` and `_flow_inconsistencies.csv`, and step 0d wr
 `_training_gate_flow.csv`. This manuscript reads only `_sample_flow.csv` and
 `_participants.csv`, through `../manuscript_setup.R`. The other four carry Paper 1's
 participant-flow record, and nothing in Paper 2 reads them. Each of the six is
-regenerated only by rerunning the Paper 1 step that writes it.
+regenerated only by rerunning the Paper 1 step that writes it. 
+
+`../manuscript_setup.R` also reads seven tables from Paper 1's `results/` through
+`paper1_results()`, so a copy of this paper without Paper 1 needs them at
+`paper_1_transfer/results/`, where Paper 2's public repository keeps verbatim copies:
+`_session_intervals.csv` (step 0's realised spacing of the sessions, for the interval
+between the two home sessions and the guard on the typed spacing),
+`_accuracy_input_gaps.csv` (the Session 4 judgement logs the extraction cannot read),
+`_accuracy_sdt_contrasts.csv` (the companion's by-item sensitivity analysis, which the
+Method cites), and `_accuracy_rt_screen.csv`, `_accuracy_rt_screen_rtscreen.csv`,
+`_accuracy_rt_screen_rtslow.csv` and `_accuracy_rt_bands.csv` (the reaction-time screen and
+its upper bound alone, which supplement S9 reports).
 
 ## What writes what
 
@@ -39,7 +51,13 @@ also writes `_task_specs.csv` (the observed task structure) and `_predictor_valu
 `_task_durations_home.csv` and `_task_durations_lab.csv`, the observed home-task and
 laboratory-phase durations, into this folder and into Paper 1's `results/`. Step 12 also
 writes `_gamma_attenuation.csv`, the share of the 30-45 Hz background the offline low-pass
-passes, behind the Method's account of the gamma predictor. Step 8c writes two tables per
+passes, behind the Method's account of the gamma predictor. Steps 3, 7 and 12 each write
+their rows of `_rseeg_settings.csv`, the electrode, Welch, specparam and low-pass settings
+they compute with, which both documents print. A step rewrites only its own rows, and a
+knee-mode or narrower-range run of step 7 or 12 writes a tagged copy that nothing reads.
+Until the record is pulled, the documents print the settings as typed and check them
+against the scripts' code. `../hpc/rseeg_settings_record.slurm` writes the whole record in
+the store without rerunning the three steps. Step 8c writes two tables per
 reference model into the `diagnostics/` subfolder, and supplement S5 reads both through
 `odiag_sentence()` in `../manuscript_setup.R`. They are why neither document reports a
 ranking of the individual-difference predictors or a suggested submodel size. Every row
@@ -78,16 +96,17 @@ supplement S1.
 `_provenance.csv` is the exception in kind. It is written at fit time by
 `../../_shared/R/04_provenance.R` whenever step 04 runs, and records the versions that run
 actually loaded together with the seed. Where any other account of the environment
-disagrees with it, it is right. The file present here was written at fit time by the
-16 September 2026 refit of the reported Part A models; step 6b, which rebuilt an earlier
-copy from the fitted objects, is no longer needed and stops by default. Where the file is absent the manuscript prints
+disagrees with it, it is right. The file present here was written at fit time by the run
+that sampled the reported Part A models (its `recorded_utc` column and `models_sampled` row say
+when and which). Step 6b, which rebuilt an earlier copy from the fitted objects, is no
+longer needed and stops by default. Where the file is absent the manuscript prints
 `*[version pending a pipeline run]*` in its place.
 
 ## One comparison to read with care
 
 There are two comparisons between the raw-band and de-confounded Part A reference models,
-and they are not interchangeable. `_aperiodic_loo_compare.csv` is the pre-specified
-PSIS-LOO on the common sample, and it is retained. It leaves out one trial at a time,
+and they are not interchangeable. `_aperiodic_loo_compare.csv` is the PSIS-LOO comparison
+on the common sample, run before the grouped comparison was added, and it is retained. It leaves out one trial at a time,
 though, while the six predictors separating the two models are constant within a
 participant, so it is close to blind to what is being compared.
 `_aperiodic_kfold_compare.csv` leaves out whole participants, and that is the comparison
