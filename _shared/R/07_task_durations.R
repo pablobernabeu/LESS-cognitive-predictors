@@ -38,7 +38,7 @@ if (!exists("les_read_lab_log")) {
 # The sessions, tasks and phases the tables cover, used by the extractors, the median
 # sentence and the plots alike.  The home tasks are keyed by the stem of their Gorilla
 # export names, which a batch export carries at its start ("Stroop 1.csv") and a named
-# export after the home ID ("qdvg4 Stroop.csv").
+# export after the home ID ("<home ID> Stroop.csv").
 LES_DURATION_HOME_SESSIONS <- c(1L, 5L)
 .les_duration_task_files <- c(stroop = "Stroop", digit_span = "digit span",
                               asrt = "serial reaction time")

@@ -25,10 +25,10 @@ LES_P2_NEURAL_SESSIONS <- LES_NEURAL_PREPOST    # c(2, 6), S6 not recorded
 
 # --- Executive-function / statistical-learning tasks -------------------------
 # Each task's raw Gorilla exports live in cognitive_ef_path("Session <n>"); the
-# file-name glob matches BOTH the per-participant ("qdvg4 Stroop.csv") and the
+# file-name glob matches BOTH the per-participant ("<home ID> Stroop.csv") and the
 # batch ("Stroop 1.csv") exports. Files are read NON-recursively so the duplicate
 # "Mini English/" subfolder under Session 1 is ignored, and rows are de-duplicated
-# (some participants, e.g. wbij5, appear in both a named and a numbered export).
+# (some participants, e.g. lab ID 20, appear in both a named and a numbered export).
 LES_P2_COG_TASKS <- list(
   stroop     = list(pattern = "Stroop",               index = "stroop_interference"),
   digit_span = list(pattern = "digit span",           index = "digit_span"),

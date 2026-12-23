@@ -182,12 +182,11 @@ This file is machine-written by `_shared/R/write_codebook.R` and is not edited b
 
 ## `_participant_matrix.csv`
 
-65 data row(s), 15 column(s).
+65 data row(s), 14 column(s).
 
 | Column | Class | Description | Writer script |
 |---|---|---|---|
 | `participant_lab_ID` | integer | Integer lab ID from the participant key. One row per participant in the key. Written to both papers by Paper 1's flow audit. | paper_1_transfer/scripts/00b_audit_participant_flow.R |
-| `participant_home_ID` | character | Home (online-battery) ID string from the participant key. | paper_1_transfer/scripts/00b_audit_participant_flow.R |
 | `language_recorded` | character | Mini-language recorded in the participant key: 'Mini-English' or 'Mini-Norwegian'. | paper_1_transfer/scripts/00b_audit_participant_flow.R |
 | `attended_S1` | logical | TRUE when the Session-1 date cell in the participant key is filled. | paper_1_transfer/scripts/00b_audit_participant_flow.R |
 | `attended_S2` | logical | TRUE when the Session-2 date cell in the participant key is filled. | paper_1_transfer/scripts/00b_audit_participant_flow.R |

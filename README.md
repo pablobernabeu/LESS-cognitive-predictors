@@ -40,10 +40,11 @@ parses them in base R and computes its own Welch PSD. Session 2 is the only rest
 recording that exists, which is why Part B's resting-state block auto-skips rather than
 reporting a pre/post contrast it cannot estimate.
 
-**This repository holds no participant data.** It has no `data/` directory: the raw
-recordings, the raw task exports and the session logbook are deposited on OSF, at the
-address above. Every derived table published here is screened for fields that would
-reconstruct session timing, and the tables report elapsed durations rather than clock
+**This repository holds no raw data from participants.** It has no `data/` directory: the
+raw recordings, the raw task exports and the session logbook are deposited on OSF, at the
+address above. Some of the derived tables published here have one row or more per
+participant, identified by the study's lab ID alone. Every table is screened for fields that
+would reconstruct session timing, and the tables report elapsed durations instead of clock
 times.
 
 Nothing here writes to the raw data: the read-only contract is enforced at run time by

@@ -47,9 +47,9 @@
 #
 # DEPARTURE 1: BATCH-PRIORITY DE-DUPLICATION
 # ------------------------------------------
-# The Session-1 export folder mixes per-participant files ("wbij5 Stroop.csv") with
+# The Session-1 export folder mixes per-participant files ("<home ID> Stroop.csv") with
 # batch files ("Stroop 1.csv") AND a duplicate "Mini English/" subfolder; at least
-# one participant (wbij5) appears in BOTH a named and a numbered export. Reading all
+# one participant (lab ID 20) appears in BOTH a named and a numbered export. Reading all
 # files would double-count that participant -- harmless for a mean (Stroop, ASRT) but
 # WRONG for a sum (digit span). We therefore (a) list files NON-recursively, ignoring
 # the "Mini English/" subfolder, and (b) apply a BATCH-PRIORITY rule: take every row of
@@ -99,8 +99,8 @@ suppressPackageStartupMessages({
 
 # Read a task's exports with BATCH-PRIORITY participant de-duplication. The numbered
 # "batch" exports (e.g. "Stroop 1.csv") are the systematic export; the per-participant
-# "named" exports (e.g. "wbij5 Stroop.csv") are early individual extracts. A few
-# participants (e.g. wbij5) appear in BOTH, so reading all files double-counts them --
+# "named" exports (e.g. "<home ID> Stroop.csv") are early individual extracts. A few
+# participants (e.g. lab ID 20) appear in BOTH, so reading all files double-counts them --
 # harmless for a mean but WRONG for the digit-span sum, and `distinct()` alone fails to
 # collapse them because the two exports differ in trailing metadata columns. We therefore
 # take all batch rows and add named-file rows ONLY for participants absent from the batch,
